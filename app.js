@@ -185,6 +185,7 @@ function map(){
       return btn('stage:'+i,`<div class="stone">${locked?icon('lock'):s.clear?icon('check'):icon('sword')}</div>
       <span><b>${boss?'BOSS':'0'+(i+1)} · ${esc(u.stages[i].name)}</b><small>${errors(s)?'复活战 '+errors(s):s.run?'战斗中':s.clear?'已通关 '+s.best+'%':boss?'综合挑战':u.stages[i].questions[0].skill+' · '+u.stages[i].enemy}</small></span>`,'node '+(x>60?'left ':'')+(locked?'locked':s.clear?'done':'now')+(boss?' boss':''),`style="left:${x}%;top:${y}%"`)
     }).join('')}</div>
+    ${u.rush?btn('rush',icon('sparkle')+'<b>疾风试炼</b><small>快点词 · 滑动闪避 · 跟读</small><strong>试玩 ›</strong>','rush-entry'):''}
     <div class="mapfoot">${btn('mistakes',relic('tasks')+'错题本','footbtn')}
     <div class="grow"><small>地图进度　${done} / ${states.length}</small>${gold('stage:'+idx,states[idx].run?'继续战斗':errors(states[idx])?'进入复活战':done===states.length?'再战首领':'挑战第 '+(idx+1)+' 关')}</div>
     ${btn('gear',relic('armor')+'英雄','footbtn')}</div></div>`
@@ -217,6 +218,7 @@ function train(){
     return `<div class="${!seen?'':right/seen>=.8?'mint':'amber'}"><b>${k}</b><strong>${seen?Math.floor(100*right/seen)+'%':'—'}</strong><small>${right} / ${seen}</small></div>`
   }).join('')
   panel('训练场 · '+unitName(u.unit,u.subject),`${errs.length?errs.map(([s,i,n])=>line(s.name+' · '+n+' 道待补','每道错题连续答对两次',btn('practice:'+i,'复活战','blue'))).join(''):'<p>当前单元没有待补错题。</p>'}
+    ${u.rush?line('疾风试炼','快点词、滑动闪避和跟读',btn('rush','试玩','blue'),relic('sword')):''}
     <h3>正式战正确率</h3><p>含重打和口语自评，不含复活战。</p><div class="report">${report}</div>
     ${u.vocab?.length?line('词汇点读',u.vocab.length+' 个词和短语 · 核心与拓展',btn('vocab','练习','blue'),relic('book')):''}
     ${u.guide?line('课文手册','阅读线索、语音和句型',btn('guide','查看','blue'),relic('tasks')):''}
@@ -466,6 +468,10 @@ function act(action,el){
       p.skin=i;save();return gear()
     }
     case 'train':return train()
+    case 'rush':
+      if(!u?.rush||!G.accessible(p,u,units))return
+      enter('rush')
+      return Rush.open({root,unit:u,skin:p.skin,exit:map,icon,soundBtn})
     case 'study':
       if(!G.accessible(p,units[i],units))return toast('请先通关前置单元')
       setCourse(units[i]);home();return train()
