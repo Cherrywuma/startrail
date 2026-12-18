@@ -3,7 +3,7 @@
   'use strict'
   const ranks = ['倔强青铜','秩序白银','荣耀黄金','尊贵铂金','永恒钻石','至尊星耀','最强王者']
   const gear = {
-    blade: {name:'逐星之刃', icon:'sword', desc:'攻击 +8，强化每级再加 3'},
+    blade: {name:'逐星护符', icon:'rank', desc:'攻击 +8，强化每级再加 3'},
     cloak: {name:'苍穹战甲', icon:'armor', desc:'生命 +20，强化每级再加 8'},
     ring: {name:'晨曦指环', icon:'ring', desc:'暴击率 +12%，强化每级再加 4%'},
     scarlet: {name:'赤焰骑士',skin:1}, violet:{name:'月华剑圣',skin:2}
@@ -76,14 +76,23 @@
     if(s.run) return s.run
     const errors=Object.keys(s.errors)
     const revive=errors.length>0, boss=stage.kind==='boss' && !revive
-    const order=revive?errors:stage.questions.map(q=>q.id)
+    // Never regenerate an in-flight route. Older saves finish with their original length.
+    let deck=stage.questions
+    const attempt=s.attempts??(s.clear?1:0)
+    if(!revive){
+      if(boss&&attempt%2===1&&stage.variants?.length===deck.length)deck=stage.variants
+      if(!boss&&attempt>0)deck=shuffled(deck)
+      s.attempts=attempt+1
+    }
+    const order=revive?errors:deck.map(q=>q.id)
     const base=stats(p), max=revive?errors.reduce((n,id)=>n+(2-s.errors[id])*25,0):Math.ceil(order.length*.8)*22
     s.run={revive,boss,order,index:0,hp:base.hp,base,foe:max,max,combo:0,right:0,
       ice:false,burn:false,armor:!revive&&stage.kind==='golem'?2:0,charge:0,skill:'',score:{},feedback:null}
     s.last=null
     return s.run
   }
-  const current=(s,stage)=>stage.questions.find(q=>q.id===s.run.order[s.run.index])
+  const find=(stage,id)=>stage.questions.find(q=>q.id===id)||stage.variants?.find(q=>q.id===id)
+  const current=(s,stage)=>find(stage,s.run.order[s.run.index])
   const norm=value=>String(value).trim().replace(/\s+/g,' ').replace(/[’‘]/g,"'")
   const sentence=value=>norm(value).replace(/[,，]/g,' ').replace(/[。.]$/, '').replace(/\s+/g,' ').trim()
   function checkFields(q,answer) {
@@ -100,7 +109,7 @@
     let impossible=false
     const skills=r.boss?u.skills:[]
     for(const skill of skills) {
-      const total=stage.questions.filter(q=>q.skill===skill).length
+      const total=r.order.filter(id=>find(stage,id)?.skill===skill).length
       const {right=0,seen=0}=r.score[skill]||{}
       const need=Math.ceil(total*.8)
       if(!total||right<need) weak.push(skill)
@@ -118,6 +127,10 @@
       const record=(s.performance??={})[q.skill]??={seen:0,right:0}
       record.seen++
       if(ok)record.right++
+      if(q.type==='echo'){
+        const type=detail.includes('识别')?'recognized':'reviewed'
+        record[type]=(record[type]||0)+1
+      }
     }
     const count=r.score[q.skill]??={right:0,seen:0}
     count.seen++
@@ -142,7 +155,11 @@
         s.errors[q.id]++
         damage=25
         if(s.errors[q.id]>=2) {
-          delete s.errors[q.id];p.totals.fixed++;p.history[key].fixed=true;effect='已掌握'
+          delete s.errors[q.id];p.totals.fixed++
+          const h=p.history[key]
+          h.fixed=true;effect='已掌握'
+          h.step=Math.min(3,(h.step||0)+1)
+          h.due=Date.now()+[0,1,3,7][h.step]*86400000
         } else effect='再对一次'
       }
       r.hp=Math.min(r.base.hp,r.hp+heal)
@@ -150,7 +167,8 @@
     } else {
       s.errors[q.id]=0
       const record=p.history[key]??={uid:u.id,index:i,id:q.id,times:0}
-      record.times++;record.fixed=false;record.time=Date.now()
+      record.times++;record.fixed=false;record.time=Date.now();record.step=0;record.due=0
+      if(q.type!=='echo')record.last=value
       r.combo=0
       damage=r.boss?19+previous*3:30
       if(foe==='drake'){r.ice=true;effect='冰封'}
@@ -215,6 +233,5 @@
     s.run=null
     return s.last=result
   }
-  window.Game={ranks,gear,daily,medals,tier,level,stats,player,calendar,claim,state,accessible,shuffled,begin,current,checkFields,judge,assessment,answer,advance}
+  window.Game={ranks,gear,daily,medals,tier,level,stats,player,calendar,claim,state,accessible,shuffled,begin,find,current,checkFields,judge,assessment,answer,advance}
 })()
-

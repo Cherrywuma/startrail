@@ -396,7 +396,8 @@
   }
 
   function words(text) {
-    return String(text).toLowerCase().replace(/[’‘]/g, "'")
+    return String(text ?? '').toLowerCase().replace(/[’‘]/g, "'")
+      .replace(/\bits\b/g, 'it is')
       .replace(/\b(it|that|what|there|he|she)'s\b/g, '$1 is')
       .replace(/\b(i)'m\b/g, '$1 am')
       .replace(/\b(we|you|they)'re\b/g, '$1 are')
@@ -406,11 +407,9 @@
       .replace(/'/g, '').match(/[a-z0-9]+/g) || [];
   }
 
-  // Word-level edit distance against the recognizer's transcript. This measures
-  // coverage and order, not phoneme accuracy or the child's native accent.
-  function grade(target, transcript) {
-    const expected = words(target), actual = words(transcript);
-    if (!expected.length || !actual.length) return 0;
+  // The recognizer supplies text, not phonemes. Give soft credit for likely
+  // spelling variants of the same sound, never for an arbitrary length match.
+  function distance(expected, actual) {
     let row = Array.from({length: actual.length + 1}, (_, i) => i);
     for (let i = 0; i < expected.length; i++) {
       const next = [i + 1];
@@ -418,7 +417,92 @@
         next.push(Math.min(row[j + 1] + 1, next[j] + 1, row[j] + Number(expected[i] !== actual[j])));
       row = next;
     }
-    return Math.round(100 * (1 - row[actual.length] / Math.max(expected.length, actual.length)));
+    return row[actual.length];
+  }
+  const weak = new Set(('a an the my our your his her it this that these those i you we they he she ' +
+    'do does did am is are was were and or in on at of for to lets us').split(' '));
+  const content = list => list.filter(w => !weak.has(w));
+  const plural = word => /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' :
+    /(?:s|x|z|sh|ch)$/.test(word) ? word + 'es' : word + 's';
+  const same = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 &&
+    (plural(a) === b || plural(b) === a));
+  function soundKey(word) {
+    return word.replace(/^wr/, 'r').replace(/^kn/, 'n').replace(/ph/g, 'f')
+      .replace(/ck|c(?=[aou])/g, 'k').replace(/ee|ea/g, 'i')
+      .replace(/oo/g, 'u').replace(/oar/g, 'or').replace(/ey$/, 'ay')
+      .replace(/([^aeiou])e$/, '$1').replace(/(.)\1+/g, '$1');
+  }
+  // Protect actual contrasts from the current course, even when their spelling
+  // is close. The evaluator contains no list of unit answers.
+  let loaded, vocabulary;
+  function lexicon() {
+    if (!vocabulary || loaded !== window.COURSES) {
+      loaded = window.COURSES;
+      vocabulary = new Set((loaded || []).flatMap(unit =>
+        (unit.vocab || []).map(([term]) => words(term).join(' '))));
+    }
+    return vocabulary;
+  }
+  function credit(a, b) {
+    if (a === b) return 100;
+    if (same(a, b)) return 96;
+    if (lexicon().has(b)) return 0;
+    const one = soundKey(a), two = soundKey(b);
+    if (one === two && one.length >= 2) return 94;
+    if (a.length < 4 || b.length < 3 || one[0] !== two[0]) return 0;
+    const limit = a.length >= 8 && one[1] === two[1] ? 2 : 1;
+    if (Math.abs(a.length - b.length) > limit) return 0;
+    return distance(a, b) <= limit ? 84 : 0;
+  }
+
+  function evaluate(target, transcript, focus) {
+    const text = String(transcript ?? '').trim();
+    const expected = words(target);
+    const spoken = words(text).filter(w => !/^(uh+|um+|erm+|hm+|ah+)$/.test(w));
+    const tokens = [];
+    for (let i = 0; i < spoken.length; i++) {
+      let w = spoken[i];
+      // Some devices split a compound into two words. Join only if the
+      // expected form or course lexicon supports the full compound.
+      const pair = w + spoken[i + 1];
+      if (i + 1 < spoken.length && (expected.some(v => same(v, pair)) || lexicon().has(pair))) {
+        w = pair;
+        i++;
+      }
+      if (w !== tokens.at(-1) || expected.indexOf(w) !== expected.lastIndexOf(w)) tokens.push(w);
+    }
+    const important = content(expected);
+    const need = important.length ? important : expected;
+    const heard = important.length ? content(tokens) : tokens;
+    const keys = new Set(content(words(Array.isArray(focus) ? focus.join(' ') : focus)));
+    if (!need.length || !heard.length) return {ok:false, score:0, text, missing:need[0]};
+    let total = 0, hits = 0, next = 0, missing, missedKey = false;
+    for (const word of need) {
+      let best = 0, index;
+      for (let i = next; i < heard.length; i++) {
+        const value = credit(word, heard[i]);
+        if (value > best) { index = i; best = value; }
+        if (best === 100) break;
+      }
+      if (best) {
+        next = index + 1;
+        total += best;
+        hits++;
+      } else {
+        missing ??= word;
+        if (keys.has(word)) missedKey = true;
+      }
+    }
+    // Short prompts need each meaningful word. Long sentences may lose a
+    // non-key word. Allow skipped articles but reject an explicit negation.
+    const maxOmissions = Math.floor(need.length / 4);
+    const conflict = heard.some(w => (['not','no','never'].includes(w) || lexicon().has(w)) &&
+      !need.some(v => same(v,w)));
+    const ok = !conflict && !missedKey && hits >= need.length - maxOmissions &&
+      heard.length - hits <= maxOmissions && !(expected.length >= 3 && tokens.length === 1);
+    const percent = Math.round(total / Math.max(need.length, heard.length));
+    const exact = expected.join(' ') === words(text).join(' ');
+    return {ok, score:ok && exact ? 100 : Math.min(ok ? 98 : 79, percent), text, missing, conflict};
   }
 
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -441,23 +525,36 @@
     'audio-capture': unavailable,
     'no-speech': '没有听清，请靠近麦克风再试一次。'
   };
-  function recognize(target) {
+  function recognize(target, focus) {
     return runVoice(true, (job, end) => {
       if (!canRecognize()) return end(null, new Error(window.isSecureContext ? '此设备无法识别语音，可改用录音自评。' : insecure));
       const recognizer = new Recognizer();
       recognizer.lang = 'en-US';
       recognizer.interimResults = false;
       recognizer.continuous = false;
-      recognizer.maxAlternatives = 1;
+      recognizer.maxAlternatives = 3;
       const fail = type => {
         if (session !== job) return;
         if (type !== 'no-speech' && type !== 'aborted') serviceDown = true;
         end(null, new Error(recognitionErrors[type] || '语音识别不可用，可改用录音自评。'));
       };
       recognizer.onresult = event => {
-        const text = Array.from(event.results, result => result[0]?.transcript || '').join(' ').trim();
-        if (!text) return fail('no-speech');
-        end({text, score: grade(target, text)});
+        const results = Array.from(event.results);
+        const primary = results.map(result => result[0]?.transcript || '').join(' ').trim();
+        if (!words(primary).length) return fail('no-speech');
+        const first = evaluate(target, primary, focus);
+        // A clearly recognized different vocabulary item is meaningful.
+        // Don't override it with a weak guess further down the ASR list.
+        if (!first.ok && !first.conflict && results.length === 1 && !lexicon().has(words(primary).join(' '))) {
+          const [best, ...others] = Array.from(results[0]);
+          for (const alternative of others.slice(0, 2)) {
+            if (best.confidence && alternative.confidence &&
+                best.confidence - alternative.confidence > .22) continue;
+            const retry = evaluate(target, alternative.transcript, focus);
+            if (retry.ok) return end(retry);
+          }
+        }
+        end(first);
       };
       recognizer.onerror = event => fail(event.error);
       recognizer.onend = () => fail('no-speech');
@@ -509,6 +606,24 @@
     session?.finish?.();
   }
 
+  // Reject empty recordings when the local codec supports decoding. A codec
+  // error alone is inconclusive, so still allow playback-based self-review.
+  async function silent(blob) {
+    if (!blob?.size) return true;
+    try {
+      const ctx = new OfflineAudioContext(1, 1, 16000);
+      const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const samples = audio.getChannelData(0);
+      let audible = 0;
+      for (let i = 0; i < samples.length; i += 320) {
+        let sum = 0;
+        for (let j = i; j < Math.min(i + 320, samples.length); j++) sum += samples[j] * samples[j];
+        if (sum / 320 > .000012 && ++audible >= 4) return false;
+      }
+      return true;
+    } catch { return false; }
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopVoice();
     runClock();
@@ -516,7 +631,6 @@
   window.addEventListener('pagehide', stopVoice);
   window.Sound = Object.freeze({
     unlock, setEnabled, battle, fx, say, recognize, record, finishRecord, play,
-    canRecognize, canRecord, stopVoice
+    canRecognize, canRecord, stopVoice, evaluate, silent
   });
 })();
-
