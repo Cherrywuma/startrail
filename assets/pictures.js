@@ -120,7 +120,33 @@
       line('M23 90H97', '#ffce80', 2.1);
   }
 
-  const drawings = { mooncake, 'red packet': packet, stocking, moon, door };
+  function basket(){
+    return line('M27 52 Q32 2 60 10 Q87 6 94 53',ink,13)+line('M27 52 Q32 2 60 10 Q87 6 94 53','@gold',8)+
+      path('M18 57Q12 41 21 29Q42 22 56 56M17 46L36 28M24 54L43 37','@leaf',ink,2)+
+      path('M50 53L77 18Q87 3 98 16T86 50Z','@crust',ink,3)+line('M77 20l8 7m-16 1 8 7m-15 2 9 6',ivory,4)+
+      disc(49,41,14,'@scarlet',ink)+line('M47 30Q51 19 61 20','#5fd3a0',4)+
+      path('M13 51L23 85 Q60 98 97 85L107 51Z','@oak',ink,3)+
+      line('M20 65Q60 73 100 65M22 74Q60 83 98 74M32 55l6 31M50 55l2 33m18-33-2 33m17-33-4 31','#f7bc60',3)+
+      path('M11 47Q60 56 109 47V56Q60 66 11 56Z','@gold',ink)+path('M18 49L55 52 35 79Z','@scarlet',ink)+spark(111,30,.85)
+  }
+  function letter(){
+    return at('rotate(-10 60 50)',path('M10 36L59 5 109 36V86H10Z','@oak',ink,3)+
+      path('M23 69V17H96V69Z','@fur',ink)+line('M35 28H83M35 36H69M35 44H80','#396577',3)+
+      path('M10 35L60 64 109 35V87H10Z','@pearl',ink,3)+
+      path('M10 86L54 56H66L109 86Z','@gold',brown,2)+disc(60,60,13,'@scarlet',brown)+
+      disc(60,60,9,'none','#ffab53',1.6)+spark(60,60,.8))+spark(15,15,1)
+  }
+  function ant(){
+    return path('M12 87Q44 45 113 75Q85 105 12 87Z','@leaf',ink,3)+
+      line('M13 88L87 79M41 85L57 72M68 81l9 10','#9eee96',2)+
+      line('M44 54L33 32 41 12M64 48L69 22 85 11M58 58L70 70 65 81M56 60L45 75 28 71M55 56L38 58 27 47M60 54L68 44 77 48M66 61L83 60 94 77',ink,5)+
+      disc(41,12,4,'@gold',ink)+disc(85,11,4,'@gold',ink)+
+      at('rotate(-22 87 48)',path('M66 47C72 24 111 16 109 38Q106 66 66 59Z','@oak',ink,3)+
+      line('M83 31Q93 40 90 55M94 27Q106 38 102 46','#592542',3))+
+      disc(58,56,11,'@crust',ink,3)+disc(36,41,18,'@oak',ink,3)+disc(30,37,4,ink)+disc(30,36,1.4,'white')+
+      line('M20 49Q29 55 36 48',brown,2)+spark(102,11,.85)
+  }
+  const drawings = { mooncake, 'red packet': packet, stocking, moon, door, basket, letter, ant };
   window.picture = id => {
     if (!Object.prototype.hasOwnProperty.call(drawings, id)) return '';
     const prefix = 'pic-' + (++serial) + '-';

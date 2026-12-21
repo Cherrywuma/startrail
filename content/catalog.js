@@ -2,6 +2,7 @@
 window.COURSES = [
   {
     "id": "yl-2026-5a-8",
+    "requires": [],
     "rush": true,
     "grade": 5,
     "term": "上册",

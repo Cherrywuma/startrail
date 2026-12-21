@@ -1,0 +1,171 @@
+/* The chart and its landmarks share a grid cell with the route. */
+.mapWrap.sky-world{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:linear-gradient(#021a26,#062b35 80%,#051922);
+  isolation:isolate;--muted:#abcfd0
+}
+.mapWrap.sky-world .bar{grid-row:1}
+.mapWrap.sky-world .land{grid-row:2;grid-column:1}
+.mapWrap.sky-world .portals{grid-row:3}
+.mapWrap.sky-world .mapfoot{grid-row:4}
+.sw-atlas,.sw-battle,.sw-sky,.sw-compass,.sw-spirit,.sw-position,.sw-pad{position:absolute;display:block;pointer-events:none;user-select:none}
+.sw-atlas,.sw-battle{inset:0;overflow:hidden;isolation:isolate;z-index:-1}
+.sw-atlas{grid-row:2/3;grid-column:1/2}
+.sw-atlas:after{content:"";position:absolute;bottom:0;left:0;right:0;height:9%;background:linear-gradient(transparent,#031620ac)}
+.sw-sky{inset:0;height:100%;width:100%}
+.sw-compass{width:min(68%,390px);left:48%;top:13%;translate:-50% -50%;opacity:.8}
+.sw-glints{animation:sw-twinkle 3.8s alternate infinite ease-in-out}
+.sw-outer-orbit,.sw-inner-orbit{transform-box:fill-box;transform-origin:center;animation:sw-orbit 105s linear infinite}
+.sw-inner-orbit{animation-duration:70s;animation-direction:reverse}
+.sw-spirit{width:min(35%,180px);top:4%;animation:sw-swim 5.5s infinite alternate ease-in-out;filter:drop-shadow(0 2px 11px #3cffff5e)}
+.sw-west{left:0}.sw-east{right:0;animation-delay:-2.1s;filter:drop-shadow(0 2px 11px #ffb34261)}
+.sw-position{width:clamp(122px,34%,182px);aspect-ratio:1;translate:-50% -50%}
+.sw-pad{width:100%;top:42%;left:0;filter:drop-shadow(0 7px 6px #00162a67)}
+.sky-world .bar,.sky-world .mapfoot{background:linear-gradient(110deg,#051522 0%,#0c363d 47%,#06252a 65%,#091722);border-color:#cbab70;box-shadow:0 2px 14px #0218227d,inset 0 -2px #86fad011}
+.sky-world .bar h2{color:#fff3c4;text-shadow:0 2px 8px #00151c}
+.sky-world .bar small{color:#b0f0df}
+.sky-world .route path{stroke:#083d48c4;stroke-width:1;stroke-linecap:round}
+.sky-world .route .trail{stroke:#ffedaf;stroke-width:.45;stroke-dasharray:.86 1;filter:drop-shadow(0 0 3px #ffe1a5)}
+.sky-world .node{filter:drop-shadow(0 3px 5px #011c2dac)}
+.sky-world .node .stone{background:radial-gradient(ellipse at 0 10%,#47ffde,#008470 47%,#033341 85%);border-color:#ffeda0;box-shadow:inset 0 0 0 3px #153235,inset 0 0 0 4px #f8ca78,0 0 0 3px #13262c,0 0 23px #73ffed}
+.sky-world .node b{letter-spacing:.04em}
+.sky-world .node span{background:linear-gradient(105deg,#061e2bf8,#0b454cf2 75%,#102f3ef6);border-color:#ffe194}
+.sky-world .node.left span{background:linear-gradient(255deg,#061e2bf8,#0b454cf2 75%,#102f3ef6)}
+.sky-world .node small{color:#b2e2de}
+.sky-world .node.locked span{border-color:#aecbbea8;color:#f0f3de}
+.sky-world .node.locked .stone{border-color:#f4d78d;background:radial-gradient(ellipse at 0 0,#2d595a,#0d2e3b);box-shadow:inset 0 0 0 3px #112126,inset 0 0 0 4px #b4ae7e,0 0 0 3px #071e28}
+.sky-world .node.locked .ico{color:#f1e3c7}
+.sky-world .node.boss .stone{background:radial-gradient(circle,#ae6843,#5d2a37);border-color:#fee5a9;box-shadow:0 0 18px #ffb649,inset 0 0 0 3px #471734,inset 0 0 0 4px #c49263}
+.sky-world .node.boss span{background:linear-gradient(125deg,#28192afa,#683535f7 60%,#321f30);border-color:#ffd791e6}
+.sky-world .node.boss small{color:#ffd5c0}
+.sky-world .node.done .stone{background:linear-gradient(135deg,#e6e899,#21a588 58%,#005f5b)}
+.sky-world .node.done span{border-color:#86f5be}
+.sky-world .portals{margin:0;padding:8px 10px 10px;gap:7px;background:linear-gradient(#063039,#081e29);border-top:1px solid #d0a85d}
+.sky-world .portals:empty{display:none}
+.sky-world .portals .portal{background:linear-gradient(150deg,#105358f5,#082e3d 70%,#10252bee);border-color:#9ed3b37f;box-shadow:0 2px 5px #031b29b0,inset 0 1px #e7ffc629}
+.sky-world .portal small{color:#bde4d7}
+.sky-world .portal:last-child{background:linear-gradient(153deg,#664932,#2b2b31 76%,#0b242f);border-color:#e6c07190}
+.arena.sky-world{background:linear-gradient(#144446,#052434 72%,#071b2c);--muted:#b8d0ce}
+.sky-world .combat{background:#042435}
+.sky-world .combat:before{display:none}
+.sky-world .combat:after{background:linear-gradient(#02141ff7,#0017268f 27%,#01101d36 62%,#061b27aa)}
+.sw-battle .sw-compass{top:47%;left:50%;width:44%;max-width:255px;opacity:.95}
+.sky-world .combat.mage .sw-battle{filter:hue-rotate(42deg)}
+.sky-world .combat.golem .sw-battle{filter:hue-rotate(-18deg)}
+.sky-world .combat.griffin .sw-battle{filter:sepia(.67) hue-rotate(-28deg)}
+.sky-world .combat.boss .sw-battle{filter:hue-rotate(119deg) saturate(1.55)}
+.sky-world .combat.boss .sw-compass{width:61%;max-width:410px}
+.sky-world .actor.hero:before{background:#0e4b52ad;border-color:#65ffe3;box-shadow:inset 0 0 17px #14c4ae,0 0 14px #47ffda}
+.sky-world .skillbar{background:#021d28;border-color:#b29362}
+.sky-world .talent,.sky-world .question .choice,.sky-world .question .piece{background:linear-gradient(145deg,#185157dc,#0c3242ef);border-color:#82caba88;color:#e9f9ed}
+.sky-world .talent.armed{color:#ffe6a0;border-color:#ffcb7c}
+.sky-world .question{background:linear-gradient(#123638,#081f2bc7)}
+.sky-world .question .passage,.sky-world .response .answer,.sky-world .question .used{background:#051924df;border-color:#508176}
+.sky-world .question .choice i{border-color:#77a69991}
+.sky-world .power .full{background:#64f5e7;box-shadow:0 0 8px #49fdbd}
+@keyframes sw-orbit{to{transform:rotate(360deg)}}
+@keyframes sw-twinkle{from{opacity:.36}to{opacity:1}}
+@keyframes sw-swim{from{transform:translate(0,-3px) rotate(-4deg)}to{transform:translate(4px,6px) rotate(4deg)}}
+@media(min-width:366px) and (max-height:820px){
+  .mapWrap.sky-world .node.boss{margin-top:-11px}
+  .sky-world .node.boss span{top:95%;padding-block:4px}
+}
+@media(max-width:365px),(max-height:720px){
+  .sky-world .portals{padding:5px 6px;gap:4px}
+  .sw-pad{top:40%}.sw-spirit{width:min(32%,146px)}
+  .mapWrap.sky-world .node.boss{margin-top:-11px}
+  .sky-world .node.boss span{top:94%;padding-block:3px}
+  .sky-world .node b{letter-spacing:0}
+}
+@media(max-width:350px){
+  .mapWrap.sky-world .bar{padding-inline:8px;gap:3px}
+  .mapWrap.sky-world .bar small{letter-spacing:-.25px}
+}
+@media(max-height:710px){.sky-world .node span{line-height:1.27}}
+@media(prefers-reduced-motion:reduce){.sw-outer-orbit,.sw-inner-orbit,.sw-glints,.sw-spirit{animation:none}}
+
+
+/* Same two spirits as the map. All movement stays within the arena's SVG.
+   A single answer mounts a fresh scene, so the attack never needs a timer. */
+.sky-world .sw-link,.sky-world .sw-crest{position:absolute;display:block;pointer-events:none;user-select:none}
+.sky-world .sw-link{inset:0;width:100%;height:100%;z-index:2}
+.sky-world .combat .inset{z-index:4}
+.sky-world .combat .duel{position:relative;z-index:4}
+.sky-world .sw-crest{display:none;right:0;bottom:2%;width:44%;height:74%;color:#ffd387;opacity:.73}
+.sky-world .golem .sw-crest,.sky-world .griffin .sw-crest,.sky-world .boss .sw-crest{display:block}
+.sky-world .golem .sw-crest{color:#77fddb}
+.sky-world .boss .sw-crest{color:#ffcbec;opacity:1;height:78%;width:46%;right:-1%}
+.sky-world .sw-attack,.sky-world .sw-nova{display:none}
+.sky-world .strike .sw-attack,.sky-world .strike.critical .sw-nova{display:inline}
+.sky-world .sw-sway{animation:sw-hover 2.1s alternate infinite ease-in-out}
+.sky-world .sw-sway.sw-late{animation-delay:-1.5s}
+.sky-world .boss .sw-familiars{transform:translateY(24px)}
+.sky-world .hit .sw-familiars{opacity:.46}
+.sky-world .strike .sw-familiars{animation:sw-rejoin .78s both}
+.sky-world .sw-launch{animation:sw-charge .24s ease-out both}
+.sky-world .sw-launch.sw-late{animation-delay:.04s}
+.sky-world .sw-stream{stroke-dasharray:52 150;animation:sw-wake .47s .06s ease-in-out both}
+.sky-world .sw-stream.sw-amber{animation-delay:.085s}
+.sky-world .sw-fly{animation:sw-tide .42s .045s linear both}
+.sky-world .sw-fly.sw-amber{animation-name:sw-flame;animation-delay:.07s}
+.sky-world .sw-impact{animation:sw-impact .25s .409s ease-out both}
+.sky-world .sw-wave{animation:sw-ripple .33s .415s ease-out both}
+.sky-world .critical .sw-impact{animation-duration:.32s}
+.sky-world .critical .sw-wave{animation-duration:.4s}
+.sky-world .critical .sw-nova{animation:sw-nova .41s .42s ease-out both}
+@keyframes sw-hover{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
+@keyframes sw-rejoin{0%,77%{opacity:0}100%{opacity:1}}
+@keyframes sw-charge{
+  from{transform:scale(.1);opacity:0}
+  32%{transform:scale(1);opacity:1}
+  to{transform:scale(1.6);opacity:0}
+}
+@keyframes sw-wake{
+  from{stroke-dashoffset:52;opacity:0}
+  18%{opacity:.86}
+  71%{opacity:.85}
+  to{stroke-dashoffset:-100;opacity:0}
+}
+@keyframes sw-tide{
+  0%  {transform:translate(194px,146px) rotate(-48deg) scale(.06);opacity:0}
+  12% {transform:translate(211px,133px) rotate(-24deg) scale(.22);opacity:1}
+  23% {transform:translate(228px,132px) rotate(22deg) scale(.26)}
+  34% {transform:translate(243px,144px) rotate(53deg) scale(.27)}
+  46% {transform:translate(253px,163px) rotate(68deg) scale(.26)}
+  58% {transform:translate(264px,184px) rotate(56deg) scale(.27)}
+  68% {transform:translate(278px,199px) rotate(29deg) scale(.27)}
+  76% {transform:translate(294px,203px) rotate(-9deg) scale(.26)}
+  89% {transform:translate(313px,190px) rotate(-52deg) scale(.2);opacity:1}
+  100%{transform:translate(322px,173px) rotate(-71deg) scale(.04);opacity:0}
+}
+@keyframes sw-flame{
+  0%  {transform:translate(222px,146px) rotate(108deg) scale(.05);opacity:0}
+  13% {transform:translate(215px,168px) rotate(93deg) scale(.23);opacity:1}
+  23% {transform:translate(217px,184px) rotate(52deg) scale(.26)}
+  34% {transform:translate(232px,190px) rotate(-15deg) scale(.28)}
+  47% {transform:translate(251px,176px) rotate(-52deg) scale(.26)}
+  57% {transform:translate(265px,158px) rotate(-42deg) scale(.26)}
+  69% {transform:translate(281px,146px) rotate(-23deg) scale(.27)}
+  78% {transform:translate(298px,144px) rotate(12deg) scale(.26)}
+  89% {transform:translate(314px,155px) rotate(54deg) scale(.22);opacity:1}
+  100%{transform:translate(322px,173px) rotate(70deg) scale(.04);opacity:0}
+}
+@keyframes sw-impact{
+  from{transform:rotate(-24deg) scale(.06);opacity:0}
+  26%{transform:rotate(0) scale(1);opacity:1}
+  to{transform:rotate(21deg) scale(.53);opacity:0}
+}
+@keyframes sw-ripple{
+  from{transform:rotate(-48deg) scale(.12);opacity:0}
+  21%{opacity:1}
+  to{transform:rotate(12deg) scale(1.32);opacity:0}
+}
+@keyframes sw-nova{
+  from{transform:rotate(31deg) scale(.14);opacity:0}
+  27%{opacity:1}
+  to{transform:rotate(-6deg) scale(1.5);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .sky-world .combat.strike .sw-attack{display:none}
+  .sky-world .sw-link,.sky-world .sw-crest{animation:none}
+}

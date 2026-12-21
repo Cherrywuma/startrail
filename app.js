@@ -72,7 +72,8 @@ function home(){
   u=findUnit(p.filter)
   const f=p.filter, missing=f.unit&&!u, open=G.accessible(p,u,units)
   const completed=u?u.stages.filter((_,i)=>G.state(p,u,i).clear).length:0
-  const shortcut=units.find(v=>G.accessible(p,v,units))
+  const links=units.filter(v=>G.accessible(p,v,units)).slice(0,2)
+  const shortcut=links.map((item,i)=>btn(i?'direct:'+units.indexOf(item):'quick',unitName(item.unit,item.subject)+icon('right'),'quick jump-unit')).reverse().join('')
   const select=(action,ic,t)=>btn(action,icon(ic)+`<span>${t}</span>`+icon('down'),'filter')
   const tabs=[['home','sword','远征'],['gear','armor','英雄'],['train','book','训练场'],['mistakes','tasks','错题本'],['board','trophy','排行榜']]
   const rail=(a,r,t,alert)=>btn(a,relic(r)+`<span>${t}</span>`+(alert?'<i class="alert"></i>':''),'railbtn')
@@ -90,7 +91,7 @@ function home(){
     ${rail('medals','rank','成就',available(p,'medals'))}
   </aside>
   <section class="gate">
-    <div class="chapter">${icon('sparkle')}<b>远征章节</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${u.stages.length}</small>`:shortcut?btn('quick',`${gradeName(shortcut.grade)}${shortcut.subject} · ${unitName(shortcut.unit,shortcut.subject)} 直达 ${icon('right')}`,'quick'):''}</div>
+    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${u.stages.length}</small>`:shortcut}</div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
     ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' 请先通关前置单元','closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>
@@ -177,7 +178,7 @@ function tickStudy(){
   checkpoint=now
   const clock=p.studyClock??={elapsed:0,last:0}
   if(now-clock.last>=breakLength||clock.last>now)clock.elapsed=0
-  if(visible&&['fight','rush','lab','festival'].includes(screen)&&delta<breakLength){
+  if(visible&&['fight','rush','lab','festival','lane'].includes(screen)&&delta<breakLength){
     clock.elapsed+=delta;clock.last=now
   }
   if(clock.until&&now>=clock.until){clock.elapsed=0;delete clock.until}
@@ -203,7 +204,7 @@ const showBreak=until=>{
 }
 document.addEventListener('click',event=>{
   const next=event.target.closest('[data-act=next]')
-  const start=event.target.closest('[data-rush=start],[data-lab=batch],[data-lab=hard],[data-lab^="pick:"],[data-act^="lab:"],[data-ar=practice],[data-ar^="word:"],[data-fw^="tab:"],[data-fw^="next:"],[data-fw=redo],[data-act=resume],[data-act^="refresh:"],[data-act=festival]')
+  const start=event.target.closest('[data-rush=start],[data-lab=batch],[data-lab=hard],[data-lab^="pick:"],[data-act^="lab:"],[data-ar=practice],[data-ar^="word:"],[data-fw^="tab:"],[data-fw^="next:"],[data-fw=redo],[data-act=resume],[data-act^="refresh:"],[data-act=festival],[data-act=lane],[data-lane=restart],[data-lane=next]')
   if(!start&&!next)return
   const clock=tickStudy();save()
   if(!clock.until||next&&(battle()?.feedback?.failed||battle()?.feedback?.pass))return
@@ -212,7 +213,7 @@ document.addEventListener('click',event=>{
 },true)
 function checkpointTime(){
   const value=tickStudy()
-  if(!visible||!['fight','rush','lab','festival'].includes(screen))return
+  if(!visible||!['fight','rush','lab','festival','lane'].includes(screen))return
   // A background tab must never restore stale gameplay over a newer save.
   try{
     const latest=JSON.parse(localStorage.getItem(key))
@@ -234,7 +235,8 @@ function map(){
   if(idx<0)idx=Math.min(done,u.stages.length-1)
   const points=u.stages.length===5?[[18,80],[74,67],[25,48],[73,34],[48,13]]:u.stages.map((s,i,arr)=>[i===arr.length-1?50:i%2?73:24,83-i*69/(arr.length-1)])
   const route=points.map(([x,y],i)=>i?`Q ${points[i-1][0]} ${y} ${x} ${y}`:`M ${x} ${y}`).join(' ')
-  root.innerHTML=`<div class="mapWrap">
+  const sky=u.theme==='sky'&&window.SkyWorld
+  root.innerHTML=`<div class="mapWrap${sky?' sky-world':''}">${sky?SkyWorld.map():''}
     <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　${gradeName(u.grade)}${u.term}</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
     <div class="land">
     <svg class="route" preserveAspectRatio="none" viewBox="0 0 100 100"><path d="${route}"/><path class="trail" d="${route}"/></svg>
@@ -255,6 +257,7 @@ function activityBar(){
     ${u.vocab?.length?entry('lab','tasks','听写营','认·读·写'):''}
     ${u.rush?entry('rush','sword','疾风试炼','听说闪避'):''}
     ${window.FestivalData?.[u.id]?entry('festival','chest','节日工坊','拼故事·贺卡'):''}
+    ${window.LaneData?.[u.id]?entry('lane','chest','六尺巷','推墙·协商'):''}
     ${u.rush&&window.Arsenal?entry('arsenal','','武器库','掌握解锁'):''}
   </div>`
 }
@@ -406,6 +409,7 @@ function scene(){
   let status=r.revive?'复活战 · 剩余 '+errors(s)+' 题':boss?'阶段 '+Math.min(4,1+broken.length):r.ice?'冰封':r.burn?'灼烧':r.armor?'石甲 × '+r.armor:a.rule.split(' · ')[0]
   const icons=boss?u.skills.map(k=>`<span class="seal ${broken.includes(k)?'broken':''}">${k} ${r.score[k]?.right||0}</span>`).join(''):''
   return `<div class="combat ${a.kind} ${f?(f.ok?'strike':'hit'):''} ${f?.crit?'critical':''}">
+  ${u.theme==='sky'&&window.SkyWorld?SkyWorld.scene():''}
   <div class="duel">${hp(p.name,r.hp,r.base.hp)}<i>VS</i>${hp(a.enemy,r.foe,r.max,true)}</div>
   <div class="actors">
     <div class="actor hero ${r.ice?'ice':r.burn?'burn':''}">${u.rush?Arsenal.wield(hero,weapon,u,progressFor('lab')):hero}</div>
@@ -431,7 +435,7 @@ function drawBattle(){
     if(q.parts&&shuffle.join(' ')===q.answer)shuffle.push(shuffle.shift())
   }
   const n=r.revive?'连对 '+(state().errors[q.id]??2)+'/2':(r.index+1)+' / '+r.order.length
-  root.innerHTML=`<div class="arena"><header class="bar">${ib('map','back','退出并保存')}<h2 class="grow">${stage().name}</h2><span class="progress">${n}</span>${soundBtn()}</header>
+  root.innerHTML=`<div class="arena${u.theme==='sky'?' sky-world':''}"><header class="bar">${ib('map','back','退出并保存')}<h2 class="grow">${stage().name}</h2><span class="progress">${n}</span>${soundBtn()}</header>
   ${scene()}${f?'':skills()}
   <section class="question" data-qid="${q.id}">
    <div class="qmeta">${q.skill} · ${r.revive?'复活战':q.type==='echo'?'口语挑战':q.audio?'听力挑战':q.skill==='读'?'阅读挑战':'书写挑战'}<span>课本 P${q.page}</span></div>
@@ -625,6 +629,7 @@ function act(action,el){
     case 'term':term=x;return picker('unit')
     case 'setUnit':f.unit=i;f.term=term;save();return home()
     case 'quick':setCourse(units.find(v=>G.accessible(p,v,units)));return map()
+    case 'direct':if(!G.accessible(p,units[i],units))return;setCourse(units[i]);return map()
     case 'locked':return toast('请先通过前置单元的 BOSS')
     case 'start':
       if(!u){term=f.term||'上册';return picker('unit')}
@@ -668,6 +673,10 @@ function act(action,el){
       enter('rush')
       return Rush.open({root,unit:u,skin:p.skin,exit:map,icon,soundBtn,progress:progressFor('rush'),save,
         heroArt:Arsenal.wield(Fighters.draw('hero',p.skin),Arsenal.equipped(u,progressFor('lab'),progressFor('arsenal')),u,progressFor('lab'))})
+    case 'lane':
+      if(!window.LaneData?.[u?.id]||!G.accessible(p,u,units))return
+      enter('lane')
+      return Lane.open({root,unit:u,exit:map,icon,soundBtn,esc,progress:progressFor('lane'),save})
     case 'festival':
       if(!window.FestivalData?.[u?.id]||!G.accessible(p,u,units))return
       enter('festival')
@@ -732,5 +741,10 @@ document.addEventListener('click',e=>{
 })
 db.players.forEach(v=>G.calendar(v))
 if(!db.enabled)Sound.setEnabled(false)
-home()
+// An explicit course link can open a map. A plain URL keeps the player's own selection.
+const linked=units.find(v=>'#play='+v.id===location.hash)
+if(linked&&G.accessible(p,linked,units)){
+  setCourse(linked);map()
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+}else home()
 })()

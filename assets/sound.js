@@ -4,7 +4,7 @@
 
   const voiceDir = new URL('voice/', document.currentScript?.src || document.baseURI);
   const manifest = document.createElement('script');
-  manifest.src = new URL('index.js', voiceDir).href;
+  manifest.src = new URL('index.js?v=u6', voiceDir).href;
   document.head.append(manifest);
 
   let ctx, master, music, effects, wave, randomNoise;
@@ -455,10 +455,37 @@
     return distance(a, b) <= limit ? 84 : 0;
   }
 
+  // Only transcriptions get sound-alike handling. Keep the raw transcript
+  // for feedback, and keep every written answer out of this path.
+  function spokenWords(text, expected) {
+    let input = text.replace(/\bdont\b/gi, "don't");
+    if (expected.includes('their') && !expected.includes('they'))
+      input = input.replace(/\bthey['’]re\b/gi, 'their');
+    const result = words(input).filter(w => !/^(uh+|um+|erm+|hm+|ah+)$/.test(w));
+    // In "too close to", only one of the two /tuː/ sounds is an intensifier.
+    const too = expected.indexOf('too');
+    if (too >= 0 && !result.includes('too')) {
+      const isToo = w => w === 'to' || w === 'two' || w === '2';
+      let at = result.findIndex((w, i) => isToo(w) && result[i+1] === expected[too+1]);
+      if (at < 0 && !expected.includes('to') && !expected.includes('two')) at = result.findIndex(isToo);
+      if (at >= 0) result[at] = 'too';
+    }
+    return result.map(w => {
+      if (w === 'there' && expected.includes('their') && !expected.includes('there')) return 'their';
+      if (w === 'sum' && expected.includes('some')) return 'some';
+      if (w === '3' && expected.includes('three')) return 'three';
+      if (w === '6' && expected.includes('six')) return 'six';
+      if ((w === 'chee' || w === 'qi') && expected.includes('chi')) return 'chi';
+      if (w === 'y' && expected.includes('why')) return 'why';
+      if (w === 'knot' && expected.includes('not')) return 'not';
+      return w;
+    });
+  }
+
   function evaluate(target, transcript, focus) {
     const text = String(transcript ?? '').trim();
     const expected = words(target);
-    const spoken = words(text).filter(w => !/^(uh+|um+|erm+|hm+|ah+)$/.test(w));
+    const spoken = spokenWords(text, expected);
     const tokens = [];
     for (let i = 0; i < spoken.length; i++) {
       let w = spoken[i];
@@ -476,6 +503,18 @@
     const heard = important.length ? content(tokens) : tokens;
     const keys = new Set(content(words(Array.isArray(focus) ? focus.join(' ') : focus)));
     if (!need.length || !heard.length) return {ok:false, score:0, text, missing:need[0]};
+    // "Why don't we …?" and "Why not …?" both suggest an action.
+    // Omitting "not" turns that suggestion into a different question.
+    const suggestion = need[0] === 'why' && need[1] === 'not';
+    if (suggestion) {
+      keys.add('why');
+      keys.add('not');
+      if (need[2]) keys.add(need[2]);
+    }
+    if (need.includes('chi')) {
+      keys.add('chi');
+      for (const number of ['three', 'six']) if (need.includes(number)) keys.add(number);
+    }
     let total = 0, hits = 0, next = 0, missing, missedKey = false;
     for (const word of need) {
       let best = 0, index;
@@ -496,7 +535,9 @@
     // Short prompts need each meaningful word. Long sentences may lose a
     // non-key word. Allow skipped articles but reject an explicit negation.
     const maxOmissions = Math.floor(need.length / 4);
-    const conflict = heard.some(w => (['not','no','never'].includes(w) || lexicon().has(w)) &&
+    const wrongSuggestion = suggestion && (heard[0] !== 'why' || heard[1] !== 'not' ||
+      heard.slice(2).includes('not') || (hits < need.length && heard.length > hits));
+    const conflict = wrongSuggestion || heard.some(w => (['not','no','never'].includes(w) || lexicon().has(w)) &&
       !need.some(v => same(v,w)));
     const ok = !conflict && !missedKey && hits >= need.length - maxOmissions &&
       heard.length - hits <= maxOmissions && !(expected.length >= 3 && tokens.length === 1);
