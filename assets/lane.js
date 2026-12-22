@@ -93,6 +93,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   function startVoice(approved=false){
     if(approved)voice.note='拼句已由家长确认。试着把这句建议说出来。'
     Sound.fx('attack');p.phase='voice';save();speak()
+    Sound.say(current().target)
   }
   function speak(){
     const r=current()
@@ -106,7 +107,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     else controls=`${bb('speak',icon('mic')+' 说给对方听','gold')}<small>意思说清楚就好，没听清可重试。浏览器识别可能联网。</small>${bb('manual','录音回放自评','ln-link')}`
     frame(`<small>P${r.page}　轮到你说</small><p>${esc(r.story)}</p><div class="ln-saying">
       ${voice.hide?'试着把刚才的建议说完整。':esc(r.target)}</div>
-      ${voice.busy?'':`<div class="ln-tools">${bb('model',icon('sound')+' 示范','ghost')+bb('hide',voice.hide?'看原句':'遮住英文','ghost')}</div>`}
+      ${voice.busy?'':`<div class="ln-tools">${bb('model',icon('sound')+' 再听一次','ghost')+bb('hide',voice.hide?'看原句':'遮住英文','ghost')}</div>`}
       <p class="ln-note" role="status">${esc(voice.note)}</p>${controls}${window.Guardian.button('pass')}`)
   }
   async function mic(mode){
@@ -141,13 +142,13 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   function reply(){
     const r=current()
     frame(`<small>对方回应了 · ${esc(p.result[p.step])}</small><p>${esc(r.target)}</p>
-      <div class="ln-saying">${esc(r.reply)}</div><p>${esc(r.cn)}</p>${bb('reply',icon('sound')+' 听回应','ghost')}
+      <div class="ln-saying">${esc(r.reply)}</div><p>${esc(r.cn)}</p>${bb('reply',icon('sound')+' 再听一次','ghost')}
       <p class="ln-note">${esc(r.note)}</p>${bb('next',p.step===1?'动手让出一条巷':p.step===rounds.length-1?'完成剧场':'下一幕','gold')}`)
     Sound.say(r.reply)
   }
   function wall(){
     frame(`<small>P76　把两家的承诺变成行动</small><p>听两家人怎么做。手指拖动上方两面墙，每一格是一尺。也可以用下方按钮微调。</p>
-      ${bb('listen',icon('sound')+' 重听约定','ghost')}
+      ${bb('listen',icon('sound')+' 再听一次','ghost')}
       <div class="ln-adjust">${p.walls.map((n,i)=>`<div>${bb('dec:'+i,'−','blue','aria-label="减少一尺"')}<b>${i?'吴':'张'}家 <em>${n}</em></b>${bb('inc:'+i,'＋','blue','aria-label="多让一尺"')}</div>`).join('')}</div>
       <div class="ln-ticks"></div><p role="status" class="ln-note">两边的做法一样吗？听听数字和动作。</p>
       ${bb('seal','看看小巷通了吗','gold')}${bb('translate','看双语提示','ln-link')}`)

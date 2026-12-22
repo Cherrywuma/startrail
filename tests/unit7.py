@@ -53,8 +53,7 @@ def test(p):
         path(p, f'stage:{i}', 'resume')
         if i == 0:
             p.screenshot(path='tests/u7-battle.png')
-            click(p, 'answer:0')
-            expect(p.locator('#toast')).to_contain_text('先完整听')
+            p.wait_for_function('testEnded>=1', timeout=15000)
             expect(p.locator('.response')).to_have_count(0)
         seen = []
         for j in range(len(stage['questions'])):

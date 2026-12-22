@@ -21,8 +21,7 @@ def campaign(p):
     p.screenshot(path='tests/u2-map.png')
     path(p,'stage:0','resume')
     p.screenshot(path='tests/u2-battle.png')
-    click(p,'answer:0')
-    expect(p.locator('#toast')).to_contain_text('先完整听')
+    p.wait_for_function('testEnded>=1',timeout=15000)
     first=u['stages'][0]
     for q in first['questions'][:3]:
         submit(p,q,False)

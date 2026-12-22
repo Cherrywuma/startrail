@@ -247,7 +247,7 @@
         const sy=Math.sin(t*1.4)*Math.min(10,gap)
         if(!reduced)el.style.transform=`translate3d(${sx}px,${sy}px,0)`
       })
-      if(!warning&&phase==='pick'&&(delay-=dt)<=0)aim()
+      if(!warning&&phase==='pick'&&readyTime!=null&&(delay-=dt)<=0)aim()
       if(!warning)return
       const age=time-warning.time
       wind.style.setProperty('--drop',clamp((age-.7)/.77,0,1)*100+'%')
@@ -302,12 +302,14 @@
         readyTime=null
       }
       tell(soundRound()?'听英文，锁定拼写':'听英文，锁定中文意思')
-      const ok=await Sound.say(target.word,replay)
-      if(ticket!==serial)return
-      if(!ok){movePhase('repeat');tell('点击右下角重听',true);return}
+      // Targets are live while the word plays. The replay button repeats it.
+      const playing=Sound.say(target.word,replay)
       movePhase('pick')
+      const ok=await playing
+      if(ticket!==serial)return
+      // The speed bonus and the next attack wait until the word has been heard once.
       readyTime??=time
-      tell(soundRound()?'点中刚才听到的英文':'点中刚才听到的意思')
+      if(!ok&&phase==='pick')tell('点击右下角再听一次',true)
     }
     function explain(itemChosen){
       chosen=itemChosen
@@ -338,7 +340,7 @@
         if(ticket===serial)explain(selected)
         return
       }
-      const quick=!wrong&&time-readyTime<1.6
+      const quick=!wrong&&(readyTime==null||time-readyTime<1.6)
       if(quick)fast++
       if(!wrong)first[spoken]++
       wrong=false
@@ -383,10 +385,10 @@
       spokenText=spoken===1&&target.phrase?target.phrase:target.word
       if(spoken===1&&!demo&&!revealed)return readyVoice()
       if(demo)revealed=true
-      promptVoice('','正在播放跟读示范…')
-      const ok=await Sound.say(spokenText,demo)
-      if(ticket!==serial)return
-      readyVoice(ok?undefined:'示范未播放完。点“再听一次”重播。')
+      const playing=Sound.say(spokenText,demo)
+      readyVoice()
+      if(!await playing&&ticket===serial&&phase==='voice'&&!document.querySelector('#guardian'))
+        readyVoice('示范未播放完。点“再听一次”重播。')
     }
     async function cast(ok,msg,manual=false){
       const ticket=++serial
@@ -664,7 +666,7 @@
       const seen=deck.filter(item=>memory[item.word]).length
       show(`<div class="rush-title">${relic('sword')}<h2>疾风试炼</h2>
         <small>Unit ${unit.unit} · 已练 ${seen}/${deck.length} 词 · 最高 ${stats.best} 连击</small></div>
-        <ol><li><b>听音找词</b>　听完点英文，跟读破盾。每波左右滑动，至少躲开一次红光。</li>
+        <ol><li><b>听音找词</b>　听到就点英文，跟读破盾。每波左右滑动，至少躲开一次红光。</li>
         <li><b>听音找义</b>　这次点中文意思。看情境说英语，卡住时可以听提示。</li>
         <li><b>听写封印</b>　从第一波抽一个词，不看拼写，凭记忆写出来。</li></ol>
         <small>需要麦克风。独立练习，不影响正式段位。</small>

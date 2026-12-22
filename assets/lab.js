@@ -75,7 +75,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
     if(step>=queue.length)return summary()
     ;[item,key]=queue[step]
     if(key==='seen')return choices()
-    if(key==='spoken')return speak()
+    if(key==='spoken'){speak();if(!hard)Sound.say(item.en);return}
     write()
   }
   function choices(){
@@ -87,7 +87,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
   }
   function speak(){
     const manual=voice.manual||!Sound.canRecognize()
-    const listen=ctl('hear:'+item.id,icon('sound')+' 听示范','ghost')
+    const listen=ctl('hear:'+item.id,icon('sound')+' 再听一次','ghost')
     let body=''
     if(voice.busy)body=ctl(voice.busy==='record'?'stop':'abort',voice.busy==='record'?'结束录音':'识别中 · 取消','blue fill live')
     else if(voice.played)body=`<p>读的是这个词吗？只要能听懂就可以。</p>${ctl('again','再读一次','ghost')} ${ctl('accept','能听懂','blue')}`
@@ -135,7 +135,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
   function write(){
     const many=item.en.includes(' '),hyphen=item.en.includes('-')
     const clue=hard?`<h3 class="lb-riddle">${esc(clues[item.en])}</h3>`:
-      `<small>盖住拼写，听清后再写</small><h1>${esc(item.cn)}</h1>${ctl('hear:'+item.id,icon('sound')+' 听读音','ghost')}`
+      `<small>盖住拼写，听清后再写</small><h1>${esc(item.cn)}</h1>${ctl('hear:'+item.id,icon('sound')+' 再听一次','ghost')}`
     frame(`${clue}
       <p>${hyphen?'两个词可以一起写，识别时会尝试补上连字符。':many?'整个短语可以一起写，词与词之间留一点空隙。':'整块纸面都能写。写完后核对机器有没有看错。'}</p>
       ${many||hyphen?ctl('whole',icon('pen')+' '+(many?'整段短语一起写':'整个词一起写'),'gold')+ctl('ink','分开写','ghost'):ctl('ink',icon('pen')+' 整词手写','gold')}

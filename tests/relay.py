@@ -9,7 +9,7 @@ def trial(p):
     def key(action):return p.locator(f'[data-rl="{action}"]')
     def tap(action):key(action).tap()
     def prog():return player(p)['practice'][UNIT]['relay']
-    def ready():expect(key('hear')).to_contain_text('重听',timeout=18000)
+    def ready():expect(key('hear')).to_contain_text('再听一次',timeout=18000)
     def snap(name):
         assert p.evaluate('document.body.scrollWidth<=innerWidth')
         p.screenshot(path='tests/u2-'+name+'.png')

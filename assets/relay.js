@@ -7,12 +7,12 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   const button=(id,body,c='blue',attr='')=>`<button class="${c}" data-rl="${id}" ${attr}>${body}</button>`
   const controller=new AbortController(),opts={signal:controller.signal}
   p.leg??=0;p.turn??=0;p.errors??=0
-  let stage,round,heard=false,voice={},order=[],job=0,locked=false,drag=null,ignore=0
+  let stage,round,voice={},order=[],job=0,locked=false,drag=null,ignore=0
   const note=t=>{if($('.rl-msg'))$('.rl-msg').textContent=t}
   function stop(){job++;Sound.stopVoice();voice={}}
   function close(){stop();controller.abort();exit()}
-  function wrong(t){p.errors++;save();Sound.fx('hurt');note(t)}
-  const play=()=>button('hear',icon('sound')+(heard?' 重听':' 听线索'),'blue')+button('slow','慢速','ghost')
+  function wrong(t){job++;p.errors++;save();Sound.fx('hurt');note(t)}
+  const play=()=>button('hear',icon('sound')+' 再听一次','blue')+button('slow','慢速','ghost')
   function frame(inner){
     const n=stage?.rounds?.length||1
     const track=stages.map((s,i)=>`<div class="${i<p.leg||i===p.leg&&p.done?'pass':i===p.leg?'lit':''}"><i>${i+1}</i>${esc(s.name)}</div>`).join('')
@@ -27,19 +27,18 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     window.scrollTo(0,0)
   }
   function render(){
-    stop();heard=false;locked=false;drag=null
+    stop();locked=false;drag=null
     stage=stages[p.leg]
     if(!stage)return complete()
     round=stage.rounds?.[p.turn]||stage
     if(p.done||p.correct)return result()
     if(p.call)return radio()
-    if(stage.kind==='hands'&&p.side)heard=true
     order=Game.shuffled(round.options||[])
     const body={kick:pitch,hands:palms,ink:fill,radio:call}[stage.kind]()
     frame(`<p class="rl-goal">${esc(stage.goal)}</p>
       <div class="rl-play">${play()}</div>${body}
-      <div class="rl-msg" role="status">${stage.kind==='hands'&&p.side?'水在这只手上了，去另一只手写出单词。':'先听完线索，再行动。'}</div>`)
-    if(!heard)listen(false)
+      <div class="rl-msg" role="status">${stage.kind==='hands'&&p.side?'水在这只手上了，去另一只手写出单词。':'边听边行动，没听清就再听一次。'}</div>`)
+    if(!(stage.kind==='hands'&&p.side))listen(false)
   }
   async function listen(slow){
     if(locked)return
@@ -47,17 +46,10 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     note('正在播放…')
     const ok=await Sound.say(round.audio,slow)
     if(id!==job)return
-    if(!ok)return note('没能播完，点「听线索」再来一次。')
-    heard=true
-    const btn=$('[data-rl=hear]')
-    if(btn)btn.innerHTML=icon('sound')+' 重听'
+    if(!ok)return note('没能播完，点「再听一次」重播。')
     note({kick:'按住球向球门滑动，松手射门。也可点球门。',hands:p.side?'在哪只手上写名字？点一下手掌。':'把水滴拖到一只手上，或点手掌。',ink:'注意主语和否定词。先想好，再整词手写。',radio:'选出队友现在的心情。'}[stage.kind])
   }
-  function ready(){
-    if(locked)return false
-    if(!heard){note('先听完英文线索。');return false}
-    return true
-  }
+  const ready=()=>!locked
   function accept(method){
     if(method==='家长确认')p.errors=Math.max(0,p.errors-(p.inkErrors||0))
     p.inkErrors=0

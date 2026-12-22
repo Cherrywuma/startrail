@@ -454,6 +454,8 @@ function drawBattle(){
    ${f?feedback(f,q):task(q)}
   </section></div>`
   if(!f&&q.type==='order')reorder()
+  // Play once on arrival. Answering, speaking or writing may start at any moment.
+  if(!f&&q.audio&&!q.recall)hear(false,true)
 }
 const needsExpression=q=>q.type==='echo'||q.skill==='写'
 function byParent(q){
@@ -502,7 +504,7 @@ function task(q){
   let body=`<h3>${esc(q.prompt)}</h3>`
   if(q.passage)body+=`<div class="passage">${q.reading?'<small>课文情节改写</small>':''}${esc(q.passage)}</div>`
   if(q.recall)body+='<div class="recall-cue">先自己说。提交后可以听示范，对照检查。</div>'
-  else if(q.audio)body+=`${q.type==='echo'?'<div class="target">'+esc(q.audio)+'</div>':''}<div class="hear">${btn('hear',icon('sound')+(q.type==='echo'?'播放示范':'播放语音'),'blue')+btn('slow','慢速','ghost')}</div>`
+  else if(q.audio)body+=`${q.type==='echo'?'<div class="target">'+esc(q.audio)+'</div>':''}<div class="hear">${btn('hear',icon('sound')+' 再听一次','blue')+btn('slow','慢速','ghost')}</div>`
   if(q.type==='choice'){
     const pics=q.picture
     body+=`<div class="choices ${pics?'pics':shuffle.length===4?'four':''}">${shuffle.map((t,i)=>btn('answer:'+i,`<i>${'ABCD'[i]}</i>${pics?picture(t):esc(t)}`,'choice',`aria-label="选项 ${'ABCD'[i]}${pics?'':' '+esc(t)}"`)).join('')}</div>`
@@ -539,7 +541,7 @@ function voiceBox(){
     ${rec?btn('manual','改用录音回放自评','ghost'):Sound.canRecognize()?btn('auto','改用语音评分','ghost'):''}`
 }
 function refreshMic(){if($('#micro'))$('#micro').innerHTML=voiceBox()}
-async function hear(slow){
+async function hear(slow,auto=false){
   if(mic.busy)return toast('请先结束录音或识别')
   const token=++session,el=$('.hear [data-act="'+(slow?'slow':'hear')+'"]')
   const q=question()
@@ -548,12 +550,12 @@ async function hear(slow){
   const played=await Sound.say(q.audio,slow)
   if(token!==session)return
   el?.classList.remove('playing')
-  if(!played)return toast('语音未能播放，请检查设备声音和语音包')
-  mic.heard=true
+  // A browser may refuse sound before the first tap. The button remains available.
+  if(!played&&!auto)toast('语音未能播放，请检查设备声音和语音包')
 }
 async function record(what){
-  if(!mic.heard&&!question().recall)return toast('请先完整听一遍示范')
   const token=++session
+  document.querySelectorAll('.playing').forEach(e=>e.classList.remove('playing'))
   mic.busy=what;mic.msg='';refreshMic()
   try{
     if(what==='speak'){
@@ -773,7 +775,6 @@ function act(action,el){
     case 'remove':selection.splice(i,1);return reorder()
     case 'submit':return writing()
     case 'answer':
-      if(question().audio&&!mic.heard)return toast('先完整听一遍语音，再选择答案')
       return submit(shuffle[i])
     case 'hear':case 'slow':return hear(a==='slow')
     case 'manual':case 'auto':mic.manual=a==='manual';mic.msg='';return refreshMic()

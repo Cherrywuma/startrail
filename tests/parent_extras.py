@@ -104,7 +104,7 @@ def exercise(p):
 
     go(2, 'relay')
     def ready():
-        expect(p.locator('[data-rl=hear]')).to_contain_text('重听', timeout=20000)
+        expect(p.locator('[data-rl=hear]')).to_contain_text('再听一次', timeout=20000)
     stages = p.evaluate("RelayData['yl-2026-5a-2'].stages")
     for r in stages[0]['rounds']:
         blocked()

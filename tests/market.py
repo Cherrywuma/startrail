@@ -62,9 +62,6 @@ def test(p):
             if i==3:speech("They're 38 yuan",True)
             speech("They're 28 yuan" if i==3 else r['target'])
         expect(el('match')).to_be_visible()
-        if not i:
-            bid(68)
-            expect(p.locator('.mk-msg')).to_contain_text('请先完整')
         expect(p.locator('.mk-msg')).to_contain_text('听到了',timeout=13000)
         bid(11)
         expect(p.locator('.mk-msg')).to_contain_text('不一致')

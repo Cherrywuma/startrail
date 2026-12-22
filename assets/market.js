@@ -6,7 +6,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   const $=s=>root.querySelector(s)
   const ctl=(action,body,cl='blue',attrs='')=>`<button data-mk="${action}" class="${cl}" ${attrs}>${body}</button>`
   const controller=new AbortController(),opts={signal:controller.signal}
-  let ticket=0,voice={},drag,ignore=0,form,amount,heard=false
+  let ticket=0,voice={},drag,ignore=0,form,amount
   p.round??=0;p.stage??='shop';p.basket??=[];p.records??=[]
   const current=()=>all[p.round]
   const art=id=>{
@@ -28,7 +28,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   }
   function note(text){const el=$('.mk-msg');if(el)el.textContent=text}
   function display(){
-    stop();form=null;amount=0;heard=false
+    stop();form=null;amount=0
     if(!current())return summary()
     ;({shop,ask,deal:ask,listen,cash,receipt})[p.stage]()
   }
@@ -49,6 +49,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
      ${ctl('buy',r.listenForCash?'为顾客结账':'去问价','gold')}
      ${ctl('hint','查看中文提示','mk-link')}`)
     basket()
+    Sound.say(r.order)
   }
   function basket(){
     const cart=$('.mk-cart')
@@ -87,7 +88,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
       <small>读到关键意思即可，价格要说准。浏览器语音识别可能联网。</small>${ctl('manual','换用录音回放','mk-link')}`
     frame(`<div class="mk-card"><div class="mk-display">${itemRow}</div><p>${esc(prompt)}</p>
       ${form||deal?`<div class="mk-line">${voice.hide||deal&&!voice.reveal&&!voice.played?'自己想一句，再说出来。':esc(target)}</div>
-      ${voice.busy?'':ctl('sample',icon('sound')+' 听示范','ghost')+' '+ctl('mask',voice.hide||deal&&!voice.reveal?'看句式':'遮住英文','ghost')}
+      ${voice.busy?'':ctl('sample',icon('sound')+(deal?' 听示范':' 再听一次'),'ghost')+' '+ctl('mask',voice.hide||deal&&!voice.reveal?'看句式':'遮住英文','ghost')}
       <div class="mk-msg" role="status">${esc(voice.note)}</div>${controls}${window.Guardian.button('pass')}`:
       `<div class="mk-sentences">${options.map(x=>ctl(x===r.target?'right':'wrong',esc(x),'blue fill')).join('')}</div>
       <div class="mk-msg" role="status">先认清单复数，再开口。</div>`}
@@ -128,24 +129,23 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     const id=++ticket
     const success=await Sound.say(current().quote)
     if(id!==ticket)return
-    if(success){heard=true;note('听到了多少元？在下面填入数字。')}
-    else note('声音没有播放完成，点重听。')
+    if(!success)note('声音没有播放完成，点「再听一次」。')
   }
   function listen(){
     const r=current()
     frame(`<div class="mk-card">
       <small>听音记价</small><h2>${r.listenForCash?'顾客递给你多少钱？':'店员第一次报了多少钱？'}</h2>
-      ${ctl('quote',icon('sound')+' 重听','blue')}
+      ${ctl('quote',icon('sound')+' 再听一次','blue')}
       <div class="mk-input"><b>¥</b><input id="mk-amount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="听到的金额" maxlength="3" placeholder="0"></div>
-      <div class="mk-msg" role="status">先听完对方的回答。</div>${ctl('match','确认金额','gold')}</div>`)
+      <div class="mk-msg" role="status">听到了多少元？在下面填入数字。</div>${ctl('match','确认金额','gold')}</div>`)
     quote()
   }
   function match(){
-    if(!heard)return note('请先完整听一遍报价。')
     const r=current(),input=$('#mk-amount')
     if(!/^\d+$/.test(input.value.trim()))return note('金额请填整数，用阿拉伯数字。')
     if(Number(input.value)!==(r.listenForCash?r.cash:r.price)){
       p.errors=(p.errors||0)+1;save()
+      ticket++
       return note('金额不一致。先听整十数，再听个位数，重听一次。')
     }
     go(r.negotiate?'deal':'cash')
@@ -208,7 +208,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
       case 'hint':return note(r.hint)
       case 'order':return Sound.say(r.order)
       case 'wrong':p.errors=(p.errors||0)+1;save();return note(r.hintForm)
-      case 'right':form=true;return ask()
+      case 'right':form=true;ask();return Sound.say(r.target)
       case 'sample':return Sound.say(p.stage==='deal'?r.negotiate:r.target)
       case 'mask':
         if(p.stage==='deal'&&!voice.reveal){voice.reveal=true;voice.hide=false}

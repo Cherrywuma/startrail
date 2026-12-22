@@ -178,9 +178,9 @@ def adventure(page):
     path(page, "grade", "setGrade:5", "setSubject:英语", "setUnit:8", "start", "stage:0", "resume")
     print("PASS unopened course and selection", flush=True)
 
-    # A premature tap must not submit a listening question.
-    click(page, "answer:0")
-    expect(page.locator("#toast")).to_contain_text("先完整听")
+    # The clip starts by itself, and the answers are live before it ends.
+    expect(button(page, "hear")).to_contain_text("再听一次")
+    page.wait_for_function("testEnded >= 1", timeout=15000)
     assert page.locator(".response").count() == 0
     submit(page, first[0], False)
     before = game_snapshot(page)
@@ -218,7 +218,7 @@ def adventure(page):
     assert saved(page)["active"] == 1 and player(page)["filter"]["unit"] == 5
     path(page, "players", "player:0")
     assert player(page)["filter"]["unit"] == 8 and len(player(page)["history"]) == 3
-    print("PASS early tap blocked, three wrong answers, stage locked, reload, isolated saves", flush=True)
+    print("PASS audio starts by itself, three wrong answers, stage locked, reload, isolated saves", flush=True)
 
     path(page, "start", "stage:0", "resume")
     # Three distinct missed questions. Break the first one's streak on its second visit.
