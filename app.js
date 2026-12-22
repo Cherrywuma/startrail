@@ -169,6 +169,28 @@ function lockText(id){
   return `<small>${icon('lock')} 第 ${i+1} 关</small>`
 }
 Guardian.init(()=>({player:p,unit:u?gradeName(u.grade)+u.subject+' · '+unitName(u.unit,u.subject):'',save,notify:toast}))
+// Phones keep old pages for a long time. Compare with the published page and
+// refresh from the lobby or the map only, where every save is already written.
+const build=new URL(document.currentScript?.src||location.href).searchParams.get('v')||''
+let latest=build
+function refreshOld(){
+  if(latest===build||dialog.open||!['home','map'].includes(screen))return
+  try{
+    if(sessionStorage.getItem('startrail.refresh')===latest)return
+    sessionStorage.setItem('startrail.refresh',latest)
+  }catch{return}
+  save();location.replace(location.pathname+'?v='+latest)
+}
+async function checkVersion(){
+  if(!build||!location.protocol.startsWith('http'))return
+  try{
+    const page=await(await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text()
+    latest=page.match(/app\.js\?v=([\w-]+)/)?.[1]||build
+    refreshOld()
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()})
+window.addEventListener('pageshow',checkVersion)
 function settings(){
   panel('游戏设置',line('背景音乐与音效','不影响英语示范读音',btn('audio',db.enabled?'已开启':'已关闭','blue'))+
     line('学习间歇','累计练习到时，下个回合前休息 2 分钟。后台和读课文不计时。',btn('minutes',(p.minutes||15)+' 分钟','blue'))+
@@ -177,6 +199,7 @@ function settings(){
     line('远征规则','小关正确率至少 80%，复活战每道错题连对两次。BOSS 的四项能力各自达标，方可通关。')+
     line('口语与隐私','识别由浏览器提供，可能使用联网服务。可选录音回放自评，录音不保存到游戏存档。')+
     line('本地存档','仅在同一设备、浏览器和网址下保留。清除网站数据会清空存档。')+
+    line('游戏版本',build||'本地')+
     line('教材版本',Object.entries(subjects).map(([k,v])=>k+' · '+v).join('<br>')))
 }
 
@@ -327,11 +350,12 @@ function lesson(i,j,back){
     <div class="lesson-count">${relic('book')} <span>知识卡　${j+1} / ${cards.length}</span></div>
     <h3>${esc(c.title)}</h3>
     <div class="sample">${esc(c.example)}</div>
-    ${c.audio?btn('sample:'+i+':'+j,icon('sound')+' 听示范','blue'):''}
+    ${c.audio?btn('sample:'+i+':'+j,icon('sound')+' 再听一次','blue'):''}
     <p>${esc(c.tip)}</p></div>
     <div class="lesson-dots">${cards.map((_,n)=>btn(nav(n),n+1,j===n?'current':'')).join('')}</div>
     <div class="lesson-move">${btn(j?nav(j-1):done,j?'上一张':'返回','ghost')}
     ${btn(last?done:nav(j+1),last?back==='intro'?'准备挑战':'完成研读':'下一张 '+icon('right'),'blue')}</div>`)
+  if(c.audio)Sound.say(c.audio)
 }
 const dueNow=h=>h.fixed&&h.due&&h.due<=Date.now()
 function dueCard(){

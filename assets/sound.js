@@ -351,15 +351,39 @@
     synth.speak(voice);
   }
 
+  // Phone browsers only let an element start by itself after a tap has played it.
+  // Keep one element for every clip, and open it with silence on the first touch.
+  let player, primed = false;
+  const gestures = ['touchend', 'pointerup', 'click', 'keydown'];
+  const silence = (() => {
+    const rate = 8000, bytes = new Uint8Array(44 + rate).fill(128), view = new DataView(bytes.buffer);
+    [[0, 'RIFF'], [8, 'WAVE'], [12, 'fmt '], [36, 'data']].forEach(([at, s]) =>
+      [...s].forEach((c, i) => { bytes[at + i] = c.charCodeAt(0); }));
+    view.setUint32(4, 36 + rate, true); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate, true);
+    view.setUint16(32, 1, true); view.setUint16(34, 8, true); view.setUint32(40, rate, true);
+    return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes));
+  })();
+  function prime() {
+    if (primed || session) return;
+    player ??= new Audio();
+    player.src = silence;
+    try {
+      player.play()?.then(() => { primed = true; if (!session) player.pause(); }, () => {});
+    } catch {}
+  }
+  gestures.forEach(name => document.addEventListener(name, prime, true));
+
   function media(job, end, url, rate, fallback) {
-    const audio = new Audio();
-    let detached = false;
+    const audio = player ??= new Audio();
+    let detached = false, watch;
     job.release = () => {
       detached = true;
+      clearInterval(watch);
+      gestures.forEach(name => document.removeEventListener(name, attempt, true));
       audio.onended = audio.onerror = null;
       audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
     };
     const fail = () => {
@@ -375,7 +399,29 @@
     audio.defaultPlaybackRate = audio.playbackRate = rate;
     audio.preservesPitch = true;
     job.timeout = setTimeout(fail, 60000);
-    try { audio.play()?.catch(fail); } catch { fail(); }
+    // Recordings carry no length, and a browser may never report their end.
+    // Finish once the sound has stood still, so self-assessment cannot get stuck.
+    if (url.startsWith('blob:')) {
+      let last = 0, still = 0;
+      watch = setInterval(() => {
+        still = audio.currentTime === last ? still + 1 : 0;
+        last = audio.currentTime;
+        if (still >= 8) end(last > 0);
+      }, 400);
+    }
+    attempt();
+    function attempt() {
+      try {
+        audio.play()?.then(() => { primed = true; }, err => {
+          if (session !== job || detached) return;
+          if (err?.name !== 'NotAllowedError') return fail();
+          // Refused before any touch: start on the very next one instead of giving up.
+          clearTimeout(job.timeout);
+          job.timeout = setTimeout(() => end(false), 6000);
+          gestures.forEach(name => document.addEventListener(name, attempt, {capture: true, once: true}));
+        });
+      } catch { fail(); }
+    }
   }
 
   function say(text, slow = false) {

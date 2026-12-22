@@ -28,6 +28,12 @@ def read(page):
             expected.add(f"u8r-{card['page']}-{n}.mp3")
     clips={f.name for f in (ROOT/'assets'/'voice').glob('u8r-*.mp3') if f.stat().st_size>5000}
     assert clips==expected and len(clips)==69
+    # The page reads itself aloud on arrival; the same button stops it.
+    expect(rd(page,'all')).to_have_text('停止')
+    page.wait_for_function('testEnded>=1',timeout=20000)
+    tap(page,'all')
+    expect(rd(page,'all')).to_have_text('连听')
+    page.evaluate('testEnded=0')
     tap(page,'slow')
     tap(page,'hear:0')
     page.wait_for_function('testEnded>=1',timeout=14000)

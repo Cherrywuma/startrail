@@ -252,6 +252,8 @@
         editing=!item
       }
       render()
+      // Read a built-in page aloud on arrival. Any tap on the player stops it.
+      if(!p.original)listen(0,true)
     }
     async function manage(mode){
       const erase=mode!=='save',everything=mode==='clear'

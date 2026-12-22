@@ -383,7 +383,7 @@
           ${puzzle.show?ornament(f):relic('chest')}
           <h3>${puzzle.show?fillLine(f,r.reveal):r.question}</h3>
           ${ids.map((id,i)=>`<div class="fw-fragment"><b>0${i+1}</b>${i<open?fillLine(f,r.clues[id]):'还未给出线索'}</div>`).join('')}
-          ${button('listen',icon('sound')+' 听提问','ghost')}
+          ${button('listen',icon('sound')+' 再听一次','ghost')}
         </div>
         <div class="fw-end">
           ${puzzle.show?cta('riddle','换个顺序再说一次'):`${open<ids.length?cta('clue','多给一条线索'):''}${button('reveal','猜好了，揭晓谜底','blue fill')}`}
@@ -469,7 +469,7 @@
           const ids=Game.shuffled(data.riddle.clues.map((_,n)=>n))
           if(puzzle?.ids[0]===ids[0])ids.push(ids.shift())
           puzzle={ids,count:1}
-          render();window.scrollTo(0,0);return
+          render();window.scrollTo(0,0);Sound.say(data.riddle.question);return
         }
         case 'clue':puzzle.count++;Sound.fx('click');return render()
         case 'reveal':puzzle.show=true;Sound.fx('level');return render()
