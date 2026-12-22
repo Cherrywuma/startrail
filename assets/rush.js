@@ -20,11 +20,11 @@
     const escape=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;')
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
     let game,zone,hero,stick,overlay,note,words,wind,phase,serial=0,raf,last,time
-    let hp,hits,spoken,streak,best,dodges,missed,roundDodge,targets,target,fast,manualCount
+    let hp,hits,spoken,streak,best,dodges,missed,roundDodge,targets,target,fast,manualCount,parentCount
     let chosen
     let x,y,face,drag,dx,dy,warning,delay,choices,readyTime,recording,paused,options
     let first,wrong,spokenText,revealed,spokenRetry,copy,inkAttempts,dictation,skillTry,spokenFirst
-    let impulse,sessionId
+    let impulse,sessionId,judged=null
     const active=()=>!controller.signal.aborted
     const movePhase=next=>{
       phase=game.dataset.phase=next
@@ -52,6 +52,22 @@
       else score.assisted=(score.assisted||0)+1
       save()
     }
+    // Keep what the first failed judgement of this prompt will change, so a parent can undo it.
+    function remember(item){
+      judged??={hp,streak,best,fast,item,book:memory[item.word]&&structuredCopy(memory[item.word]),
+        missed:missed.has(item.word),stats:{...stats},inkAttempts}
+    }
+    function restore(){
+      const old=judged
+      judged=null
+      if(!old)return
+      hp=old.hp;streak=old.streak;best=old.best;fast=old.fast;inkAttempts=old.inkAttempts
+      if(old.book)memory[old.item.word]=old.book
+      else delete memory[old.item.word]
+      if(!old.missed)missed.delete(old.item.word)
+      Object.assign(stats,old.stats)
+    }
+    const structuredCopy=v=>JSON.parse(JSON.stringify(v))
     // Weak words lead the queue, followed by unseen and least-recently practised words.
     function select(pool,skill,except=[]){
       const rank=item=>{
@@ -101,10 +117,10 @@
       drag=null
       warning=null
       paused=false
-      hp=100;hits=spoken=streak=best=dodges=fast=manualCount=0
+      hp=100;hits=spoken=streak=best=dodges=fast=manualCount=parentCount=0
       missed=new Set();first=[0,0];skillTry=[0,0]
       wrong=false;spokenRetry=false;revealed=false;spokenFirst=inkAttempts=0
-      dictation=null;copy=null;impulse=null
+      dictation=null;copy=null;impulse=null;judged=null
       x=.5;y=.80;face=1;time=0;dx=dy=0;delay=2.1;roundDodge=false
       targets=[]
       root.innerHTML=`<div class="rush-game">
@@ -356,7 +372,7 @@
         ${auto?ctl('speak',icon('mic')+(hidden?' 直接说英语':' 开口跟读'),'gold'):''}
         ${ctl('record',icon('mic')+' 录音自评',auto?'ghost':'gold')}
         ${ctl('demo',icon('sound')+(hidden?' 听提示':' 再听一次'),'ghost')}</div>
-        <small>${auto?'识别可能联网。听错时可改用录音自评。':'请录下自己的声音，听完回放再自评。'}</small>`,
+        <small>${auto?'识别可能联网。听错时可改用录音自评。':'请录下自己的声音，听完回放再自评。'}</small>${Guardian.button('rush')}`,
         msg||(hidden?'先凭记忆说。卡住了可以听提示。':auto?
           '读出关键词就能破盾。轻微口音或漏读冠词都没关系。':'对照示范跟读，再回听自己的声音。'))
       movePhase('voice')
@@ -376,6 +392,9 @@
       const ticket=++serial
       movePhase('cast')
       const solo=!spokenRetry&&!(spoken===1&&revealed)
+      if(!ok)remember(target)
+      else if(manual==='parent')restore()
+      else judged=null
       track(target,spoken?'speak':'voice',ok,solo&&!manual)
       if(!ok){
         const retryFree=!spokenRetry
@@ -385,7 +404,8 @@
         if(hp)readyVoice(msg+(retryFree?' · 首次不扣血，再试一次。':' · 生命 −10，再试一次。'))
         return
       }
-      if(manual)manualCount++
+      if(manual==='parent')parentCount++
+      else if(manual)manualCount++
       else if(solo)spokenFirst++
       if(!spoken){
         linkWaves()
@@ -425,8 +445,8 @@
           if(!ok)return readyVoice('回放失败，请重新录音。')
           revealed=true
           movePhase('evaluate')
-          promptVoice(ctl('reference','再听示范','ghost')+ctl('yes','读对了','blue')+ctl('no','读错了','ghost'),
-            '对照上面的英文自评。本次不计入机器识别成绩。')
+          promptVoice(ctl('reference','再听示范','ghost')+ctl('yes','读对了','blue')+ctl('no','读错了','ghost')+Guardian.button('rush'),
+            '听得懂意思就可以。录音自评不会记作机器识别成绩。')
         }
       }catch(e){
         if(ticket===serial)readyVoice(e.message)
@@ -443,7 +463,7 @@
         <h2>两层护盾已破</h2>
         <p>第一波有个单词悄悄回来了。<br>听它的读音，在画布上一口气写完整词。</p>
         <small>留心大小写。跳过的词会留到下次再练。</small>
-        ${ctl('ink','开始听写','gold')}${ctl('defer','稍后再练','ghost')}`)
+        ${ctl('ink','开始听写','gold')}${ctl('defer','稍后再练','ghost')}${Guardian.button('rush')}`)
     }
     function writingHint(value){
       const answer=copy.word
@@ -459,10 +479,18 @@
         return `第 ${i+1} 和 ${i+2} 个字母顺序颠倒了。`
       return `先看第 ${i+1} 个字母，再核对后半个词。`
     }
+    function confirmInk(){
+      if(!active()||paused||!['ink','inkError','inkOpen'].includes(phase))return false
+      restore()
+      inkAttempts++
+      dictation={ok:true,mode:'parent'}
+      track(copy,'write',true,false)
+      end(true)
+    }
     function write(){
       if(!window.Ink?.open){
         show(`<h2>手写组件未加载</h2><p>请检查网络后重试。此词将留到下次练习。</p>
-          ${ctl('ink','重新尝试','blue')}${ctl('defer','稍后再练','ghost')}`)
+          ${ctl('ink','重新尝试','blue')}${ctl('defer','稍后再练','ghost')}${Guardian.button('rush')}`)
         return
       }
       const ticket=++serial
@@ -470,11 +498,12 @@
       Sound.stopVoice()
       show('<h2>听音写词</h2><p>根据发音写出刚才遇见的单词。</p>')
       window.Ink.open({
-        word:copy.word,hint:copy.meaning,
+        word:copy.word,hint:copy.meaning,onParent:confirmInk,
         onClose(){if(ticket===serial)inkPrompt()},
         onResult({ok,value,mode}){
           if(ticket!==serial)return
           serial++
+          if(!ok)remember(copy)
           inkAttempts++
           dictation={ok,mode}
           track(copy,'write',ok,inkAttempts===1)
@@ -487,7 +516,7 @@
             <p>${escape(writingHint(value))}</p>
             ${copy.tip?`<p class="rush-tip">${escape(copy.tip)}</p>`:''}
             <small>订正后下次还会再听写，看看能否独立写对。</small>
-            ${ctl('ink','遮住答案重写','gold')+ctl('defer','稍后再练','ghost')}`)
+            ${ctl('ink','遮住答案重写','gold')+ctl('defer','稍后再练','ghost')}${Guardian.button('rush')}`)
         }
       })
     }
@@ -496,16 +525,17 @@
       Sound.stopVoice();Sound.battle(false);Sound.fx(win?'win':spoken===2?'break':'lose')
       stats.played++
       if(win)stats.win++
-      if(dictation?.ok&&inkAttempts===1)stats.writing++
+      if(dictation?.ok&&dictation.mode!=='parent'&&inkAttempts===1)stats.writing++
       stats.fast+=fast
       stats.best=Math.max(stats.best,best)
       save()
       results()
     }
+    const spokenDefeat=()=>phase==='end'&&!hp&&judged&&spoken<2
     function results(){
       const completed=spoken===2,win=completed&&dictation?.ok
       const ratio=i=>skillTry[i]?first[i]+'/'+skillTry[i]:'—'
-      const writing=!completed?'未到听写':!win?'待练':inkAttempts>1?'订正成功':'独立写对'
+      const writing=!completed?'未到听写':!win?'待练':dictation.mode==='parent'?'家长确认通过':inkAttempts>1?'订正成功':'独立写对'
       const wordsToReview=dueItems().length
       movePhase('end')
       show(`<div class="rush-result">
@@ -516,12 +546,13 @@
           <div><strong>${ratio(1)}</strong><small>首答辨义</small></div>
           <div><strong>${spoken}/2</strong><small>开口破盾</small></div>
         </div>
-        <small>口语首答识别通过 ${spokenFirst} 次 · 录音自评通过 ${manualCount} 次</small>
+        <small>口语首答识别通过 ${spokenFirst} 次 · 录音自评通过 ${manualCount} 次${parentCount?' · 家长确认 '+parentCount+' 次':''}</small>
         ${completed?`<div class="rush-written"><b>${escape(copy.word)}</b>　${escape(copy.meaning)}
-          <small>${dictation?dictation.mode==='ink'?'手写':'键盘':'听写'} · ${writing}</small></div>`:''}
+          <small>${dictation?.mode==='parent'?'听写':dictation?dictation.mode==='ink'?'手写':'键盘':'听写'} · ${writing}</small></div>`:''}
         <p>快击 ${fast} 次 · 闪避 ${dodges} 次 · 最高 ${best} 连击</p>
         ${missed.size?`<small>本局错词　${[...missed].map(escape).join(' · ')}</small>`:''}
         <small>先放下手机，试着说说刚才练过的词。</small>
+        ${spokenDefeat()?'<small>如果是机器听错了，家长可以恢复生命，继续这一局。</small>'+Guardian.button('rush'):''}
         ${ctl('exit','返回地图','gold')}
         ${ctl('journal','回听本局 · '+wordsToReview+' 词待练','ghost')+ctl('start','再练一局','ghost')}
       </div>`)
@@ -561,6 +592,20 @@
       }else listen()
     }
     function action(e){
+      if(e.target.closest('[data-parent="rush"]')&&!paused){
+        Sound.stopVoice()
+        if(['ink','inkError'].includes(phase))return Guardian.request('疾风试炼 · 听写 · '+copy.meaning,confirmInk)
+        if(['voice','evaluate','recorded'].includes(phase)||spokenDefeat()){
+          const marker=serial
+          return Guardian.request('疾风试炼 · '+(spoken?'表达':'跟读')+' · '+(spoken?target.cue:target.meaning),()=>{
+            if(!active()||paused||marker!==serial)return false
+            recording=null
+            if(phase==='end'){Sound.battle(true);startLoop()}
+            cast(true,'家长确认','parent')
+          })
+        }
+        return
+      }
       const el=e.target.closest('[data-rush]')
       if(!el)return
       const id=el.dataset.rush

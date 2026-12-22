@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright, expect
-from play import preview, saved, player, click, path, submit, INIT
+from play import active_question, preview, saved, player, click, path, submit, INIT, game_snapshot
 
 
 def run(browser, folder, url):
@@ -20,12 +20,13 @@ def run(browser, folder, url):
 
     ctx, page = start()
     path(page, "quick", "stage:0", "resume")
-    q = page.evaluate("COURSES[0].stages[0].questions[0]")
+    unit = page.evaluate("COURSES.find(u => u.id === 'yl-2026-5a-8')")
+    q = active_question(page, unit, unit["stages"][0])
     submit(page, q, False)
-    before = saved(page)
+    before = game_snapshot(page)
     ctx.close()
     ctx, page = start()
-    assert saved(page) == before
+    assert game_snapshot(page) == before
     path(page, "start", "stage:0")
     expect(page.locator(".response.bad")).to_be_visible()
     print("PASS persistent profile, browser process restart and exact round recovery", flush=True)
@@ -35,12 +36,14 @@ def run(browser, folder, url):
     page.evaluate("""() => {
       const db=JSON.parse(localStorage.getItem("startrail.v1"))
       db.active=1
-      const p=db.players[1], u=COURSES[0]
+      const p=db.players[1], u=COURSES.find(x=>x.id==='yl-2026-5a-8')
       p.filter={grade:u.grade,term:u.term,subject:u.subject,unit:u.unit}
       for(let i=0;i<5;i++){
         const stage=u.stages[i]
-        Game.begin(p,u,i)
-        for(const q of stage.questions.slice(0,i===4?18:stage.questions.length)){
+        const run=Game.begin(p,u,i)
+        const count=i===4 ? run.order.length-2 : run.order.length
+        for(let n=0;n<count;n++){
+          const q=Game.current(Game.state(p,u,i),stage)
           Game.answer(p,u,i,q.type==='echo'?100:q.fields?q.fields.map(f=>f[1]):q.answer)
           Game.advance(p,u,i)
         }
@@ -50,10 +53,16 @@ def run(browser, folder, url):
     page.reload()
     path(page, "start", "stage:4")
     expect(page.locator(".seal.broken")).to_have_count(3)
+    boss = unit["stages"][-1]
+    order = active_question(page, unit, boss)
+    assert order["type"] == "order" and order["skill"] == "写"
     parts = page.locator('[data-act^="add:"]')
-    for text in ["Open gifts.", "Hang stockings.", "Buy a Christmas tree."]:
+    for text in reversed(order["parts"]):
         parts.filter(has_text=text).tap()
     path(page, "submit", "next")
+    paragraph = active_question(page, unit, boss)
+    assert paragraph["type"] == "paragraph" and paragraph["skill"] == "写"
+    expect(page.locator(".field")).to_have_count(len(paragraph["fields"]))
     for field in page.locator(".field").all():
         field.fill("wrong")
     page.locator("#writing button").tap()
@@ -63,8 +72,9 @@ def run(browser, folder, url):
     expect(page.locator(".report .amber")).to_contain_text("需补练")
     p=player(page)
     assert p["stars"]==3 and "violet" not in p["owned"]
-    last=p["progress"]["yl-2026-5a-8"]["void"]
-    assert not last["clear"] and last["last"]["pct"]==90 and len(last["errors"])==2
+    last=p["progress"][unit["id"]][boss["id"]]
+    assert not last["clear"] and last["last"]["pct"]==90
+    assert last["errors"] == {order["id"]: 0, paragraph["id"]: 0}
     path(page, "map", "train")
     expect(page.locator("#panel")).to_contain_text("2 道待补")
     print("PASS browser boss at 90% with 3/5 writing, lost star and blocked unit", flush=True)
@@ -75,6 +85,25 @@ def run(browser, folder, url):
     path(page, "close", "board")
     expect(page.locator("#panel")).to_contain_text("3 星")
     print("PASS daily and achievement claims, ranking", flush=True)
+    # Finish just the two revivals and check the fresh BOSS variant reaches the UI.
+    path(page, "close", "start", "stage:4", "resume")
+    revivals = []
+    for _ in range(4):
+        task = active_question(page, unit, boss)
+        revivals.append(task["id"])
+        submit(page, task)
+        click(page, "next")
+    assert sorted(revivals) == sorted([order["id"], paragraph["id"]]*2)
+    expect(page.locator(".summary h1")).to_contain_text("弱项已补齐")
+    click(page, "resume")
+    variant = active_question(page, unit, boss)
+    assert variant["id"] == boss["variants"][0]["id"]
+    submit(page, variant)
+    page.reload()
+    path(page, "start", "stage:4")
+    expect(page.locator(".response.good")).to_be_visible()
+    expect(page.locator(".question")).to_have_attribute("data-qid", variant["id"])
+    print("PASS original misses revived, alternate BOSS set, persisted variant answer", flush=True)
     ctx.close()
 
 

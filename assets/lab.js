@@ -18,7 +18,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
   const signal=new AbortController()
   const page=root.querySelector.bind(root)
   const deck=()=>all.filter(full).length
-  let queue=[],batch=[],step=0,item,key,reverse=false,voice={},seq=0,settled=false,partial=[],initial,hard=false
+  let queue=[],batch=[],step=0,item,key,reverse=false,voice={},seq=0,settled=false,partial=[],initial,hard=false,prior=null
   const advanced=()=>all.filter(t=>clues[t.en])
   const challenge=()=>Game.shuffled(advanced()).sort((a,b)=>Number(!!status(a).challenge)-Number(!!status(b).challenge)).slice(0,3)
   function paint(html,title='词汇训练'){
@@ -71,7 +71,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
       ${ctl('list','暂时收笔，返回词表','lb-back')}`,hard?'线索挑战':heads[stage])
   }
   function show(){
-    cancel();reverse=false;settled=false;partial=[]
+    cancel();reverse=false;settled=false;partial=[];prior=null
     if(step>=queue.length)return summary()
     ;[item,key]=queue[step]
     if(key==='seen')return choices()
@@ -93,14 +93,14 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
     else if(voice.played)body=`<p>读的是这个词吗？只要能听懂就可以。</p>${ctl('again','再读一次','ghost')} ${ctl('accept','能听懂','blue')}`
     else if(manual)body=`${voice.blob?ctl('play',icon('sound')+' 回放并自评','blue fill'):''}
       ${ctl('record',icon('mic')+(voice.blob?' 重录':' 录音跟读'),'blue fill')}<p>先录再听，录音不进存档。</p>
-      ${voice.failed?'<p>麦克风不可用。可以找家长听你读，稍后再来用麦克风完成这一项。</p>':''}
+      ${voice.failed?'<p>麦克风不可用。请家长听读后确认。</p>':''}
       ${Sound.canRecognize()?ctl('auto','语音识别','ghost'):''}`
     else body=`${ctl('speak',icon('mic')+' 我来读','gold')}
       <p>读得接近就可以，读错了可以再试。浏览器识别可能联网。</p>${ctl('manual','录音回放自评','ghost')}`
     const clue=hard?`<h3 class="lb-riddle">${esc(clues[item.en])}</h3>`:
       `<small>${esc(item.cn)}</small><h1>${esc(item.en)}</h1>${!voice.busy?listen:''}`
     frame(`${clue}
-      <div class="lb-mic">${voice.note?`<p class="amber">${esc(voice.note)}</p>`:''}${body}</div>`)
+      <div class="lb-mic">${voice.note?`<p class="amber">${esc(voice.note)}</p>`:''}${body}</div>${voice.busy?'':Guardian.button('lab')}`)
   }
   async function record(mode){
     if(voice.busy||settled)return
@@ -133,21 +133,35 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
     if(ticket===seq){voice.busy=null;speak()}
   }
   function write(){
-    const many=item.en.includes(' ')
+    const many=item.en.includes(' '),hyphen=item.en.includes('-')
     const clue=hard?`<h3 class="lb-riddle">${esc(clues[item.en])}</h3>`:
       `<small>盖住拼写，听清后再写</small><h1>${esc(item.cn)}</h1>${ctl('hear:'+item.id,icon('sound')+' 听读音','ghost')}`
     frame(`${clue}
-      <p>${many?'按顺序写出短语，每次手写一个完整单词。':'一口气写完整个词，再核对机器有没有看错。'}</p>
-      ${ctl('ink',icon('pen')+' '+(many?'开始写短语':'整词手写'),'gold')}`)
+      <p>${hyphen?'两个词可以一起写，识别时会尝试补上连字符。':many?'整个短语可以一起写，词与词之间留一点空隙。':'整块纸面都能写。写完后核对机器有没有看错。'}</p>
+      ${many||hyphen?ctl('whole',icon('pen')+' '+(many?'整段短语一起写':'整个词一起写'),'gold')+ctl('ink','分开写','ghost'):ctl('ink',icon('pen')+' 整词手写','gold')}
+      ${Guardian.button('lab')}`)
     if(!hard)Sound.say(item.en)
   }
+  function approved(){
+    if(key==='seen'||settled&&!prior)return false
+    if(prior){words[item.en]=prior;prior=null;settled=false}
+    partial=[]
+    grade(true,'家长确认','本项已由家长确认。')
+  }
+  function whole(){
+    Ink.open({word:item.en,listen:hard?false:item.en,hint:hard?clues[item.en]:item.cn,
+      onParent:approved,onResult({value,mode,ok}){
+        grade(ok,mode==='ink'?'手写':'键盘辅助',ok?'':spellHint(item.en,value),value)
+      }})
+  }
   function ink(){
-    const parts=item.en.split(' '),j=partial.length
+    const parts=item.en.split(/[ -]/),j=partial.length
     Ink.open({word:parts[j],listen:hard?false:item.en,hint:(hard?clues[item.en]:item.cn)+(parts.length>1?` · 第 ${j+1} / ${parts.length} 个词`:''),
-      onClose(){partial=[]},onResult(result){
+      onParent:approved,onClose(){partial=[]},onResult(result){
         partial.push(result)
         if(partial.length<parts.length)return ink()
-        const value=partial.map(x=>x.value).join(' '),ok=value===item.en
+        const separators=item.en.match(/[ -]/g)||[]
+        const value=partial.map((x,i)=>x.value+(separators[i]||'')).join(''),ok=value===item.en
         const wrong=partial.findIndex((x,i)=>parts[i]!==x.value)
         const hint=ok?'':(parts.length>1?'第 '+(wrong+1)+' 个词，':'')+spellHint(parts[wrong],partial[wrong].value)
         grade(ok,partial.every(x=>x.mode==='ink')?'手写':'键盘辅助',hint,value)
@@ -158,6 +172,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
     if(settled)return
     cancel();settled=true
     const rec=words[item.en]??={}
+    prior=!ok&&key!=='seen'?{...rec}:null
     rec[key]=ok;rec.last=Date.now()
     if(key==='spoken')rec.voice=method
     if(key==='written')rec.writing=method
@@ -175,13 +190,14 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
     const info=item.info
     if(hard&&key!=='seen')return frame(`<strong class="${ok?'mint':'amber'}">${esc(method)} · ${ok?'通过':'还要练'}</strong>
       <h3 class="lb-riddle">${esc(clues[item.en])}</h3>
-      <p>完成最后的认词后，再对照英文检查。</p>${ctl('next','下一步','gold')}`)
+      <p>完成最后的认词后，再对照英文检查。</p>${prior?Guardian.button('lab'):''}${ctl('next','下一步','gold')}`)
     if(hard&&item.feedback){answer=item.feedback.answer;note=item.feedback.note}
     frame(`<strong class="${ok?'mint':'amber'}">${esc(method)} · ${ok?completed?'三项通过':'通过':'再想一想'}</strong>
       <h1>${esc(item.en)}</h1>${ctl('hear:'+item.id,icon('sound')+' '+esc(item.cn),'ghost')}
       ${answer&&answer!==item.en?`<p>你写的是　${esc(answer)}</p>`:''}${note?`<p class="amber">${esc(note)}</p>`:''}
       ${info.tip?`<div class="lb-note"><small>P${info.page} · ${esc(info.group)}</small>${esc(info.tip)}</div>`:''}
       ${info.phrase?`<details><summary>换到句子里说一说</summary><p>${esc(info.cue)}</p><b>${esc(info.phrase)}</b> ${ctl('phrase',icon('sound'),'iconbtn','aria-label="听句子"')}</details>`:''}
+      ${prior?Guardian.button('lab'):''}
       ${ctl('next',step+1===queue.length?'查看本组记录':'下一步','gold')}`)
   }
   function summary(){
@@ -194,6 +210,10 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
       ${unit.rush?ctl('weapons',icon('sword')+' 武器库','ghost'):''} ${ctl('list','看词表','ghost')}</div>`,'学习记录')
   }
   root.addEventListener('click',event=>{
+    if(event.target.closest('[data-parent="lab"]')&&key!=='seen'){
+      Sound.stopVoice()
+      return Guardian.request('听写营 · '+heads[keys.indexOf(key)]+' · '+item.cn,approved)
+    }
     const el=event.target.closest('[data-lab]')
     if(!el||el.disabled||!root.contains(el))return
     Sound.unlock()
@@ -209,6 +229,7 @@ function open({root,unit,exit,word,icon,esc,soundBtn,spellHint,save,progress,rus
       case 'choose':
         if(all[id]===item&&!reverse){reverse=true;return choices()}
         return grade(all[id]===item,'双向认词',all[id]===item?'':`你选了 ${all[id].en}（${all[id].cn}）。再比较这两个词。`)
+      case 'whole':return whole()
       case 'ink':return ink()
       case 'hear':return Sound.say(all[id].en)
       case 'phrase':return Sound.say(item.info.phrase)

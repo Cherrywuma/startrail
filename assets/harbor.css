@@ -1,0 +1,112 @@
+/* The chart shares the land grid cell, keeping piers matched to the route. */
+.harbor{--hp-dusk:#ed8292;--hp-surf:#ffa95f;--muted:#c6c4eb}
+.mapWrap.harbor{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+  isolation:isolate;background:linear-gradient(#180d32,#301d48 53%,#15102b)
+}
+.mapWrap.harbor .bar{grid-row:1}
+.mapWrap.harbor .land{grid-row:2;grid-column:1}
+.mapWrap.harbor .portals{grid-row:3}
+.mapWrap.harbor .mapfoot{grid-row:4}
+.harbor .hp-chart,.harbor .hp-panorama,.harbor .hp-attack{position:absolute;inset:0;z-index:-1;width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+.harbor .hp-chart{grid-row:2/3;grid-column:1/2}
+.harbor .hp-flight{animation:hp-float 7s ease-in-out alternate infinite}
+.harbor .hp-twinkle{animation:hp-glint 2.7s ease-in-out alternate infinite}
+.harbor .hp-reflection{animation:hp-surf 3s ease-in-out alternate infinite}
+.harbor .hp-sail{transform-origin:306px 550px;animation:hp-rock 3.8s ease-in-out alternate infinite}
+.harbor .bar,.harbor .mapfoot{background:linear-gradient(120deg,#180f2e 7%,#3e2245 62%,#251634);border-color:#e8ae64;box-shadow:0 3px 15px #12052670,inset 0 -2px #ffe8a20d}
+.harbor .bar h2{color:#fff2bb;text-shadow:0 2px #201431}
+.harbor .bar small{color:#ecd6db}
+.harbor .route path{stroke:#31183eda;stroke-width:1.2;stroke-linecap:round}
+.harbor .route .trail{stroke:#ffe2a1;stroke-width:.54;stroke-dasharray:.6 1.45;filter:drop-shadow(0 1px 2px #6c2c1b)}
+.harbor .node{filter:drop-shadow(0 3px 5px #0c0724b0)}
+.harbor .node span{background:linear-gradient(108deg,#221532fb,#57304df8);border-color:#ffcb7b;color:#ffefc2}
+.harbor .node.left span{background:linear-gradient(108deg,#57304df8,#221532fb);border-color:#ffcb7b}
+.harbor .node b{letter-spacing:.055em}
+.harbor .node small{color:#edd8c5}
+.harbor .node.locked span{border-color:#dba763;color:#f9e7c8}
+.harbor .node .stone{
+  border-radius:50%;width:93%;height:93%;border-color:#fff2a7;
+  background:radial-gradient(circle at 25% 5%,#ffca67,#be431b 55%,#781333);
+  box-shadow:inset 0 0 0 3px #813821,inset 0 0 0 4px #fedb84,0 0 0 3px #421833,0 0 24px #ffc859
+}
+.harbor .node .stone:before,.harbor .node .stone:after{
+  content:"";position:absolute;inset:-6px;
+  border:3px solid #fcb553;border-radius:50%;clip-path:polygon(32% 0,68% 0,50% 50%,100% 32%,100% 68%,50% 50%,68% 100%,32% 100%,50% 50%,0 68%,0 32%,50% 50%)
+}
+.harbor .node .stone:after{transform:rotate(45deg);border-color:#ffe396;inset:-3px}
+.harbor .node.locked .stone{background:linear-gradient(125deg,#5c4776,#2d2050 51%,#16152d);border-color:#ffcf79;box-shadow:inset 0 0 0 3px #110c2e,inset 0 0 0 4px #ac8156,0 0 0 3px #371632}
+.harbor .node .ico{color:#fff4cc}
+.harbor .node.boss .stone{background:linear-gradient(130deg,#d44b6a,#80204f 57%,#300e4e);border-color:#ffdd7f;box-shadow:inset 0 0 0 3px #551437,inset 0 0 0 4px #fb9672,0 0 0 3px #561536,0 0 30px #ff765fb8}
+.harbor .node.boss span{background:linear-gradient(125deg,#461334,#781e46 60%,#431338);border-color:#ffd991}
+.harbor .node.boss small{color:#ffdfaf}
+.harbor .node.done .stone{background:radial-gradient(ellipse at top left,#f4e079,#28726d 49%,#132a48)}
+.harbor .node.done span{border-color:#84f2bc}
+.harbor .portals{margin:0;padding:9px 10px 10px;gap:6px;background:linear-gradient(#261839,#140f28);border-top:1px solid #e9b46d;box-shadow:0 -4px 15px #10062077}
+.harbor .portals .portal{background:linear-gradient(145deg,#4f3665,#261939);border-color:#e5b5bf77;box-shadow:0 2px 5px #140522cf,inset 0 1px #ffe6bd27}
+.harbor .portal small{color:#e9d1d7}
+.harbor .portals .portal:nth-child(4){background:linear-gradient(145deg,#8d5434,#4c2039);border-color:#ffc15c}
+.harbor .portals .portal:last-child{background:linear-gradient(145deg,#48376c,#181632)}
+.arena.harbor{background:linear-gradient(#321c48,#1a1630 72%,#0e0e23)}
+.harbor .combat{background:#1d1537}
+.harbor .combat:before{display:none}
+.harbor .combat:after{background:linear-gradient(#120c29ee,#1f0f3677 28%,#100d2744 75%,#1911277a)}
+.harbor .combat.drake{--hp-dusk:#80affb;--hp-surf:#8ae6f4}
+.harbor .combat.mage{--hp-dusk:#aa83fb;--hp-surf:#ffaaec}
+.harbor .combat.golem{--hp-dusk:#efc591;--hp-surf:#ffc266}
+.harbor .combat.griffin{--hp-dusk:#ff5148;--hp-surf:#ffaa43}
+.harbor .combat.boss{--hp-dusk:#ff3b91;--hp-surf:#f05ca6}
+.harbor .combat.boss .hp-panorama{transform:scale(1.24);transform-origin:45% 100%}
+.harbor .actor.hero:before{background:#a27837b3;border-color:#ffefac;box-shadow:inset 0 0 17px #f29847,0 0 14px #ffc260}
+.harbor .skillbar{background:#241731;border-color:#bd8a67}
+.harbor .talent,.harbor .question .choice,.harbor .question .piece,.harbor .question .blue{background:linear-gradient(145deg,#553762,#332144);border-color:#bc95cb97;color:#fff4ec}
+.harbor .talent.armed{color:#ffea9f;border-color:#ffbf5b}
+.harbor .question{background:linear-gradient(#351f47,#191634e8)}
+.harbor .question .passage,.harbor .response .answer,.harbor .question .used{background:#1e1229df;border-color:#846379}
+.harbor .question .choice i{border-color:#eabf8c86}
+.harbor .power .full{background:#fff5ab;box-shadow:0 0 10px #ff974d}
+.harbor .combat .hp-attack{display:none;z-index:2}
+.harbor .strike .hp-attack{display:block}
+.harbor .combat .inset,.harbor .combat .damage{z-index:4}
+.harbor .combat .duel{position:relative;z-index:4}
+.harbor .hp-dart{animation:hp-throw .43s ease-in both}
+.harbor .hp-path{fill:none;stroke-linecap:round;stroke-dasharray:65 232;animation:hp-arc .44s ease-in both}
+.harbor .hp-burst{animation:hp-wave .21s ease-out both}
+.harbor .hp-impact{animation:hp-wave .32s .39s ease-out both}
+.harbor .hp-shower{display:none}
+.harbor .critical .hp-shower{display:inline;animation:hp-wave .46s .4s ease-out both}
+@keyframes hp-float{from{transform:translate(-4px,2px)}to{transform:translate(6px,-7px)}}
+@keyframes hp-glint{from{opacity:.35}to{opacity:1}}
+@keyframes hp-surf{from{opacity:.6;transform:translate(0,-1px)}to{opacity:.94;transform:translate(3px,0)}}
+@keyframes hp-rock{from{transform:rotate(-2deg)}to{transform:rotate(1deg) translateY(3px)}}
+@keyframes hp-wave{0%{opacity:.1;transform:rotate(-32deg) scale(.16)}28%{opacity:1;transform:rotate(10deg) scale(.68)}to{opacity:0;transform:rotate(54deg) scale(1.16)}}
+@keyframes hp-arc{0%{opacity:0;stroke-dashoffset:66}30%{opacity:1}90%{opacity:1}to{opacity:0;stroke-dashoffset:-240}}
+@keyframes hp-throw{
+  0%{opacity:0;transform:translate(0,0) scale(.15)}
+  20%{opacity:1;transform:translate(46px,-36px) rotate(76deg) scale(.75)}
+  40%{transform:translate(90px,-56px) rotate(162deg) scale(.51)}
+  61%{transform:translate(138px,-60px) rotate(230deg) scale(.82)}
+  82%{opacity:1;transform:translate(188px,-47px) rotate(292deg) scale(.65)}
+  100%{opacity:0;transform:translate(222px,-27px) rotate(375deg) scale(.37)}
+}
+@media(max-height:820px),(max-width:365px){
+  .mapWrap.harbor .node.boss{margin-top:-10px}
+  .harbor .node.boss span{top:94%;padding-block:4px}
+}
+@media(max-width:365px),(max-height:790px){
+  .harbor .portals{padding:6px 7px;gap:4px}
+  .harbor .node span{line-height:1.28}
+  .harbor .node b{letter-spacing:0}
+  .mapWrap.harbor .bar{padding-inline:9px;gap:3px}
+}
+@media(max-height:660px){
+  .mapWrap.harbor{min-height:calc(624px + var(--foot) + var(--safe) - 14px)}
+  .mapWrap.harbor .bar{padding-block:calc(var(--safe) - 5px) 6px}
+  .mapWrap.harbor .mapfoot{padding-block:5px calc(6px + var(--foot))}
+  .mapWrap.harbor .mapfoot .gold{height:46px}
+  .harbor .portals .portal{padding-block:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .harbor .combat .hp-attack{display:none}
+  .harbor .hp-flight,.harbor .hp-twinkle,.harbor .hp-reflection,.harbor .hp-sail{animation:none}
+}

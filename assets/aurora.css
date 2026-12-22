@@ -1,0 +1,123 @@
+/* The chapter artwork and interactive route share a single track. */
+.mapWrap.aurora{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+  isolation:isolate;background:#0c123a
+}
+.mapWrap.aurora .bar{grid-row:1}
+.mapWrap.aurora .land{grid-row:2;grid-column:1}
+.mapWrap.aurora .portals{grid-row:3}
+.mapWrap.aurora .mapfoot{grid-row:4}
+.aurora .au-chart,.aurora .au-arena,.aurora .au-strike{
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;display:block;pointer-events:none;user-select:none
+}
+.aurora .au-chart{grid-row:2/3;grid-column:1/2}
+.aurora .au-orbit{animation:au-turn 59s linear infinite}
+.aurora .au-glints{animation:au-shine 2.2s ease-in-out infinite alternate}
+.aurora .au-mint,.aurora .au-lilac{animation:au-wind 7s ease-in-out alternate infinite}
+.aurora .au-lilac{animation-duration:5s;animation-delay:-4s;animation-direction:alternate-reverse}
+.aurora .au-snow{animation:au-fall 8s linear infinite}
+.aurora .au-tail{transform-origin:116px 76px;animation:au-wave 3.8s ease-in-out alternate infinite}
+.aurora .au-ripples{animation:au-glow 3.2s ease-in-out alternate infinite}
+.aurora .bar,.aurora .mapfoot{
+  border-color:#a4dafe;background:linear-gradient(109deg,#081438,#142e60 45%,#221c54 90%);
+  box-shadow:0 3px 13px #09134290,inset 0 -2px #adfcff18
+}
+.aurora .bar h2{color:#f0f8ff;text-shadow:0 2px #061635}
+.aurora .bar small{color:#a9edff}
+.aurora .route path{stroke:#0a1f58eb;stroke-width:1.4;stroke-linecap:round}
+.aurora .route .trail{stroke:#c4ffff;stroke-dasharray:.7 1.4;stroke-width:.49;filter:drop-shadow(0 0 2px #55ffff)}
+.aurora .node{filter:drop-shadow(0 3px 4px #060d3aa6)}
+.aurora .node span{
+  padding:6px 13px;background:linear-gradient(108deg,#0a214aff,#184488f5 60%,#192058fa);
+  border-color:#abeaff;border-radius:0 13px 13px 0;color:#fffbea
+}
+.aurora .node.left span{background:linear-gradient(248deg,#0a214aff,#184488f5 60%,#192058fa);border-radius:13px 0 0 13px}
+.aurora .node.locked span{color:#f1f9ff;border-color:#a2cffa}
+.aurora .node small{color:#c4eafa}
+.aurora .node .stone{
+  border-color:#fff4b5;border-radius:12px 50% 12px 50%;
+  background:radial-gradient(ellipse at 14% 23%,#ffffbb,#ef8e28 32%,#ad3b33 64%,#520d48);
+  box-shadow:0 0 0 3px #893931,inset 0 0 0 3px #953720,inset 0 0 0 4px #ffdb72,0 0 17px #fff593
+}
+.aurora .node .stone:after{
+  content:"";position:absolute;inset:-7px;border:2px solid #e1ffff;border-radius:9px 50% 9px 50%;
+  clip-path:polygon(0 0,44% 0,50% 40%,81% 0,100% 0,100% 50%,70% 50%,100% 68%,100% 100%,56% 100%,50% 60%,19% 100%,0 100%,0 60%,30% 50%,0 32%)
+}
+.aurora .node.locked .stone{border-color:#90edff;background:linear-gradient(130deg,#3772a5,#1b326a,#161943);box-shadow:inset 0 0 0 3px #0d1a42,inset 0 0 0 4px #539ada,0 0 0 3px #101448}
+.aurora .node.locked .ico{color:#e5fbff}
+.aurora .node.boss .stone{background:linear-gradient(120deg,#fc8ede,#803cb4,#461060);border-color:#fff5da;box-shadow:0 0 0 3px #321150,inset 0 0 0 3px #4f1357,inset 0 0 0 4px #ffb0e8,0 0 17px #fc8cff}
+.aurora .node.boss span{background:linear-gradient(108deg,#241257,#60297e,#23145b);border-color:#ffc9f8;border-radius:10px}
+.aurora .node.boss small{color:#ffdfc8}
+.aurora .node.done .stone{background:linear-gradient(145deg,#94ffe8,#127994,#082055);box-shadow:0 0 0 3px #0a253f,inset 0 0 0 3px #004355,inset 0 0 0 4px #8ffddd,0 0 17px #52ffe1}
+.aurora .node.done span{border-color:#a5ffdb}
+.aurora .portals{padding:9px 10px 10px;gap:6px;margin:0;background:linear-gradient(#102958,#101032);border-top:1px solid #99d4ff;box-shadow:0 -5px 11px #09094155}
+.aurora .portals .portal{border-color:#aac7ff7d;background:linear-gradient(140deg,#22467b,#13183e);box-shadow:inset 0 1px #a6caff44,0 3px 6px #020d3299}
+.aurora .portals .portal:nth-child(4){background:linear-gradient(145deg,#00788c,#243d74 63%,#152950);border-color:#7cffed}
+.aurora .portal small{color:#bde4ff}
+.arena.aurora{--muted:#c8ddff;background:linear-gradient(#142455,#0c143a)}
+.aurora .combat{--au-tint:#9afaff;background:#0c193b}
+.aurora .combat:before{display:none}
+.aurora .combat:after{background:linear-gradient(#050921f7,#0a183d8a 23%,#0e1e5355 63%,#110f3290)}
+.aurora .combat.mage{--au-tint:#faa2ff}
+.aurora .combat.golem{--au-tint:#ffe7a4}
+.aurora .combat.griffin{--au-tint:#ff9373}
+.aurora .combat.boss{--au-tint:#ff85ce}
+.aurora .combat.boss .au-arena{transform:scale(1.19);transform-origin:50% 100%}
+.aurora .au-crown{transform-origin:210px 124px;animation:au-turn 60s linear infinite}
+.aurora .skillbar{background:#101740;border-color:#426ab2}
+.aurora .question{background:linear-gradient(#172959,#0f1637)}
+.aurora .talent,.aurora .question .choice,.aurora .question .piece,.aurora .question .blue{
+  background:linear-gradient(145deg,#274783,#1a2757);border-color:#77bcf5b8;color:#f4faff
+}
+.aurora .talent.armed{border-color:#ffed9a;color:#ffdd8c}
+.aurora .question .choice i{color:#97fff6}
+.aurora .power .full{background:#b5ffed;box-shadow:0 0 8px #5fffe1}
+.aurora .combat .au-strike{display:none;z-index:2}
+.aurora .strike .au-strike{display:block}
+.aurora .combat .duel{position:relative;z-index:4}
+.aurora .combat .inset,.aurora .combat .damage{z-index:4}
+.aurora .au-icebow{stroke-dasharray:72 300;stroke-linecap:round;animation:au-trail .38s ease-in both}
+.aurora .au-spear{animation:au-throw .36s ease-in both}
+.aurora .au-impact{animation:au-impact .32s .33s ease-out both}
+.aurora .au-nova{display:none}
+.aurora .critical .au-nova{display:inline;animation:au-impact .55s .36s ease-out both}
+@keyframes au-turn{to{transform:rotate(360deg)}}
+@keyframes au-shine{from{opacity:.36}to{opacity:1}}
+@keyframes au-wave{from{transform:rotate(1deg)}to{transform:rotate(-5deg)}}
+@keyframes au-wind{from{opacity:.73;transform:translate(-9px,-7px)}to{opacity:1;transform:translate(11px,8px)}}
+@keyframes au-glow{from{opacity:.64}to{transform:translate(-9px,1px);opacity:1}}
+@keyframes au-fall{0%{opacity:0}15%,78%{opacity:1}to{opacity:0;transform:translate(19px,108px)}}
+@keyframes au-throw{
+  0%{transform:translate(74px,165px) rotate(-26deg) scale(.35);opacity:0}
+  25%{transform:translate(119px,145px) rotate(-17deg) scale(.72);opacity:.94}
+  50%{transform:translate(184px,128px) rotate(-5deg)}
+  75%{transform:translate(253px,134px) rotate(7deg);opacity:1}
+  100%{transform:translate(334px,151px) rotate(15deg);opacity:0}
+}
+@keyframes au-trail{from{stroke-dashoffset:72}to{stroke-dashoffset:-276}}
+@keyframes au-impact{0%{opacity:0;transform:scale(.2) rotate(-22deg)}27%{opacity:1}to{opacity:0;transform:scale(1.34) rotate(38deg)}}
+@media(max-height:820px),(max-width:365px){
+  .mapWrap.aurora .node.boss{margin-top:-10px}
+  .aurora .node.boss span{top:94%;padding-block:4px}
+}
+@media(max-width:365px),(max-height:790px){
+  .aurora .portals{padding:6px 7px;gap:4px}
+  .aurora .node span{line-height:1.28}.aurora .node b{letter-spacing:0}
+  .mapWrap.aurora .bar{padding-inline:9px;gap:3px}
+}
+@media(max-height:660px){
+  .mapWrap.aurora{min-height:calc(624px + var(--foot) + var(--safe) - 14px)}
+  .mapWrap.aurora .bar{padding-block:calc(var(--safe) - 5px) 6px}
+  .mapWrap.aurora .mapfoot{padding-block:5px calc(6px + var(--foot))}
+  .mapWrap.aurora .mapfoot .gold{height:46px}
+  .aurora .portals .portal{padding-block:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .aurora .combat .au-strike{display:none}
+  .aurora [class^="au-"]{animation:none}
+}
+@media(max-width:380px){
+  .mapWrap.aurora .node:not(.boss) span{min-width:106px;padding-inline:10px}
+  .mapWrap.aurora .node:not(.boss) b{font-size:14px}
+  .aurora .au-wolf{transform:translate(260px,456px) scale(.91,.97)}
+}

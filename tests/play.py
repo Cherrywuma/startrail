@@ -76,18 +76,19 @@ def choose(page, question, correct):
     choices = page.locator('[data-act^="answer:"]')
     expected = question["answer"]
     if question.get("picture"):
-        # Compare paths, never randomly generated gradient IDs or choice order.
+        # Compare geometry and colours without the randomized gradient IDs or choice order.
         index = choices.evaluate_all("""(buttons,answer) => {
             const el = document.createElement('div');
             el.innerHTML = window.picture(answer);
-            const paths = node => Array.from(node.querySelectorAll('svg.picture path'),
-                path => path.getAttribute('d')).join('|');
+            const paths = node => Array.from(node.querySelectorAll('svg.picture path,svg.picture stop'),
+                el => el.getAttribute('d') || el.getAttribute('stop-color')).join('|');
             if (!paths(el)) return -1;
             return buttons.findIndex(b => paths(b) === paths(el));
         }""", expected)
     else:
-        labels = [s.strip() for s in choices.all_text_contents()]
-        index = next((i for i,s in enumerate(labels) if s.endswith(expected)), -1)
+        # Drop only the option marker. A suffix match would confuse 8 and 28 yuan.
+        labels = [s.strip()[1:].strip() for s in choices.all_text_contents()]
+        index = next((i for i,s in enumerate(labels) if s == expected), -1)
     assert index >= 0, f"No matching choice for {question['id']}"
     if not correct:
         index = (index + 1) % choices.count()
@@ -101,6 +102,9 @@ def write(page, question):
             index = [s.strip() for s in parts.all_text_contents()].index(part)
             parts.nth(index).tap()
     else:
+        if question["type"] == "input" and button(page, "keyboard").is_visible():
+            # Exercise the keyboard fallback on browsers with the ink pad.
+            click(page, "keyboard")
         answers = [f[1] for f in question["fields"]] if question.get("fields") else [question["answer"]]
         for i, value in enumerate(answers):
             page.locator(".field").nth(i).fill(value)
@@ -114,9 +118,25 @@ def saved(page):
     return page.evaluate("JSON.parse(localStorage.getItem('startrail.v1'))")
 
 
+def game_snapshot(page):
+    # Visibility changes also checkpoint the running timer on close or reload.
+    data = saved(page)
+    for profile in data["players"]:
+        profile.pop("studyClock", None)
+    return data
+
+
 def player(page):
     db = saved(page)
     return db["players"][db["active"]]
+
+
+def active_question(page, unit, stage):
+    """Replays shuffle the initial stage and the boss can switch to another set."""
+    run = player(page)["progress"][unit["id"]][stage["id"]]["run"]
+    qid = run["order"][run["index"]]
+    questions = stage["questions"] + stage.get("variants", [])
+    return next(q for q in questions if q["id"] == qid)
 
 
 def path(page, *actions):
@@ -126,7 +146,9 @@ def path(page, *actions):
 
 def submit(page, q, correct=True, manual=False):
     expect(page.locator(".question")).to_have_attribute("data-qid", q["id"])
-    if q.get("audio"):
+    if q.get("recall"):
+        assert q["answer"] not in page.locator(".question").inner_text()
+    elif q.get("audio"):
         hear(page)
     if q["type"] == "choice":
         choose(page, q, correct)
@@ -161,43 +183,56 @@ def adventure(page):
     expect(page.locator("#toast")).to_contain_text("先完整听")
     assert page.locator(".response").count() == 0
     submit(page, first[0], False)
-    before = saved(page)
+    before = game_snapshot(page)
     page.reload()
-    assert saved(page) == before
+    assert game_snapshot(page) == before
     path(page, "start", "stage:0")
     expect(page.locator(".response.bad")).to_be_visible()
     click(page, "next")
-    submit(page, first[1], False)
-    click(page, "next")
+    for q in first[1:3]:
+        submit(page, q, False)
+        if q["page"]==96:
+            missed=player(page)["history"]
+            click(page, "reader:96:return")
+            expect(page.locator(".rd-cover")).to_contain_text("P96")
+            page.locator('[data-rd="exit"]').first.tap()
+            expect(page.locator(".response.bad")).to_be_visible()
+            assert player(page)["history"]==missed
+        click(page, "next")
     expect(page.locator(".summary h1")).to_contain_text("挑战未通过")
     p = player(page)
-    assert len(p["history"]) == 2 and p["stars"] == 0 and not p["owned"]
+    assert len(p["history"]) == 3 and p["stars"] == 0 and not p["owned"]
     assert not p["progress"][unit["id"]][stages[0]["id"]]["clear"]
     click(page, "map")
     expect(page.locator(".node.locked")).to_have_count(4)
     click(page, "stage:1")
     expect(page.locator("#toast")).to_contain_text("先通过上一关")
     path(page, "home", "mistakes")
-    expect(page.locator('#panel [data-act^="review:"]')).to_have_count(2)
+    expect(page.locator('#panel [data-act^="review:"]')).to_have_count(3)
     path(page, "close", "players", "player:1")
     assert saved(page)["active"] == 1
     assert not player(page)["history"] and not player(page)["filter"]
-    path(page, "grade", "setGrade:5", "setSubject:英语", "setUnit:7")
+    path(page, "grade", "setGrade:5", "setSubject:英语", "setUnit:5")
     expect(page.locator(".closed")).to_have_text("即将开放")
     page.reload()
-    assert saved(page)["active"] == 1 and player(page)["filter"]["unit"] == 7
+    assert saved(page)["active"] == 1 and player(page)["filter"]["unit"] == 5
     path(page, "players", "player:0")
-    assert player(page)["filter"]["unit"] == 8 and len(player(page)["history"]) == 2
-    print("PASS early tap blocked, two wrong answers, stage locked, reload, isolated saves", flush=True)
+    assert player(page)["filter"]["unit"] == 8 and len(player(page)["history"]) == 3
+    print("PASS early tap blocked, three wrong answers, stage locked, reload, isolated saves", flush=True)
 
     path(page, "start", "stage:0", "resume")
-    # Both errors need two consecutive successes. Miss the first on its second visit.
-    for n, (index, correct) in enumerate([(0,True),(1,True),(0,False),(1,True),(0,True),(0,True)]):
-        submit(page, first[index], correct)
+    # Three distinct missed questions. Break the first one's streak on its second visit.
+    visits = {q["id"]: 0 for q in first[:3]}
+    for _ in range(8):
+        q = active_question(page, unit, stages[0])
+        visits[q["id"]] += 1
+        correct = not (q["id"] == first[0]["id"] and visits[q["id"]] == 2)
+        submit(page, q, correct)
         click(page, "next")
-        if n == 2:
+        if not correct:
             stage = player(page)["progress"][unit["id"]][stages[0]["id"]]
-            assert stage["errors"] == {first[0]["id"]:0, first[1]["id"]:1}
+            assert stage["errors"][q["id"]] == 0
+    assert sorted(visits.values()) == [2,2,4]
     expect(page.locator(".summary h1")).to_contain_text("弱项已补齐")
     assert not player(page)["stars"] and all(x["fixed"] for x in player(page)["history"].values())
     print("PASS repeat-until-mastered and mandatory rematch", flush=True)
@@ -206,11 +241,15 @@ def adventure(page):
         if i:
             click(page, f"stage:{i}")
         click(page, "resume")
-        for j, q in enumerate(stage["questions"]):
+        visited = []
+        for j in range(len(stage["questions"])):
+            q = active_question(page, unit, stage)
+            visited.append(q["id"])
             if i == 0 and j == 2:
                 click(page, "skill:burst")
-            submit(page, q, manual=(i == 1 and j == 0))
+            submit(page, q, manual=(q["id"] == "mist1"))
             click(page, "next")
+        assert sorted(visited) == sorted(q["id"] for q in stage["questions"])
         expect(page.locator(".summary h1")).to_contain_text("远征胜利")
         p = player(page)
         assert p["stars"] == i+1 and stage["loot"] in p["owned"]
@@ -228,7 +267,12 @@ def adventure(page):
     assert player(page) == p
     expect(page.locator(".chapter")).to_contain_text("5/5")
     path(page, "players", "player:1")
-    assert not player(page)["stars"] and not player(page)["progress"] and not player(page)["owned"]
+    other = player(page)
+    # Lock checks create empty placeholders for prerequisite units. None may carry a result.
+    assert not other["stars"] and not other["owned"] and not other["history"]
+    for stages_ in other["progress"].values():
+        for state in stages_.values():
+            assert not (state["best"] or state["clear"] or state["errors"] or state["run"] or state["last"]), state
     print("PASS boss shields, ranking, gear upgrade, skin and persisted victory", flush=True)
 
 

@@ -63,6 +63,13 @@ function enter(name){
   Sound.battle(name==='fight')
 }
 const soundBtn=()=>ib('audio',db.enabled?'sound':'mute',db.enabled?'关闭音乐音效':'开启音乐音效')
+const world=()=>({sky:window.SkyWorld,harbor:window.Harbor,aurora:window.Aurora})[u?.theme]
+const worldClass=()=>world()?u.theme==='sky'?' sky-world':' '+u.theme:''
+const prerequisite=v=>units.find(item=>v?.requires?.includes(item.id)&&!G.state(p,item,item.stages.length-1).clear)
+function lockLabel(v){
+  const prev=prerequisite(v)
+  return '先通关'+(prev?' '+unitName(prev.unit,prev.subject)+' 的 BOSS':'前置单元')
+}
 function available(who,group){
   return (group==='daily'?G.daily:G.medals).some(([k,,count],i)=>(group==='daily'?who.day:who.totals)[k]>=count && !(group==='daily'?who.day.claimed:who.medals).includes(i))
 }
@@ -72,8 +79,9 @@ function home(){
   u=findUnit(p.filter)
   const f=p.filter, missing=f.unit&&!u, open=G.accessible(p,u,units)
   const completed=u?u.stages.filter((_,i)=>G.state(p,u,i).clear).length:0
-  const links=units.filter(v=>G.accessible(p,v,units)).slice(0,2)
-  const shortcut=links.map((item,i)=>btn(i?'direct:'+units.indexOf(item):'quick',unitName(item.unit,item.subject)+icon('right'),'quick jump-unit')).reverse().join('')
+  const links=units.slice(0,4).sort((a,b)=>a.unit-b.unit)
+  const shortcut=links.map(item=>btn(item===units[0]?'quick':'direct:'+units.indexOf(item),
+    unitName(item.unit,item.subject)+icon(G.accessible(p,item,units)?'right':'lock'),'quick jump-unit')).join('')
   const select=(action,ic,t)=>btn(action,icon(ic)+`<span>${t}</span>`+icon('down'),'filter')
   const tabs=[['home','sword','远征'],['gear','armor','英雄'],['train','book','训练场'],['mistakes','tasks','错题本'],['board','trophy','排行榜']]
   const rail=(a,r,t,alert)=>btn(a,relic(r)+`<span>${t}</span>`+(alert?'<i class="alert"></i>':''),'railbtn')
@@ -93,7 +101,7 @@ function home(){
   <section class="gate">
     <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${u.stages.length}</small>`:shortcut}</div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
-    ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' 请先通关前置单元','closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
+    ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' '+lockLabel(u),'closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>
   <nav>${tabs.map(([a,r,t])=>btn(a,relic(r)+`<span>${t}</span>`+(a==='mistakes'&&Object.values(p.history).some(x=>!x.fixed||dueNow(x))?'<i class="alert"></i>':''),a==='home'?'active':'')).join('')}</nav>
   </div>`
@@ -115,7 +123,7 @@ function picker(kind){
     const list=units.filter(x=>x.grade===f.grade&&x.subject===f.subject&&x.term===term)
     panel(gradeName(f.grade)+f.subject+' · 选择单元',`<div class="switcher">${['上册','下册'].map(t=>btn('term:'+t,t,t===term?'on':'')).join('')}</div><div class="options">${Array.from({length:Math.max(8,...list.map(x=>x.unit))},(_,i)=>{
       const item=list.find(x=>x.unit===i+1)
-      return opt('setUnit',i+1,unitName(i+1,f.subject),item?(G.accessible(p,item,units)?esc(item.title):'需通关前置单元'):'即将开放',f.unit===i+1&&f.term===term,item)
+      return opt('setUnit',i+1,unitName(i+1,f.subject),item?(G.accessible(p,item,units)?esc(item.title):lockLabel(item)):'即将开放',f.unit===i+1&&f.term===term,item)
     }).join('')}</div>`)
   }
 }
@@ -160,9 +168,11 @@ function lockText(id){
   const i=units[0]?.stages.findIndex(x=>x.loot===id)
   return `<small>${icon('lock')} 第 ${i+1} 关</small>`
 }
+Guardian.init(()=>({player:p,unit:u?gradeName(u.grade)+u.subject+' · '+unitName(u.unit,u.subject):'',save,notify:toast}))
 function settings(){
   panel('游戏设置',line('背景音乐与音效','不影响英语示范读音',btn('audio',db.enabled?'已开启':'已关闭','blue'))+
     line('学习间歇','累计练习到时，下个回合前休息 2 分钟。后台和读课文不计时。',btn('minutes',(p.minutes||15)+' 分钟','blue'))+
+    line('家长管理','设置四位密码，查看本玩家的确认记录。',btn('guardian','管理','blue'))+
     line('切换玩家',esc(p.name),btn('players','选择','ghost'))+
     line('远征规则','小关正确率至少 80%，复活战每道错题连对两次。BOSS 的四项能力各自达标，方可通关。')+
     line('口语与隐私','识别由浏览器提供，可能使用联网服务。可选录音回放自评，录音不保存到游戏存档。')+
@@ -178,7 +188,7 @@ function tickStudy(){
   checkpoint=now
   const clock=p.studyClock??={elapsed:0,last:0}
   if(now-clock.last>=breakLength||clock.last>now)clock.elapsed=0
-  if(visible&&['fight','rush','lab','festival','lane'].includes(screen)&&delta<breakLength){
+  if(visible&&['fight','rush','lab','festival','lane','market','relay'].includes(screen)&&delta<breakLength){
     clock.elapsed+=delta;clock.last=now
   }
   if(clock.until&&now>=clock.until){clock.elapsed=0;delete clock.until}
@@ -205,7 +215,7 @@ const showBreak=until=>{
 document.addEventListener('click',event=>{
   const next=event.target.closest('[data-act=next]')
   const start=event.target.closest('[data-rush=start],[data-lab=batch],[data-lab=hard],[data-lab^="pick:"],[data-act^="lab:"],[data-ar=practice],[data-ar^="word:"],[data-fw^="tab:"],[data-fw^="next:"],[data-fw=redo],[data-act=resume],[data-act^="refresh:"],[data-act=festival],[data-act=lane],[data-lane=restart],[data-lane=next]')
-  if(!start&&!next)return
+  if(!start&&!next&&!event.target.closest('[data-act=relay],[data-rl=next],[data-rl=restart],[data-act=market],[data-mk=next],[data-mk=reset]'))return
   const clock=tickStudy();save()
   if(!clock.until||next&&(battle()?.feedback?.failed||battle()?.feedback?.pass))return
   event.preventDefault();event.stopPropagation()
@@ -213,7 +223,7 @@ document.addEventListener('click',event=>{
 },true)
 function checkpointTime(){
   const value=tickStudy()
-  if(!visible||!['fight','rush','lab','festival','lane'].includes(screen))return
+  if(!visible||!['fight','rush','lab','festival','lane','market','relay'].includes(screen))return
   // A background tab must never restore stale gameplay over a newer save.
   try{
     const latest=JSON.parse(localStorage.getItem(key))
@@ -235,8 +245,7 @@ function map(){
   if(idx<0)idx=Math.min(done,u.stages.length-1)
   const points=u.stages.length===5?[[18,80],[74,67],[25,48],[73,34],[48,13]]:u.stages.map((s,i,arr)=>[i===arr.length-1?50:i%2?73:24,83-i*69/(arr.length-1)])
   const route=points.map(([x,y],i)=>i?`Q ${points[i-1][0]} ${y} ${x} ${y}`:`M ${x} ${y}`).join(' ')
-  const sky=u.theme==='sky'&&window.SkyWorld
-  root.innerHTML=`<div class="mapWrap${sky?' sky-world':''}">${sky?SkyWorld.map():''}
+  root.innerHTML=`<div class="mapWrap${worldClass()}">${world()?.map()||''}
     <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　${gradeName(u.grade)}${u.term}</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
     <div class="land">
     <svg class="route" preserveAspectRatio="none" viewBox="0 0 100 100"><path d="${route}"/><path class="trail" d="${route}"/></svg>
@@ -258,6 +267,8 @@ function activityBar(){
     ${u.rush?entry('rush','sword','疾风试炼','听说闪避'):''}
     ${window.FestivalData?.[u.id]?entry('festival','chest','节日工坊','拼故事·贺卡'):''}
     ${window.LaneData?.[u.id]?entry('lane','chest','六尺巷','推墙·协商'):''}
+    ${window.RelayData?.[u.id]?entry('relay','chest','极光接力','听·踢·写·说'):''}
+    ${window.MarketData?.[u.id]?entry('market','chest','星潮集市','询价·结账'):''}
     ${u.rush&&window.Arsenal?entry('arsenal','','武器库','掌握解锁'):''}
   </div>`
 }
@@ -352,6 +363,7 @@ function studyDigest(){
     btn(weak?'lab:'+entries.indexOf(weak):'lab',weak?'补练':'去练','blue'))
 }
 function train(){
+  if(u&&!G.accessible(p,u,units))return locked()
   if(!u){
     return panel('训练场',units.length?units.map((item,i)=>line(gradeName(item.grade)+item.term+' · '+item.subject,unitName(item.unit,item.subject)+'　'+esc(item.title),btn('study:'+i,'进入','blue'))).join(''):'即将开放')
   }
@@ -409,7 +421,7 @@ function scene(){
   let status=r.revive?'复活战 · 剩余 '+errors(s)+' 题':boss?'阶段 '+Math.min(4,1+broken.length):r.ice?'冰封':r.burn?'灼烧':r.armor?'石甲 × '+r.armor:a.rule.split(' · ')[0]
   const icons=boss?u.skills.map(k=>`<span class="seal ${broken.includes(k)?'broken':''}">${k} ${r.score[k]?.right||0}</span>`).join(''):''
   return `<div class="combat ${a.kind} ${f?(f.ok?'strike':'hit'):''} ${f?.crit?'critical':''}">
-  ${u.theme==='sky'&&window.SkyWorld?SkyWorld.scene():''}
+  ${world()?.scene()||''}
   <div class="duel">${hp(p.name,r.hp,r.base.hp)}<i>VS</i>${hp(a.enemy,r.foe,r.max,true)}</div>
   <div class="actors">
     <div class="actor hero ${r.ice?'ice':r.burn?'burn':''}">${u.rush?Arsenal.wield(hero,weapon,u,progressFor('lab')):hero}</div>
@@ -435,13 +447,40 @@ function drawBattle(){
     if(q.parts&&shuffle.join(' ')===q.answer)shuffle.push(shuffle.shift())
   }
   const n=r.revive?'连对 '+(state().errors[q.id]??2)+'/2':(r.index+1)+' / '+r.order.length
-  root.innerHTML=`<div class="arena${u.theme==='sky'?' sky-world':''}"><header class="bar">${ib('map','back','退出并保存')}<h2 class="grow">${stage().name}</h2><span class="progress">${n}</span>${soundBtn()}</header>
+  root.innerHTML=`<div class="arena${worldClass()}"><header class="bar">${ib('map','back','退出并保存')}<h2 class="grow">${stage().name}</h2><span class="progress">${n}</span>${soundBtn()}</header>
   ${scene()}${f?'':skills()}
   <section class="question" data-qid="${q.id}">
    <div class="qmeta">${q.skill} · ${r.revive?'复活战':q.type==='echo'?'口语挑战':q.audio?'听力挑战':q.skill==='读'?'阅读挑战':'书写挑战'}<span>课本 P${q.page}</span></div>
    ${f?feedback(f,q):task(q)}
   </section></div>`
   if(!f&&q.type==='order')reorder()
+}
+const needsExpression=q=>q.type==='echo'||q.skill==='写'
+function byParent(q){
+  if(screen!=='fight'||!needsExpression(q)||question()!==q)return false
+  const s=state(),feedback=s.run.feedback
+  if(feedback){
+    if(feedback.ok||!feedback.review)return false
+    // Only negative attempts are reversible, and only while their feedback is the current round.
+    const {run,performance,errors:prior,history}=feedback.review
+    const key=[u.id,stage().id,q.id].join('/')
+    s.run=run;s.errors=prior
+    if(performance)s.performance=performance
+    else delete s.performance
+    if(history)p.history[key]=history
+    else delete p.history[key]
+  }
+  const answer=q.type==='echo'?100:q.fields?q.fields.map(row=>row[1]):q.answer
+  submit(answer,'家长确认通过')
+}
+function reviewQuestion(){
+  if(screen!=='fight')return
+  const q=question(),r=battle()
+  if(!needsExpression(q)||r.feedback&&!r.feedback.review)return
+  session++;Sound.stopVoice()
+  if(mic.busy){mic.busy=null;refreshMic()}
+  const tag=r.revive?'复活战':stage().name
+  Guardian.request(tag+' · '+q.skill+' · P'+q.page+' · '+q.prompt,()=>battle()===r&&byParent(q))
 }
 function feedback(f,q){
   const wrong=q.fields?G.checkFields(q,f.value).flatMap((ok,i)=>ok?[]:[i+1]):[]
@@ -456,6 +495,7 @@ function feedback(f,q){
     ${q.audio?btn('hear',icon('sound')+(q.recall?' 听参考表达':' 重听'),'ghost'):''}
     ${!f.ok&&stage().lesson?btn('lesson:'+idx+':0:battle',icon('book')+' 看本关讲解','ghost'):''}
     ${!f.ok&&window.ReaderData?.[u.id]?.pages.some(c=>c.page===q.page)?btn('reader:'+q.page+':return','回看课文 P'+q.page,'ghost'):''}
+    ${!f.ok&&f.review?Guardian.button('battle'):''}
   </div>${gold('next',f.failed||f.pass?'查看战果':'下一回合')}`
 }
 function task(q){
@@ -475,10 +515,11 @@ function task(q){
     const fields=q.fields?.map(([template],i)=>q.sentences?
       `<label class="sentence"><small>${esc(template)}</small>${input(i,'用提示词写出第 '+(i+1)+' 句')}</label>`:
       `<div class="phrase">${esc(template).replace('___',input(i,'…'))}</div>`).join('')
-    const ink=q.type==='input'&&/^[a-z]+$/i.test(q.answer)&&u.subject==='英语'
+    const ink=q.type==='input'&&/^[a-z]+(?:[ -][a-z]+)*$/i.test(q.answer)&&u.subject==='英语'
     if(ink)body+=`<div class="write-path">${gold('handwrite',icon('pen')+' 整词手写')}${btn('keyboard','使用键盘','ghost')}</div>`
     body+=`<form id="writing" ${ink?'hidden':''}>${fields||input(0,'输入英文，注意大小写')}<button class="gold" type="submit"><i></i>确认出击<i></i></button></form>`
   }
+  if(needsExpression(q))body+=Guardian.button('battle')
   return body
 }
 function reorder(){
@@ -489,12 +530,12 @@ function reorder(){
 function voiceBox(){
   if(mic.busy)return btn(mic.busy==='record'?'finish':'cancelMic',mic.busy==='record'?'停止录音':'识别中 · 点此取消','blue fill live')
   const rec=Sound.canRecognize()&&!mic.manual
-  if(mic.played)return `${question().recall?`<div class="target">${esc(question().answer)}</div>${btn('hear',icon('sound')+' 听参考表达','ghost')}`:''}<p>对照示范，检查发音和每个词的顺序。</p><div class="hear">${btn('self:0','仍有错误','ghost')+btn('self:1','表达正确','blue')}</div>`
+  if(mic.played)return `${question().recall?`<div class="target">${esc(question().answer)}</div>${btn('hear',icon('sound')+' 听参考表达','ghost')}`:''}<p>意思说清楚、关键词能听懂就可以。</p><div class="hear">${btn('self:0','仍有错误','ghost')+btn('self:1','表达正确','blue')}</div>`
   return `${mic.msg?'<p class="amber">'+esc(mic.msg)+'</p>':''}
-    ${mic.noMic?btn('supervise','设备无麦克风 · 请家长听孩子读后评价','ghost fill'):''}
+    ${mic.noMic?'<p>无法录音时，可以请家长听读后确认。</p>':''}
     ${mic.blob?btn('playback',icon('sound')+' 听录音并自评','blue fill'):''}
     ${rec?gold('speak',icon('mic')+' 语音评分'):btn('record',icon('mic')+(mic.blob?' 重新录音':' 录音跟读'),'blue fill')}
-    <p>${rec?'读出关键意思即可。小词漏读、轻微读音差异都可以。浏览器识别可能联网。':'录下你的回答，回放听听意思是否清楚。录音仅本题有效。'}</p>
+    <p>${rec?'读出关键意思即可。口音、停顿或漏掉小词都没关系。浏览器识别可能联网。':'录下你的回答，回放听听意思是否清楚。录音仅本题有效。'}</p>
     ${rec?btn('manual','改用录音回放自评','ghost'):Sound.canRecognize()?btn('auto','改用语音评分','ghost'):''}`
 }
 function refreshMic(){if($('#micro'))$('#micro').innerHTML=voiceBox()}
@@ -542,8 +583,14 @@ async function record(what){
   }
 }
 function submit(value,detail=''){
+  const q=question(),s=state()
+  // No penalties, XP or stars settle until Next. Keep just the values the wrong attempt can change.
+  const review=needsExpression(q)&&!battle().feedback&&!G.judge(q,value)?
+    JSON.parse(JSON.stringify({run:s.run,performance:s.performance,errors:s.errors,
+      history:p.history[[u.id,stage().id,q.id].join('/')]})):null
   const f=G.answer(p,u,idx,value,detail)
   if(!f)return
+  if(review)f.review=review
   stop();save();drawBattle()
   window.scrollTo(0,0)
   const fx=f.ok?f.crit?'crit':'attack':'hurt'
@@ -558,6 +605,7 @@ function finish(){
   const n=errors(s),title=r.win?'远征胜利':r.failed?'挑战未通过':r.trained?'弱项已补齐':'进入复活战'
   const final=idx===u.stages.length-1,boss=stage().kind==='boss'&&!r.revive
   const next=r.win&&!final&&G.state(p,u,idx).clear
+  const following=final&&r.win&&units.find(v=>v.requires?.includes(u.id)&&G.accessible(p,v,units))
   const report=boss?u.skills.map(k=>{
     const {right=0,seen=0}=r.score[k]||{},total=stage().questions.filter(q=>q.skill===k).length
     return `<div class="${right/total>=.8?'mint':'amber'}"><b>${k}</b><strong>${right}/${total}</strong><small>${right/total>=.8?'破盾':seen-right>total*.2?'需补练':'未完成'}</small></div>`
@@ -569,7 +617,7 @@ function finish(){
     ${r.win?`<h3>${currency()} +${r.coins}　${currency('xp')} +${r.xp}　${icon('star','lit')} +1</h3>
       <p>${rankName(p)} · ${p.stars} 星　${r.up?'升至 Lv.'+G.level(p):''}</p>
       ${r.loot?line('已解锁',G.gear[r.loot].name,btn('gear','查看','blue'),relic(G.gear[r.loot].icon||'chest')):''}
-      ${final?'<p>本单元已通关，后续单元以开放列表为准。</p>':''}`:
+      ${following?`<p>已解锁 ${unitName(following.unit,following.subject)} · ${esc(following.title)}</p>${btn('direct:'+units.indexOf(following),'查看新地图','blue')}`:final?'<p>本单元已通关，后续单元以开放列表为准。</p>':''}`:
        `<p>${r.failed?(boss?'未破除全部护盾。':'本轮未满足通关条件。')+(r.stars?'段位 −1 星。':''):''}${n? n+' 道错题，每道须连对两次。':''}${s.pending?'完成复活战即可领取本关奖励。':'补练后必须重新挑战。'}</p>`}
     ${gold(next?'stage:'+(idx+1):r.win?'map':'resume',next?'挑战下一关':r.win?'返回地图':n?'进入复活战':'重新挑战')}
     ${btn('map','单元地图','ghost')+btn('home','远征大厅','ghost')}
@@ -597,6 +645,11 @@ function writing(){
     submit(q.fields?fields:fields[0])
   }
 }
+function locked(v=u){
+  const prev=prerequisite(v)
+  return panel(unitName(v.unit,v.subject)+' · '+esc(v.title),line('地图尚未解锁',lockLabel(v)+'，听说读写每项至少答对 4 / 5，错题还要逐题连对两次。')+
+    (prev?gold('direct:'+units.indexOf(prev),'前往 '+unitName(prev.unit,prev.subject)):btn('close','知道了','blue')))
+}
 function act(action,el){
   const [a,x,y]=action.split(':'),i=Number(x)
   const f=p.filter
@@ -615,6 +668,7 @@ function act(action,el){
       return toast('请填写不同的昵称')
     }
     case 'settings':return settings()
+    case 'guardian':return Guardian.manage()
     case 'audio':
       db.enabled=!db.enabled;Sound.setEnabled(db.enabled);save()
       if(dialog.open){
@@ -629,8 +683,8 @@ function act(action,el){
     case 'term':term=x;return picker('unit')
     case 'setUnit':f.unit=i;f.term=term;save();return home()
     case 'quick':setCourse(units.find(v=>G.accessible(p,v,units)));return map()
-    case 'direct':if(!G.accessible(p,units[i],units))return;setCourse(units[i]);return map()
-    case 'locked':return toast('请先通过前置单元的 BOSS')
+    case 'direct':if(!G.accessible(p,units[i],units))return locked(units[i]);setCourse(units[i]);return map()
+    case 'locked':return locked()
     case 'start':
       if(!u){term=f.term||'上册';return picker('unit')}
       return map()
@@ -665,7 +719,7 @@ function act(action,el){
       $('.write-path').hidden=true;$('#writing').hidden=false;$('.field').focus();return
     case 'handwrite':{
       const q=question()
-      return Ink.open({word:q.answer,hint:q.prompt,listen:u.vocab?.some(([s])=>s===q.answer),
+      return Ink.open({word:q.answer,hint:q.prompt,onParent:()=>byParent(q),listen:u.vocab?.some(([s])=>s===q.answer),
         onResult:({value,mode})=>submit(value,mode==='ink'?'手写已确认':'键盘输入')})
     }
     case 'rush':
@@ -677,6 +731,14 @@ function act(action,el){
       if(!window.LaneData?.[u?.id]||!G.accessible(p,u,units))return
       enter('lane')
       return Lane.open({root,unit:u,exit:map,icon,soundBtn,esc,progress:progressFor('lane'),save})
+    case 'relay':
+      if(!window.RelayData?.[u?.id]||!G.accessible(p,u,units))return
+      enter('relay')
+      return Relay.open({root,unit:u,exit:map,icon,soundBtn,esc,progress:progressFor('relay'),save})
+    case 'market':
+      if(!window.MarketData?.[u?.id]||!G.accessible(p,u,units))return
+      enter('market')
+      return Market.open({root,unit:u,exit:map,icon,soundBtn,esc,progress:progressFor('market'),save})
     case 'festival':
       if(!window.FestivalData?.[u?.id]||!G.accessible(p,u,units))return
       enter('festival')
@@ -726,13 +788,13 @@ function act(action,el){
         mic.played=true;refreshMic()
       })
     }
-    case 'supervise':if(mic.noMic&&(mic.heard||question().recall)){mic.played=true;refreshMic()}return
-    case 'self':if(mic.played)return submit(i*100,(mic.blob?'录音自评':'家长听读评价')+' · '+(i?'跟读正确':'仍有错误'));return
+    case 'self':if(mic.played&&mic.blob)return submit(i*100,'录音自评'+' · '+(i?'跟读正确':'仍有错误'));return
     case 'next':return nextTurn()
   }
 }
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='writing')writing()})
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-parent="battle"]'))return reviewQuestion()
   const el=e.target.closest('[data-act]')
   if(!el||el.disabled)return
   Sound.unlock()
@@ -743,8 +805,9 @@ db.players.forEach(v=>G.calendar(v))
 if(!db.enabled)Sound.setEnabled(false)
 // An explicit course link can open a map. A plain URL keeps the player's own selection.
 const linked=units.find(v=>'#play='+v.id===location.hash)
-if(linked&&G.accessible(p,linked,units)){
-  setCourse(linked);map()
+if(linked){
+  if(G.accessible(p,linked,units)){setCourse(linked);map()}
+  else{home();locked(linked)}
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
 }else home()
 })()

@@ -4,6 +4,11 @@ node_modules/
 __pycache__/
 *.py[cod]
 tests/*.png
+Unit8-rush-update.zip
+Unit8-learning-update.zip
+Unit6-update.zip
+Unit7-update.zip
+Unit2-update.zip
+Family-update.zip
 playwright-report/
 test-results/
-

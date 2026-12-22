@@ -302,7 +302,7 @@
     function postcard(f,reason,preview){
       const lines=[writing.intro,writing.time,writing.event,writing.food].map(t=>fillLine(f,t))
       const names=['节日','月份','活动','食物','原因']
-      const final=writing.why.replace('{reason}',()=>cleanReason(reason)||'___')
+      const final=!preview&&!reason?'原因已向家长口述。':writing.why.replace('{reason}',()=>cleanReason(reason)||'___')
       return `<div class="fw-letter" style="--fc:${f.accent}">
         <div class="fw-stamp">${ornament(f)}<div>My favourite festival<small>${f.name} · ${preview?'创作中':'我的作品'}</small></div></div>
         ${[...lines,final].map((line,i)=>
@@ -325,7 +325,7 @@
           </label>
         </fieldset>
         <small class="fw-feedback" role="status">写出真实想法就好。自由表达请和家人一起核对，不计对错。</small>
-        ${cta('save',p.cards[f.id]?'更新这张节日卡':'收藏我的节日卡')}
+        ${cta('save',p.cards[f.id]?'更新这张节日卡':'收藏我的节日卡')}${window.Guardian.button('pass')}
       </div>`
     }
     function editReason(text){
@@ -344,7 +344,10 @@
       if(!/[A-Za-z]/.test(reason))return feedback('请选一句喜欢的理由，或自己用英文补充。','fw-miss')
       if(/^because\b/i.test(reason))return feedback('卡片上已有 because，从后面的主语开始写就好。','fw-miss')
       if(!/\w+\s+\w+/.test(reason))return feedback('because 后试着写出“谁，做什么”。例如 I love …','fw-miss')
-      p.cards[f.id]={reason}
+      saveCard(f,{reason})
+    }
+    function saveCard(f,card){
+      p.cards[f.id]=card
       delete p.drafts[f.id]
       Sound.fx('win')
       nav('album')
@@ -365,7 +368,8 @@
         ${tabs(cards)}
         ${postcard(f,p.cards[f.id].reason,false)}
         <div class="fw-voice">${voiceButtons()}</div>
-        <div class="fw-feedback" role="status">口述录音只用于本次回放，不保存在卡册。</div>
+        <div class="fw-feedback" role="status">${p.cards[f.id].written?'仿写已由家长确认。':''}${p.cards[f.id].spoken?'口述已由家长确认。':'口述录音只用于本次回放，不保存在卡册。'}</div>
+        ${p.cards[f.id].spoken?'':window.Guardian.button('pass')}
         <div class="fw-think"><b>换个角度想一想</b><p>${f.think}</p>
           ${button('riddle','把这张卡变成谜语 '+icon('right'),'blue fill')}</div>
         ${button('next:create','制作或修改节日卡','ghost fill')}
@@ -383,6 +387,7 @@
         </div>
         <div class="fw-end">
           ${puzzle.show?cta('riddle','换个顺序再说一次'):`${open<ids.length?cta('clue','多给一条线索'):''}${button('reveal','猜好了，揭晓谜底','blue fill')}`}
+          ${puzzle.show?(puzzle.approved?'<small>口述线索已由家长确认。</small>':''):window.Guardian.button('pass')}
           ${button('album','回到卡册','ghost')}
         </div>
       </div>`
@@ -423,6 +428,24 @@
       if(e.target.id==='fw-why')editReason(e.target.value)
     },events)
     root.addEventListener('click',e=>{
+      if(e.target.closest('[data-parent="pass"]')){
+        const f=chosen(),prompt=puzzle,screen=view
+        if(screen!=='create'&&screen!=='album')return
+        if(voice){stopVoice();render()}else Sound.stopVoice()
+        const task=prompt?'口述线索':screen==='create'?'贺卡仿写':'贺卡口述'
+        return window.Guardian.request('节日工坊 · '+f.name+' · '+task,()=>{
+          if(session.signal.aborted||chosen()!==f||view!==screen||puzzle!==prompt)return false
+          if(screen==='create'){
+            const text=$('#fw-why').value.trim().replace(/^because\b/i,'')
+            return saveCard(f,{reason:cleanReason(text),written:true})
+          }
+          if(prompt){
+            puzzle.approved=true;puzzle.show=true;Sound.fx('level');return render()
+          }
+          stopVoice()
+          p.cards[f.id].spoken=true;save();Sound.fx('attack');render()
+        })
+      }
       const el=e.target.closest('[data-fw]')
       if(!el||el.disabled||drag)return
       if(suppress?.source===el&&e.detail&&performance.now()<suppress.until){suppress=null;return}

@@ -2,6 +2,7 @@
 window.COURSES.push({
   "id": "yl-2026-5a-6",
   "theme": "sky",
+  "requires": [],
   "rush": true,
   "grade": 5,
   "term": "上册",

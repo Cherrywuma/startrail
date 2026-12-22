@@ -3,15 +3,19 @@
 // Run with Node 18+ using "node tests/engine.cjs". No browser, test framework or network needed.
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
+const {statSync} = require('node:fs')
+const {join} = require('node:path')
 global.window = {}
 require('../engine.js')
 require('../content/catalog.js')
-const {Game: G, COURSES} = window
+require('../assets/voice/index.js')
+const {Game: G, COURSES, VoiceFiles} = window
 const unit = COURSES.find(u => u.id === 'yl-2026-5a-8')
 const {stages} = unit
 const boss = stages.length - 1
 const snapshot = p => JSON.parse(JSON.stringify(p))
 const state = (p,i) => G.state(p,unit,i)
+const ids = questions => questions.map(q=>q.id)
 
 function player(name = '甲') {
   const p = G.player(name)
@@ -48,23 +52,134 @@ function ready(i) {
 
 test('数据完整，题号唯一，所有题型接受正确答案并拒绝错误答案', () => {
   assert.deepEqual(stages.map(s => s.kind),['drake','mage','golem','griffin','boss'])
+  assert.deepEqual(stages.map(s=>s.questions.length),[12,12,12,12,20])
+  const tasks = new Set()
+  const skills = {}
+  let recalls = 0
   for (const stage of stages) {
-    assert.ok(stage.questions.length)
-    assert.equal(new Set(stage.questions.map(q=>q.id)).size,stage.questions.length)
-    for (const q of stage.questions) {
+    assert.ok(stage.lesson.goal)
+    assert.equal(stage.lesson.cards.length,6)
+    for(const card of stage.lesson.cards) assert.ok(card.title && card.example && card.tip)
+    for (const q of stage.questions.concat(stage.variants||[])) {
+      assert.ok(q.id && !tasks.has(q.id),q.id)
+      tasks.add(q.id)
+      assert.ok(q.prompt && q.answer && q.note && q.page,q.id)
       assert.ok(unit.skills.includes(q.skill))
+      skills[q.skill]=(skills[q.skill]||0)+1
       assert.equal(G.judge(q,response(q)),true,q.id)
       assert.equal(G.judge(q,response(q,false)),false,q.id)
-      if (q.choices) assert.ok(q.choices.includes(q.answer))
+      if (q.choices) {
+        assert.ok(q.choices.includes(q.answer))
+        assert.equal(new Set(q.choices).size,q.choices.length)
+        for (const value of q.choices) assert.equal(G.judge(q,value),value===q.answer,q.id)
+      }
+      if (q.parts) assert.equal(q.parts.join(' '),q.answer,q.id)
+      if (q.type==='echo') assert.equal(q.audio,q.answer,q.id)
+      if (q.recall) {
+        assert.equal(q.type,'echo')
+        assert.ok(!q.prompt.includes(q.answer),q.id)
+        recalls++
+      }
       if (q.fields) {
         const almost = response(q)
         almost[almost.length - 1] = ''
         assert.equal(G.judge(q,almost),false)
+        for (const [i,field] of q.fields.entries()) {
+          for (const variant of field.slice(1)) {
+            const answer=response(q)
+            answer[i]=variant
+            assert.equal(G.judge(q,answer),true,q.id)
+          }
+        }
       }
     }
   }
-  for (const skill of unit.skills)
-    assert.equal(stages[boss].questions.filter(q => q.skill === skill).length,5)
+  assert.equal(tasks.size,88)
+  assert.equal(recalls,10)
+  const {questions,variants}=stages[boss]
+  assert.deepEqual(variants.map(q=>q.skill),questions.map(q=>q.skill))
+  for (const skill of unit.skills) {
+    assert.equal(questions.filter(q => q.skill === skill).length,5)
+    assert.equal(skills[skill],22)
+  }
+})
+
+test('词表、讲解卡、正式题及 BOSS 变式的语音全部命中本地音频', () => {
+  const files=new Set()
+  function check(audio) {
+    const key=(Array.isArray(audio)?audio.join(' '):audio).trim().toLowerCase()
+      .replace(/[’‘]/g,"'").replace(/\s+/g,' ')
+    const name=VoiceFiles[key]
+    assert.ok(name,'缺少本地录音映射 '+key)
+    const info=statSync(join(__dirname,'../assets/voice',name))
+    assert.ok(info.isFile() && info.size>0,name)
+    files.add(name)
+  }
+  for (const [word] of unit.vocab) check(word)
+  for (const stage of stages) {
+    for (const item of stage.questions.concat(stage.variants||[],stage.lesson.cards)) {
+      if (item.skill==='听'||item.skill==='说') assert.ok(item.audio,item.id)
+      if (item.audio) check(item.audio)
+    }
+  }
+  assert.equal(files.size,54)
+})
+
+test('扩充题库后，旧存档沿用原来的 7 题顺序与判定，下一场才采用 12 题', () => {
+  // These are the original published question IDs. A live save has no new version fields.
+  for (const [i,count] of [7,6,9,6,20].entries()) {
+    assert.deepEqual(ids(stages[i].questions.slice(0,count)),
+      Array.from({length:count},(_,k)=>stages[i].id+(k+1)))
+  }
+  const p=player()
+  const order=['ice1','ice2','ice3','ice4','ice5','ice6','ice7']
+  state(p,0).run={
+    order:order.slice(),index:1,hp:100,base:G.stats(p),foe:110,max:132,
+    combo:1,right:1,ice:false,burn:false,armor:0,charge:1,skill:'',
+    score:{'听':{right:1,seen:1}},feedback:null,revive:false,boss:false
+  }
+  const loaded=snapshot(p)
+  assert.deepEqual(G.begin(loaded,unit,0).order,order)
+  for(let i=1;i<order.length;i++){
+    const {q,result}=turn(loaded,0)
+    assert.equal(q.id,order[i])
+    if (i<6) assert.equal(result,undefined)
+    else assert.deepEqual([result.win,result.seen,result.total,result.pct],[true,7,7,100])
+  }
+  const replay=G.begin(loaded,unit,0)
+  assert.deepEqual(replay.order.slice().sort(),ids(stages[0].questions).sort())
+  assert.deepEqual(G.begin(snapshot(loaded),unit,0).order,replay.order)
+})
+
+test('BOSS 两套命题按场次交替，复活战保留变式 ID 和原始口语考法', () => {
+  const p=ready(boss)
+  const {questions,variants}=stages[boss]
+  assert.deepEqual(G.begin(p,unit,boss).order,ids(questions))
+  assert.ok(play(p,boss).win)
+  assert.deepEqual(G.begin(p,unit,boss).order,ids(variants))
+  const miss=variants.findIndex(q=>q.recall)
+  assert.ok(miss>=0)
+  for(let i=0;i<8;i++){
+    const {q}=turn(p,boss,i!==miss)
+    assert.equal(q.id,variants[i].id)
+  }
+  const loaded=snapshot(p)
+  assert.deepEqual(G.begin(loaded,unit,boss).order,ids(variants))
+  const pending=play(loaded,boss)
+  assert.equal(pending.pct,95)
+  assert.equal(loaded.stars,5)
+  const id=variants[miss].id
+  assert.deepEqual(G.begin(loaded,unit,boss).order,[id])
+  const first=turn(loaded,boss)
+  assert.equal(first.q.id,id)
+  assert.ok(first.q.recall)
+  assert.equal(state(loaded,boss).errors[id],1)
+  const second=turn(loaded,boss)
+  assert.equal(second.q.id,id)
+  assert.ok(second.result.win)
+  assert.equal(loaded.stars,6)
+  assert.ok(loaded.history[[unit.id,stages[boss].id,id].join('/')].fixed)
+  assert.deepEqual(G.begin(loaded,unit,boss).order,ids(questions))
 })
 
 test('完整通关、首胜装备、强化属性、皮肤和重玩奖励', () => {
@@ -96,26 +211,27 @@ test('完整通关、首胜装备、强化属性、皮肤和重玩奖励', () =>
 
 test('失误过多即使还有生命也会失败，复活战只补错题，之后仍须重新挑战', () => {
   const p = player()
-  const loss = play(p,0,[0,1])
+  const loss = play(p,0,[0,1,2])
   const s = state(p,0)
   assert.ok(loss.failed)
-  assert.equal(loss.seen,2)
+  assert.equal(loss.seen,3)
   assert.equal(p.stars,0)
   assert.equal(s.clear,false)
   assert.equal(s.pending,null)
   assert.equal(G.begin(p,unit,1),undefined)
-  assert.equal(Object.keys(s.errors).length,2)
-  assert.equal(Object.keys(p.history).length,2)
+  assert.equal(Object.keys(s.errors).length,3)
+  assert.equal(Object.keys(p.history).length,3)
   const practice = G.begin(p,unit,0)
   assert.ok(practice.revive)
-  assert.equal(practice.order.length,2)
+  assert.equal(practice.order.length,3)
   const exhausted = play(p,0,[0,1,2,3])
   assert.ok(exhausted.failed)
-  assert.equal(Object.keys(s.errors).length,2)
+  assert.equal(Object.keys(s.errors).length,3)
   assert.ok(play(p,0).trained)
   assert.equal(Object.keys(s.errors).length,0)
-  assert.ok(Object.values(p.history).every(x => x.fixed && x.times === 3))
-  assert.deepEqual([p.coins,p.xp,p.stars,p.totals.fixed],[0,0,0,2])
+  assert.ok(Object.values(p.history).every(x => x.fixed))
+  assert.deepEqual(Object.values(p.history).map(x=>x.times).sort(),[2,2,3])
+  assert.deepEqual([p.coins,p.xp,p.stars,p.totals.fixed],[0,0,0,3])
   assert.equal(G.begin(p,unit,1),undefined)
   assert.ok(play(p,0).win)
 })
@@ -153,7 +269,9 @@ test('正好 80% 也必须消灭错题，连对中断后重置，恢复存档后
 
 test('BOSS 总分 90% 仍因写作 60% 失败，修复错题后必须重打才能解锁下一单元', () => {
   const p = ready(boss)
-  const next = {...unit,id:'test-successor',unit:unit.unit+1}
+  // The original standalone U8 explicitly has no prerequisites. Its successor
+  // exercises the normal sequential lock, so must not inherit that exception.
+  const next = {...unit,id:'test-successor',unit:unit.unit+1,requires:undefined}
   const unlocked = () => G.accessible(p,next,[unit,next])
   assert.ok(G.accessible(p,unit,COURSES))
   assert.equal(unlocked(),false)
@@ -260,7 +378,7 @@ test('每日任务、永久成就和赛季奖励仅领取一次，跨年按峰�
   G.calendar(p,new Date(2026,11,17,0))
   assert.deepEqual([p.day.correct,p.day.combo,p.day.wins,p.day.claimed.length],[0,0,0,0])
   assert.equal(G.claim(p,'medal',0),0)
-  play(p,0,[0,1])
+  play(p,0,[0,1,2])
   assert.deepEqual([p.stars,p.peak],[4,5])
   G.calendar(p,new Date(2027,0,1))
   assert.equal(p.stars,2)
@@ -281,7 +399,7 @@ test('每五星晋级，最高段位继续积星，输掉重赛不撤销历史�
     assert.equal(G.ranks[G.tier(p)],names[Math.min(6,Math.floor(stars/5))])
     if (stars < 35) assert.ok(play(p,0).win)
   }
-  assert.equal(play(p,0,[0,1]).stars,-1)
+  assert.equal(play(p,0,[0,1,2]).stars,-1)
   assert.equal(p.stars,34)
   assert.equal(p.peak,35)
   assert.equal(state(p,0).clear,true)

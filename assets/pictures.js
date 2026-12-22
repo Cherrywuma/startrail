@@ -146,12 +146,87 @@
       disc(58,56,11,'@crust',ink,3)+disc(36,41,18,'@oak',ink,3)+disc(30,37,4,ink)+disc(30,36,1.4,'white')+
       line('M20 49Q29 55 36 48',brown,2)+spark(102,11,.85)
   }
-  const drawings = { mooncake, 'red packet': packet, stocking, moon, door, basket, letter, ant };
-  window.picture = id => {
+  const bag = () =>
+    line('M46 25V16C46 5 74 5 74 16V25',ink,10)+line('M46 25V16C46 5 74 5 74 16V25','@gold',6)+
+    path('M23 38L12 62 14 80 30 79H89L107 81 108 57 95 39Z','@oak',ink,3)+
+    path('M19 69L22 34Q24 16 56 15Q93 15 97 35L102 76Q102 91 83 92H34Q15 91 19 69Z','@cloud',ink,3)+
+    path('M32 54Q60 48 88 54L90 83H30Z','#235781',ink,2)+
+    path('M19 39Q51 54 101 39L97 24Q84 15 58 15Q35 14 23 25Z','@leaf',ink,3)+
+    line('M30 32Q61 39 91 32','#c7fcbb',2)+path('M50 42H69V57H50Z','@gold',ink)+
+    line('M39 65H81M75 65V74',ivory,3)+spark(104,19,1.35)
+  const price = () => at('rotate(-12 60 50)',path('M16 31L79 17 106 40V69L36 88 13 70Z','@crust',ink,3)+
+    path('M17 29L75 12 103 29 105 61 33 80 11 63Z','@pearl',ink,3)+
+    disc(85,36,7,'@oak',ink)+line('M85 34Q100 8 111 18T95 45','#e45037',5)+
+    line('M33 39L50 51 61 31M50 51L54 68M35 54L69 45M38 62L71 53','#a43a13',4))+spark(16,16,1.2)
+  const shop = () => path('M16 31H104V90H16Z','@oak',ink,3)+path('M23 47H97V85H23Z','@pearl',ink,3)+
+    path('M34 50H56V85H34ZM62 50H90V73H62Z','@cloud',ink)+
+    line('M76 51V73M62 61H90','#476077',2)+disc(50,69,2.6,'@gold')+
+    Array.from({length:6},(_,i)=>path(`M${20+13*i} 16H${33+13*i}L${24+18*i} 36q-9 20-18 0Z`,i%2?'@scarlet':'@pearl',ink,2)).join('')+
+    path('M19 11H99V20H19Z','@gold',ink)+line('M12 90H107','#fedb7b',5)+spark(107,10,1.2)
+  const sweater = colour => path('M45 11L27 17 6 67 21 76 36 48 32 89H87L84 46 100 76 114 65 93 17 75 11Q60 24 45 11Z',colour==='gold'?'@gold':'@rose',ink,3)+
+    path('M45 11Q60 22 75 11L80 14Q60 36 40 14Z','@pearl',ink,2)+
+    line('M35 78H85M35 84H85M11 58L26 67M94 67L110 58',ivory,3)+
+    path('M44 39L52 48 60 39 68 48 77 39V51L68 60 60 51 52 60 44 51Z','@fur')+spark(97,10,1.05)
+  const bow = () => at('rotate(-8 60 50)',path('M48 45L17 79 38 78 43 93 62 55 83 93 86 75 107 74 71 42Z','@scarlet',ink,3)+
+    path('M60 43Q12-9 10 26T22 66L59 52Q106 82 109 51T100 13Q94 8 60 43Z','@rose',ink,3)+
+    line('M23 31L53 47 27 48M91 28L68 46 96 45','#b22a60',4)+
+    path('M48 35L69 34 74 52 61 63 46 54Z','@gold',ink,2)+disc(59,47,7,'@cloud',ink))+spark(15,12,1)
+  const socks = () => [0,1].map(i=>at('translate('+(i*36-15)+' 1) rotate('+(12*i-8)+' 60 50)',
+    path('M52 14H82V64C82 81 57 89 42 90Q16 92 22 73Q24 66 51 58Z',i?'@cloud':'@fur',ink,3)+
+    path('M50 12H84V28H50Z','@gold',ink)+line('M55 37H78M55 44H78','#147696',4)+
+    path('M21 76Q28 66 36 67L48 88Q21 96 21 76Z','@leaf',ink))).join('')
+  const skirt=colour=>path('M39 15H80Q87 52 108 77L80 86 62 81 43 88 12 76Q31 51 39 15Z',colour==='rose'?'@rose':'@cloud',ink,3)+
+    line('M54 26L43 85M67 26L79 83M24 70L44 78 61 73 80 78 97 71','#2e6298',3)+path('M37 14H82V26H37Z','@gold',ink)
+  const shoe=()=>at('rotate(-12 60 50)',path('M18 31Q42 45 53 24Q69 55 102 62L109 75 99 86H20Q9 77 18 31Z','@leaf',ink,3)+
+    path('M14 68Q42 81 109 68V82Q46 92 14 81Z','@fur',ink,3)+line('M42 37L57 30M51 45L66 38M61 51L75 45',ivory,4)+spark(29,52,1.6))
+  const pencil=()=>at('rotate(40 60 50)',path('M49 6H71V74L60 98 49 74Z','@gold',ink,3)+path('M49 6H71V20H49Z','@scarlet',ink)+
+    line('M56 25V68M66 25V68','#a55522',2)+path('M49 73H71L60 97Z','@pearl',ink)+path('M56 88H64L60 98Z',ink))
+  colors.rose=['#ffe3ed','#fba8c7','#ec679f','#9c376d']
+  const shoes=()=>at('translate(11 -8) scale(.72)',shoe())+at('translate(28 20) scale(.78)',shoe())
+  const pens=()=>[0,1].map(i=>at('translate('+(i*25-8)+' 0) rotate(28 60 50)',
+    path('M49 11H68V75L58 94 49 75Z',i?'@cloud':'@rose',ink,3)+
+    path('M49 10H68V34H49ZM49 67H68V75H49Z','@gold',ink)+
+    line('M51 14H44V35M58 80V93',ink,3))).join('')
+  // The same original ice scout reacts to the team radio in different ways.
+  colors.ice=['#edffff','#6ef6fb','#4186eb','#183386']
+  colors.face=['#fff0dc','#ffceae','#ee9178']
+  const scout=mood=>{
+    const worry=mood==='worried'||mood==='sad',mad=mood==='angry',joy=mood==='happy'||mood==='excited'
+    const eyes=joy?line('M35 54Q42 41 49 54M71 54Q78 41 85 54',ink,4):
+      disc(43,54,5,ink)+disc(77,54,5,ink)+disc(44,52,1.8,ivory)+disc(78,52,1.8,ivory)
+    const brows=joy?'':line(mad?'M32 39L50 47M70 47L88 39':'M33 46Q44 46 50 39M70 39Q76 46 87 46',ink,4)
+    const mouth=joy?path('M48 63Q60 68 72 63Q61 87 48 63',ink,ink)+line('M55 71Q60 68 65 71','#ff9694',3):
+      line(mad?'M48 70L54 66H66L72 70':'M50 71Q60 62 70 71',ink,3)
+    return path('M19 93L33 77H87L101 93L62 99Z','@ice',ink,3)+
+      path('M19 53Q14 3 60 3Q105 3 101 53L95 80L77 87H43L24 79Z','@ice',ink,3)+
+      path('M27 34Q60 11 93 34V57Q92 76 60 86Q28 76 27 57Z','@face',ink,2)+
+      path('M25 42L24 17 39 8 59 5 83 10 97 26 91 41 77 29 67 35 62 23 43 37 43 29Z','@fur',ink,2)+
+      path('M26 44L9 25 12 58 29 74ZM94 44L111 25 108 58 91 74Z','@ice',ink,3)+
+      path('M60 3L69 14 60 25 51 14Z','@gold',ink)+
+      eyes+brows+mouth+
+      (mood==='worried'?path('M91 31Q76 51 91 52Q104 51 91 31Z','@cloud',ink,1.6):
+       mood==='sad'?line('M44 60L44 71','#3099ff',4):mad?line('M83 11L87 18 95 16M82 22L76 24M89 24L91 31','#ff534b',4):
+       spark(15,16,1.2)+spark(101,13,1.05)+(mood==='excited'?spark(10,74,1.6)+spark(106,70,1.5):''))
+  }
+  const football=()=>disc(60,50,43,'@fur',ink,3)+
+    around(5,60,50,path('M47 11L60 8 73 11 67 20H53Z',ink)+line('M60 19V36',ink,2)+line('M47 11L35 28 20 29',ink,1.5))+
+    path('M60 33L77 45 70 64 50 64 43 45Z',ink)+line('M33 22L41 17','#fff',4)
+  const water=()=>path('M60 4C52 26 24 50 27 67C33 108 92 100 94 63C94 48 77 32 60 4Z','@ice',ink,3)+
+    line('M55 33Q28 65 49 78','#efffff',5)+disc(66,79,4,'#96ffff')+spark(86,29,1.2)
+  const openBook=()=>path('M8 23Q35 12 60 31Q83 11 112 23V82Q80 76 60 91Q42 77 8 82Z','@ice',ink,3)+
+    path('M14 14Q41 9 60 25Q82 7 106 14V74Q79 70 60 84Q40 70 14 74Z','@pearl',ink,2)+
+    line('M60 25V84M22 33L49 39M22 43L49 49M22 53L42 57M71 39L97 33M71 49L97 43M71 59L89 54','#834725',2)
+  const palm=()=>path('M44 93L43 84 21 58Q15 47 25 46Q29 46 40 57L33 20Q33 13 39 13Q44 12 45 19L50 43 49 10Q49 3 56 4Q61 4 61 11L63 42 67 14Q69 7 74 10Q80 11 78 20L75 45 84 28Q90 21 95 29L89 60Q87 73 79 83V93Z','@face',ink,2.7)+
+    line('M41 55Q53 57 55 70M48 48Q63 43 75 51','#bd7161',2)+path('M38 83H85V97H38Z','@ice',ink,3)
+  const drawings = { football, water, book:openBook, palm, happy:()=>scout('happy'), angry:()=>scout('angry'),
+    worried:()=>scout('worried'), excited:()=>scout('excited'), sad:()=>scout('sad'), mooncake, 'red packet': packet, stocking, moon, door, basket, letter, ant, bag, price,
+    shop, sweater, bow, socks, skirt, shoe, shoes, pencil, pens, 'pink skirt':()=>skirt('rose'),
+    'pink sweater':()=>sweater('rose'), 'yellow sweater':()=>sweater('gold') };
+  window.picture = (id,colour) => {
     if (!Object.prototype.hasOwnProperty.call(drawings, id)) return '';
     const prefix = 'pic-' + (++serial) + '-';
     const used = new Set();
-    const body = drawings[id]().replace(/@(\w+)/g, (_, key) => {
+    const body = drawings[id](colour).replace(/@(\w+)/g, (_, key) => {
       used.add(key);
       return 'url(#' + prefix + key + ')';
     });

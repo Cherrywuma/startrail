@@ -4,7 +4,7 @@
 
   const voiceDir = new URL('voice/', document.currentScript?.src || document.baseURI);
   const manifest = document.createElement('script');
-  manifest.src = new URL('index.js?v=u6', voiceDir).href;
+  manifest.src = new URL('index.js?v=u2', voiceDir).href;
   document.head.append(manifest);
 
   let ctx, master, music, effects, wave, randomNoise;
@@ -395,11 +395,21 @@
       media(job, end, URL.createObjectURL(blob), 1)).catch(() => false);
   }
 
+  const singles = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const tens = 'zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const numerals = new Set([...singles,...tens]);
+  function numberWords(s) {
+    const n=Number(s);
+    return n<20?singles[n]:tens[Math.floor(n/10)]+(n%10?' '+singles[n%10]:'');
+  }
   function words(text) {
     return String(text ?? '').toLowerCase().replace(/[’‘]/g, "'")
+      .replace(/\b\d{1,2}\b/g,numberWords)
       .replace(/\bits\b/g, 'it is')
       .replace(/\b(it|that|what|there|he|she)'s\b/g, '$1 is')
       .replace(/\b(i)'m\b/g, '$1 am')
+      .replace(/\b(i|you|we|they|she|he)'d\b/g, '$1 would')
+      .replace(/\b(i|you|we|they|she|he)'ll\b/g, '$1 will')
       .replace(/\b(we|you|they)'re\b/g, '$1 are')
       .replace(/\b(can)'t\b/g, '$1 not')
       .replace(/\bcannot\b/g, 'can not')
@@ -432,6 +442,14 @@
       .replace(/oo/g, 'u').replace(/oar/g, 'or').replace(/ey$/, 'ay')
       .replace(/([^aeiou])e$/, '$1').replace(/(.)\1+/g, '$1');
   }
+  // A second, coarser key for common ASR spellings of a child's pronunciation.
+  // Use only for longer words, after excluding other vocabulary and numbers.
+  function nearKey(word) {
+    return soundKey(word).replace(/ing$/, 'in').replace(/igh/g, 'i')
+      .replace(/ou?r/g, 'or').replace(/ph/g, 'f').replace(/th/g, 's')
+      .replace(/[vw]/g, 'v').replace(/[lr]/g, 'l').replace(/[sz]/g, 's')
+      .replace(/(.)\1+/g, '$1');
+  }
   // Protect actual contrasts from the current course, even when their spelling
   // is close. The evaluator contains no list of unit answers.
   let loaded, vocabulary;
@@ -445,10 +463,19 @@
   }
   function credit(a, b) {
     if (a === b) return 100;
+    if (numerals.has(a) || numerals.has(b)) return 0;
     if (same(a, b)) return 96;
     if (lexicon().has(b)) return 0;
     const one = soundKey(a), two = soundKey(b);
     if (one === two && one.length >= 2) return 94;
+    if (a.length >= 4 && b.length >= 3) {
+      const x=nearKey(a), y=nearKey(b);
+      if (x.length >= 3 && x===y) return 90;
+      // Permit one more uncertain sound in longer words, but keep the onset.
+      if (x.length >= 6 && y.length >= 5 && x[0]===y[0] &&
+          Math.abs(x.length-y.length)<=1 && distance(x,y)<=1) return 83;
+    }
+    if (a.length === 3 && b.length === 3 && nearKey(a) === nearKey(b)) return 86;
     if (a.length < 4 || b.length < 3 || one[0] !== two[0]) return 0;
     const limit = a.length >= 8 && one[1] === two[1] ? 2 : 1;
     if (Math.abs(a.length - b.length) > limit) return 0;
@@ -458,10 +485,17 @@
   // Only transcriptions get sound-alike handling. Keep the raw transcript
   // for feedback, and keep every written answer out of this path.
   function spokenWords(text, expected) {
-    let input = text.replace(/\bdont\b/gi, "don't");
+    let input = text.replace(/\b(do|does|did|is|are|was|were|would|could|should)nt\b/gi, '$1 not')
+      .replace(/\bcant\b/gi, 'can not').replace(/\bim\b/gi,'i am')
+      .replace(/\b(you|they)re\b/gi,'$1 are');
+    if(expected.includes('yuan'))input=input.replace(/(?:¥|￥)\s*(\d{1,2})\b(?!\s*yuan)/g,'$1 yuan');
+    if(expected.includes('ms'))input=input.replace(/\b(?:miz|miss|mis|m\s+s)\b/gi,'ms');
+    if(expected.includes('bow'))input=input.replace(/\bbeau\b/gi,'bow');
+    if(expected.includes('bows'))input=input.replace(/\b(?:beaus|beaux)\b/gi,'bows');
+    if(expected.includes('pair'))input=input.replace(/\bpear\b/gi,'pair');
     if (expected.includes('their') && !expected.includes('they'))
       input = input.replace(/\bthey['’]re\b/gi, 'their');
-    const result = words(input).filter(w => !/^(uh+|um+|erm+|hm+|ah+)$/.test(w));
+    const result = words(input).filter(w => !/^(u+h+|u+m+|e+r+m*|h+m+|a+h+|m{2,}|eh+)$/.test(w));
     // In "too close to", only one of the two /tuː/ sounds is an intensifier.
     const too = expected.indexOf('too');
     if (too >= 0 && !result.includes('too')) {
@@ -471,8 +505,17 @@
       if (at >= 0) result[at] = 'too';
     }
     return result.map(w => {
+      if (!expected.includes(w)) {
+        const alt = aliases.get(w);
+        if (alt && expected.includes(alt)) return alt;
+        if ((w === 'to' || w === 'too') && expected.includes('two')) return 'two';
+        if (w === 'for' && expected.includes('four')) return 'four';
+      }
       if (w === 'there' && expected.includes('their') && !expected.includes('there')) return 'their';
       if (w === 'sum' && expected.includes('some')) return 'some';
+      if (w === 'here' && expected.includes('hear') && !expected.includes('here')) return 'hear';
+      if (w === 'right' && expected.includes('write') && !expected.includes('right')) return 'write';
+      if (w === 'no' && expected.length===1 && expected[0]==='know') return 'know';
       if (w === '3' && expected.includes('three')) return 'three';
       if (w === '6' && expected.includes('six')) return 'six';
       if ((w === 'chee' || w === 'qi') && expected.includes('chi')) return 'chi';
@@ -482,10 +525,50 @@
     });
   }
 
+  const aliases = new Map([
+    ['nayber','neighbour'], ['naybor','neighbour'], ['rite','write'], ['hi','high'],
+    ['bee','be'], ['sea','see'], ['eye','i'], ['dun','done'], ['yea','yeah'],
+    ['oar','or'], ['fourty','forty'], ['ate','eight'], ['ewe','you'],
+    ['shoo','shoe'], ['tale','tail'], ['yooan','yuan'], ['won','one'],
+    ['folty','forty'], ['foul','four'], ['sweeter','sweater'], ['festivul','festival']
+  ]);
+  // Unstressed words often disappear from short utterances. Never ignore
+  // them in isolation, when explicitly practised, or in a negative contrast.
+  const light = new Set('can could would should will me him them please very really also just be with'.split(' '));
+  const polarity = new Set(['not','never','no']);
+  function trimRestarts(tokens,expected) {
+    const out=[];
+    for (let i=0; i<tokens.length; i++) {
+      // ASR may keep a false start such as "fea... feel".
+      if (tokens[i].length>=2 && !expected.includes(tokens[i]) && !polarity.has(tokens[i]) &&
+          !lexicon().has(tokens[i]) && !numerals.has(tokens[i]) &&
+          expected.includes(tokens[i+1]) && tokens[i+1].startsWith(tokens[i])) continue;
+      out.push(tokens[i]);
+      for (let n=Math.min(8,Math.floor(out.length/2)); n>0; n--) {
+        const tail=out.slice(-n);
+        if (tail.every((w,j)=>out[out.length-2*n+j]===w) &&
+            !tail.some(w=>expected.indexOf(w)!==expected.lastIndexOf(w))) {
+          out.splice(-n);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  // "se moon", "wis me", "fol a rest": an accent on a small word should not
+  // read as an extra, unrelated word. Only small words from the target qualify.
+  const accent = w => w.replace(/^d(?!o)/,'th').replace(/th/g,'s').replace(/z/g,'s')
+    .replace(/r/g,'l').replace(/v/g,'w').replace(/^sa$/,'se').replace(/f$/,'s');
+  function smallWord(w, expected) {
+    if (expected.includes(w) || polarity.has(w) || numerals.has(w) || lexicon().has(w)) return w;
+    return expected.find(v => (weak.has(v) || light.has(v)) && accent(v) === accent(w)) || w;
+  }
+
   function evaluate(target, transcript, focus) {
     const text = String(transcript ?? '').trim();
     const expected = words(target);
-    const spoken = spokenWords(text, expected);
+    const spoken = spokenWords(text, expected).map(w => smallWord(w, expected));
     const tokens = [];
     for (let i = 0; i < spoken.length; i++) {
       let w = spoken[i];
@@ -495,13 +578,22 @@
       if (i + 1 < spoken.length && (expected.some(v => same(v, pair)) || lexicon().has(pair))) {
         w = pair;
         i++;
+      } else if (!expected.includes(w) && !lexicon().has(w) &&
+                 expected.some((v,j)=>j && expected[j-1]+v===w)) {
+        const j=expected.findIndex((v,k)=>k && expected[k-1]+v===w);
+        tokens.push(expected[j-1]);
+        w=expected[j];
       }
       if (w !== tokens.at(-1) || expected.indexOf(w) !== expected.lastIndexOf(w)) tokens.push(w);
     }
-    const important = content(expected);
-    const need = important.length ? important : expected;
-    const heard = important.length ? content(tokens) : tokens;
     const keys = new Set(content(words(Array.isArray(focus) ? focus.join(' ') : focus)));
+    const important = content(expected);
+    const amount = important.some(w=>numerals.has(w));
+    const skip = w => (light.has(w) || (amount && w==='yuan')) && !keys.has(w);
+    const core = important.filter(w=>!skip(w));
+    const need = core.length ? core : important.length ? important : expected;
+    const spokenCore = important.length ? content(tokens) : tokens;
+    const heard = trimRestarts(core.length ? spokenCore.filter(w=>!skip(w)) : spokenCore,need);
     if (!need.length || !heard.length) return {ok:false, score:0, text, missing:need[0]};
     // "Why don't we …?" and "Why not …?" both suggest an action.
     // Omitting "not" turns that suggestion into a different question.
@@ -510,10 +602,18 @@
       keys.add('why');
       keys.add('not');
       if (need[2]) keys.add(need[2]);
+      const object = need.slice(3).find(w=>!['some','our','more','a'].includes(w));
+      if (object) keys.add(object);
     }
     if (need.includes('chi')) {
       keys.add('chi');
       for (const number of ['three', 'six']) if (need.includes(number)) keys.add(number);
+    }
+    for(const n of need)if(numerals.has(n)||polarity.has(n)||['before','after','earlier','later'].includes(n))keys.add(n);
+    const priceQuestion=expected[0]==='how'&&expected[1]==='much';
+    if (priceQuestion) {
+      keys.add('how'); keys.add('much');
+      if (need[2]) keys.add(need[2]);
     }
     let total = 0, hits = 0, next = 0, missing, missedKey = false;
     for (const word of need) {
@@ -532,18 +632,25 @@
         if (keys.has(word)) missedKey = true;
       }
     }
-    // Short prompts need each meaningful word. Long sentences may lose a
-    // non-key word. Allow skipped articles but reject an explicit negation.
-    const maxOmissions = Math.floor(need.length / 4);
+    // Keep the phrase ending on short prompts (e.g. "watch a lion dance").
+    // A dropped word is much less concerning than replacing it with a
+    // different content word. Don't allow a substitution as two omissions.
+    const maxOmissions = Math.min(need.length-1,Math.floor(need.length*0.4));
+    const incomplete = hits<need.length && (heard.length>hits ||
+      (need.length<=3 && missing===need.at(-1)));
     const wrongSuggestion = suggestion && (heard[0] !== 'why' || heard[1] !== 'not' ||
       heard.slice(2).includes('not') || (hits < need.length && heard.length > hits));
-    const conflict = wrongSuggestion || heard.some(w => (['not','no','never'].includes(w) || lexicon().has(w)) &&
+    const priceReply=expected.includes('yuan') && ['it','they'].includes(expected[0]);
+    const wrongForm=(priceQuestion || priceReply) && (expected.includes('is') && tokens.some(w=>w==='are'||w==='they') ||
+      expected.includes('are') && tokens.some(w=>w==='is'||w==='it'));
+    const conflict = wrongForm || wrongSuggestion || heard.some(w => (polarity.has(w) || numerals.has(w) || lexicon().has(w)) &&
       !need.some(v => same(v,w)));
-    const ok = !conflict && !missedKey && hits >= need.length - maxOmissions &&
+    const ok = !conflict && !missedKey && !incomplete && hits >= need.length - maxOmissions &&
       heard.length - hits <= maxOmissions && !(expected.length >= 3 && tokens.length === 1);
     const percent = Math.round(total / Math.max(need.length, heard.length));
     const exact = expected.join(' ') === words(text).join(' ');
-    return {ok, score:ok && exact ? 100 : Math.min(ok ? 98 : 79, percent), text, missing, conflict};
+    const score=ok ? exact ? 100 : Math.min(98,Math.max(80,percent)) : Math.min(79,percent);
+    return {ok, score, text, missing, conflict};
   }
 
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;

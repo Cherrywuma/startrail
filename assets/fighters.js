@@ -506,4 +506,3 @@
   }
   window.Fighters = { draw };
 })();
-
