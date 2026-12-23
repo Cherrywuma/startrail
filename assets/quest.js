@@ -16,9 +16,9 @@ function sayLine(data,l,cue,phase,level){
 }
 function pickLine(data,l){
   const others=shuffled((data.pages||data.stages).flatMap(s=>s.lines).filter(x=>x.zh!==l.zh)).sort((a,b)=>Math.abs(a.zh.length-l.zh.length)-Math.abs(b.zh.length-l.zh.length)).slice(0,6)
-  return {kind:'pick',phase:'trans',id:lid('h',l),audio:l.en,prompt:'听一听，是什么意思？',answer:l.zh,options:shuffled([l.zh,...shuffled(others).slice(0,2).map(x=>x.zh)]),tip:l.en,wait:12}
+  return {kind:'pick',phase:'trans',id:lid('h',l),audio:l.en,prompt:'听一听，是什么意思？',answer:l.zh,options:shuffled([l.zh,...shuffled(others).slice(0,2).map(x=>x.zh)]),tip:l.en,wait:9}
 }
-const tilesLine=l=>({kind:'tiles',phase:'trans',id:lid('t',l),audio:l.en,en:l.en,answer:l.chunks,tip:l.zh,wait:40})
+const tilesLine=l=>({kind:'tiles',phase:'trans',id:lid('t',l),audio:l.en,en:l.en,answer:l.chunks,tip:l.zh,wait:28})
 function pickWord(data,w){
   const all=Object.keys(data.meaning).filter(x=>data.meaning[x]!==data.meaning[w])
   return {kind:'pick',phase:'warm',id:'c:'+w,audio:w,prompt:'听到的单词是什么意思？',answer:data.meaning[w],options:shuffled([data.meaning[w],...shuffled(all).slice(0,2).map(x=>data.meaning[x])]),tip:w,wait:8}
@@ -32,8 +32,8 @@ function growth(data,w,part){
 const sayWord=(data,w)=>({kind:'say',phase:'warm',id:'w:'+w,text:w,zh:data.meaning[w],cue:w,echo:true,level:0})
 function quiz(q){
   const audio=Array.isArray(q.audio)?q.audio.join(' '):q.audio
-  if(q.type==='order')return {kind:'order',phase:'talk',id:'q:'+q.id,prompt:q.prompt.replace(/^连词成句[，· ]*/,''),answer:q.parts,full:q.answer,tip:q.note,wait:45}
-  return {kind:'pick',phase:'talk',id:'q:'+q.id,audio,passage:q.passage,prompt:q.prompt,answer:q.answer,options:shuffled(q.choices),picture:q.picture,tip:q.note,wait:audio?15:25}
+  if(q.type==='order')return {kind:'order',phase:'talk',id:'q:'+q.id,prompt:q.prompt.replace(/^连词成句[，· ]*/,''),answer:q.parts,full:q.answer,tip:q.note,wait:32}
+  return {kind:'pick',phase:'talk',id:'q:'+q.id,audio,passage:q.passage,prompt:q.prompt,answer:q.answer,options:shuffled(q.choices),picture:q.picture,tip:q.note,wait:audio?11:20}
 }
 const questions=u=>(window.QuestData[u.id].review?Object.values(window.QuestData[u.id].questions).flat():u.stages.flatMap(s=>[...s.questions,...s.variants||[]])).filter(q=>q.type==='choice'||q.type==='order')
 
@@ -222,10 +222,10 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   async function dodge(t){
     actions++
     panel.innerHTML=`<div class="qs-act"><h3>拖着人物躲开！</h3><p>红圈落下前离开它。顺路捡能量和金币，能量满了自动放必杀。</p></div>`
-    shout('敌人来袭','bad');action=boss?6:5;spawn=.5
+    shout('敌人来袭','bad');action=boss?4.5:3.5;spawn=.5
     await new Promise(go=>{wake=go})
     wake=null;clearField()
-    if(live(t))await wait(200)
+    if(live(t))await wait(80)
   }
 
   // ---- blows ----
@@ -235,17 +235,17 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     const b=field.getBoundingClientRect(),m=foe.getBoundingClientRect()
     const mx=(m.left+m.width*.3-b.left)-x*b.width,my=(m.top+m.height*.62-b.top)-y*b.height
     if(ult)shout('星痕必杀','ult');else if(hits>2)shout(hits>3?'长句重击':'连斩')
-    if(!reduced)hero.querySelector('.qs-body').animate([{transform:'none'},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(9deg)`,offset:.35},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(-6deg)`,offset:.72},{transform:'none'}],{duration:360+hits*110,easing:'ease-in-out'})
-    await wait(reduced?40:170)
+    if(!reduced)hero.querySelector('.qs-body').animate([{transform:'none'},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(9deg)`,offset:.35},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(-6deg)`,offset:.72},{transform:'none'}],{duration:240+hits*65,easing:'ease-in-out'})
+    await wait(reduced?40:90)
     for(let n=0;n<hits;n++){
       if(over||ctl.signal.aborted)return
       const cut=document.createElement('i')
       cut.className='qs-cut c'+n%3+(ult?' ult':'');foe.append(cut);setTimeout(()=>cut.remove(),420)
       pulse(foe,'shaken',300);window.burst?.(foe,ult||n===hits-1&&hits>2?'crit':'attack')
       if(n===0||n===hits-1)Sound.fx(ult||hits>3&&n?'crit':'attack')
-      await wait(reduced?20:105)
+      await wait(reduced?20:60)
     }
-    await wait(reduced?40:220)
+    await wait(reduced?40:70)
   }
   function lose(){
     hearts--;hurts++;combo=0;energy=Math.max(0,energy-1)
@@ -286,7 +286,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   function tapVoice(seconds){
     return new Promise(go=>{
       const b=$('[data-qs=spoke]'),t0=performance.now(),mine=ticket
-      if(b)setTimeout(()=>{b.disabled=false},700)
+      if(b)setTimeout(()=>{b.disabled=false},400)
       const timer=setInterval(()=>{
         const left=1-(performance.now()-t0)/1000/seconds
         const bar=$('.qs-time i');if(bar)bar.style.width=Math.max(0,left)*100+'%'
@@ -297,7 +297,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     })
   }
   async function listen(step,t){
-    const seconds=isWord(step.text)?5:8
+    const seconds=isWord(step.text)?4:7
     setState('快说！','open')
     if(tap.on)return tapVoice(seconds)
     return Sound.hearVoice({need:Sound.needFor(step.text),wait:seconds,onLevel({level,left,started}){
@@ -318,7 +318,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
         await Sound.say(cue,false,!turn&&step.partner)
         foe.classList.remove('talking')
         if(!live(t))return
-        await wait(140)
+        await wait(30)
         if(!live(t))return
       }
       const reply=await listen(step,t)
@@ -332,7 +332,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       asked+=turn?1:0;fail(step);lose()
       setState(hearts?turn?'这句先记进错题本':'没来得及说，再给你一次机会':'心用完了','bad')
       shout('太慢了','bad')
-      await wait(900)
+      await wait(600)
       if(!live(t))return
       if(!hearts)return finish(false),false
     }
@@ -411,7 +411,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       const step=steps[at]
       if(!step){finish(true);return}
       if(step.phase!==phase){
-        phase=step.phase;hud();shout(phases[phase],'phase');await wait(reduced?100:650)
+        phase=step.phase;hud();shout(phases[phase],'phase');await wait(reduced?100:300)
         if(!live(t))return
       }
       // A short dodge between groups of sentences. Never while the child is being heard.
@@ -448,7 +448,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     const total=steps.length
     if(only){Sound.fx('level');save();setTimeout(()=>result({practice:true,win,right,total}),500);return}
     const r=Game.settleQuest(p,u,index,{win,right,total,hurts,coins,heard});save()
-    Sound.fx(win?'win':'lose');setTimeout(()=>result(r),win?900:500)
+    Sound.fx(win?'win':'lose');setTimeout(()=>result(r),win?600:400)
   }
   function result(r){
     if(ctl.signal.aborted)return

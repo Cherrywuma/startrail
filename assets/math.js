@@ -82,7 +82,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     <section class="qs-panel mq-panel"></section><div class="qs-layer" hidden></div></div>`
   const field=$('.qs-field'),hero=$('.qs-hero'),foe=$('.qs-foe'),panel=$('.qs-panel'),layer=$('.qs-layer')
   Sound.battle(true)
-  const wait=ms=>new Promise(go=>setTimeout(go,reduced?Math.min(ms,60):ms))
+  const wait=ms=>new Promise(go=>setTimeout(go,reduced?Math.min(ms,60):zh?ms*.5:ms))
   const place=()=>{hero.style.left=x*100+'%';hero.style.top=y*100+'%'}
   function hud(){
     const t=tasks[at],before=tasks.slice(0,at).reduce((n,s)=>n+(s.base??s.need),0),d=t?before+Math.max(0,Math.min(t.base??t.need,streak-(t.need-(t.base??t.need)))):total
@@ -105,7 +105,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   async function strike(){
     const hits=combo>4?4:combo>2?3:2,b=field.getBoundingClientRect(),m=foe.getBoundingClientRect()
     const mx=m.left+m.width*.3-b.left-x*b.width,my=m.top+m.height*.6-b.top-y*b.height
-    if(!reduced)hero.querySelector('.qs-body').animate([{transform:'none'},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(9deg)`,offset:.35},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(-6deg)`,offset:.72},{transform:'none'}],{duration:360+hits*110,easing:'ease-in-out'})
+    if(!reduced)hero.querySelector('.qs-body').animate([{transform:'none'},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(9deg)`,offset:.35},{transform:`translate(${mx*.86}px,${my*.86}px) rotate(-6deg)`,offset:.72},{transform:'none'}],{duration:zh?240+hits*65:360+hits*110,easing:'ease-in-out'})
     await wait(170)
     for(let n=0;n<hits&&!over;n++){const c=document.createElement('i');c.className='qs-cut c'+n%3+(hits>3?' ult':'');foe.append(c);setTimeout(()=>c.remove(),420);pulse(foe,'shaken',300);window.burst?.(foe,hits>3?'crit':'attack');if(!n||n===hits-1)Sound.fx(n?'crit':'attack');await wait(105)}
     drop()
@@ -192,6 +192,8 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       const box=document.createElement('div')
       box.className='mq-ok';box.innerHTML=`<b>答对了</b><p>${esc(list[q.m].tip)}</p><div>${btn('review','看思路','ghost')}${btn('on',at<tasks.length?'下一题':'给它最后一击','gold')}</div>`
       $('.mq-answer').replaceChildren(box);$('[data-qs=hint]')?.remove();box.scrollIntoView({block:'nearest'})
+      // Chinese moves on by itself; opening the explanation stops the clock.
+      if(zh)setTimeout(()=>{if(!over&&box.isConnected)ask()},1100)
       return
     }
     hurts++;combo=0;streak=0
@@ -239,7 +241,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   document.addEventListener('keydown',e=>{if(/^[0-9./]$/.test(e.key))type(e.key);else if(e.key==='Backspace')type('del');else if(e.key==='Enter'&&(q?.type==='num'||q?.type==='frac')&&!locked&&!e.target.closest?.('button')){e.preventDefault();submit()}},opts)
   document.addEventListener('visibilitychange',()=>Sound.battle(!document.hidden&&!over),opts)
   place()
-  if(lesson){phase='learn';hud();explain(panel,example(u,index),{ask:!list[index].learn,end:'学会了，去试试',onEnd:ask,head:prog.clear[index]?btn('skip','已经会了，直接开始','ghost small'):''});root.addEventListener('click',e=>{if(e.target.closest('[data-qs=skip]')){panel.onclick=null;ask()}},opts)}
+  if(lesson){phase='learn';hud();explain(panel,example(u,index),{ask:!list[index].learn,end:'学会了，去试试',onEnd:ask,head:zh||prog.clear[index]?btn('skip',zh?'跳过讲解，直接开打':'已经会了，直接开始','ghost small'):''});root.addEventListener('click',e=>{if(e.target.closest('[data-qs=skip]')){panel.onclick=null;ask()}},opts)}
   else ask()
 }
 window.Maths=Object.freeze({open,describe,explain,example,build,plan,parse})

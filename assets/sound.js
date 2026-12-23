@@ -4,7 +4,7 @@
 
   const voiceDir = new URL('voice/', document.currentScript?.src || document.baseURI);
   const manifest = document.createElement('script');
-  manifest.src = new URL('index.js?v=xie2', voiceDir).href;
+  manifest.src = new URL('index.js?v=xie3', voiceDir).href;
   document.head.append(manifest);
 
   let ctx, master, music, effects, wave, randomNoise;
@@ -112,7 +112,9 @@
     else runClock();
   }
 
+  let brisk = false; // battles read a little faster than the textbook pages
   function battle(value) {
+    brisk = !!value;
     if (inBattle === !!value) return;
     inBattle = !!value;
     step = 0;
@@ -420,7 +422,7 @@
       const fallback = () => systemVoice(job, end, text, slow);
       const key = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
       const clip = partner && window.VoiceFiles?.['b|' + key] || window.VoiceFiles?.[key];
-      if (typeof clip === 'string') media(job, end, new URL(clip, voiceDir).href, slow ? .8 : 1, fallback);
+      if (typeof clip === 'string') media(job, end, new URL(clip, voiceDir).href, slow ? .8 : brisk ? 1.12 : 1, fallback);
       else fallback();
     }).catch(() => false);
   }
