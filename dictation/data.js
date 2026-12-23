@@ -137,7 +137,7 @@ Christmas Eve|平安夜
 clean the house|打扫房子
 get up early|早早起床
 open presents|拆礼物`},
-{id:'s1',n:'Story time 春节（P99）',k:'e',list:`Chinese New Year is another name for the Spring Festival.|春节也叫中国新年。
+{id:'s1',n:'扩展：改写 Story time 春节（P99）',k:'e',list:`Chinese New Year is another name for the Spring Festival.|春节也叫中国新年。
 This important Chinese festival comes in January or February.|这个重要的中国节日在一月或二月。
 Before it begins, the family cleans the house.|过节前，一家人打扫房子。
 They put the Chinese character “fu” on their doors.|他们在门上贴福字。
@@ -146,7 +146,7 @@ There is jiaozi for dinner.|晚餐有饺子。
 Su Yang and the other child receive red packets from their parents and grandparents.|苏洋和另一个孩子收到父母和祖父母给的红包。
 On Chinese New Year's Day, the family watches a lion dance.|大年初一，全家看舞狮。
 They all have a good time together.|大家在一起过得很愉快。`},
-{id:'s2',n:'Story time 圣诞节（P100）',k:'e',list:`In the UK, Christmas is an important festival.|在英国，圣诞节是个重要的节日。
+{id:'s2',n:'扩展：改写 Story time 圣诞节（P100）',k:'e',list:`In the UK, Christmas is an important festival.|在英国，圣诞节是个重要的节日。
 It comes in December.|它在十二月。
 The family buys gifts for friends and family before Christmas.|节前，一家人为亲友买礼物。
 They buy a Christmas tree, too.|他们还买圣诞树。
@@ -154,7 +154,7 @@ On Christmas Eve, the children hang stockings on their beds.|平安夜，孩子�
 The children get up early on Christmas Day.|圣诞节当天，孩子们早早起床。
 They open their presents and eat turkey.|他们拆礼物，吃火鸡。
 What a fun festival!|多有趣的节日呀！`},
-{id:'c1',n:'Cartoon time 端午节（P96–97）',k:'e',list:`People in China celebrate it in May or June.|中国人在五月或六月庆祝它。
+{id:'c1',n:'扩展：改写 Cartoon time 端午节（P96–97）',k:'e',list:`People in China celebrate it in May or June.|中国人在五月或六月庆祝它。
 A dragon boat race is exciting to watch!|看龙舟比赛真令人激动！
 You can see races in many places.|许多地方都能看到龙舟赛。
 He shows everyone some zongzi.|他拿出粽子给大家看。

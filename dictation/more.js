@@ -31,7 +31,10 @@ PACKS.push({"id":"zh1","name":"语文 第一单元","sub":"一花一鸟总关情
 如虎添翼\n\
 抱头鼠窜\n\
 呆若木鸡\n\
-如鱼得水"},{"id":"k","n":"手法和中心思想","k":"q","list":"《桂花雨》借桂花表达了作者怎样的感情？|借桂花和摇桂花的快乐，表达了对故乡和童年生活的怀念。\n\
+如鱼得水"},{"id":"m","n":"重点句子和意思","k":"q","list":"桂花雨里，母亲说外地的桂花比不上家乡院子里的桂花。这句话是什么意思？|不是真的在比花香。花里有家乡的日子，说明母亲思念家乡。\n\
+桂花雨里，为什么说整个村子都像泡在桂花香里？|“泡”字写出桂花香气又浓又广，表达了作者对桂花的喜爱。\n\
+落花生里，父亲为什么拿花生和桃子、石榴、苹果比？|桃子、石榴、苹果高高挂在枝头，花生埋在土里。对比突出花生不炫耀、默默奉献的品格。\n\
+珍珠鸟里，小鸟为什么敢在作者肩头睡着？|作者从不伤害、打扰它，一点一点得到了它的信赖。"},{"id":"k","n":"手法和中心思想","k":"q","list":"《桂花雨》借桂花表达了作者怎样的感情？|借桂花和摇桂花的快乐，表达了对故乡和童年生活的怀念。\n\
 《落花生》用了什么写作手法？告诉我们什么道理？|借物喻人。做人要像花生一样，做对别人有用的人，不要只图外表好看。\n\
 《珍珠鸟》告诉我们什么道理？|信赖能创造美好的境界。只有真诚的关爱，才能换来信赖。\n\
 什么叫借物抒情？|借着写具体的事物，来表达自己的感情。\n\
@@ -91,7 +94,10 @@ PACKS.push({"id":"zh2","name":"语文 第二单元","sub":"阅读要有速度","
 身先士卒\n\
 坚韧不拔\n\
 神机妙算\n\
-视死如归"},{"id":"k","n":"手法和中心思想","k":"q","list":"写出三种提高阅读速度的方法。|集中注意力，不要回读；连词成句地读；带着问题读，抓住关键词句。\n\
+视死如归"},{"id":"m","n":"重点句子和意思","k":"q","list":"将相和里，蔺相如为什么一再避让廉颇？|他怕两人不和，秦国会趁机攻打赵国。这说明他顾全大局。\n\
+负荆请罪是什么意思？|背着荆条，主动向对方承认错误，请求责罚。\n\
+什么比猎豹的速度更快，这篇课文用了哪些说明方法？|列数字、作比较、举例子\n\
+诺曼底号遇难记里，船长为什么最后没有离开？|他忠于职守，把生的希望留给别人，和船一起沉没。"},{"id":"k","n":"手法和中心思想","k":"q","list":"写出三种提高阅读速度的方法。|集中注意力，不要回读；连词成句地读；带着问题读，抓住关键词句。\n\
 《冀中的地道战》表现了冀中人民的什么品质？|智慧、勇敢，顽强抗敌。\n\
 《将相和》写了哪三个小故事？|完璧归赵、渑池会面、负荆请罪\n\
 蔺相如是一个怎样的人？|机智勇敢，顾全大局，不计较个人得失。\n\
@@ -137,7 +143,9 @@ PACKS.push({"id":"zh3","name":"语文 第三单元","sub":"民间故事","who":"
 悬念\n\
 情节\n\
 孙悟空\n\
-民间"},{"id":"k","n":"手法和中心思想","k":"q","list":"海力布是一个怎样的人？|热心助人，为了救乡亲，愿意牺牲自己。\n\
+民间"},{"id":"m","n":"重点句子和意思","k":"q","list":"海力布明知会变成石头，为什么还要说出秘密？|为了救乡亲们的性命，他宁愿牺牲自己，舍己为人。\n\
+牛郎织女里，老牛对牛郎很好，这反映了什么？|牛郎善良勤劳，善待老牛，所以得到帮助。\n\
+民间故事有什么特点？|口头流传，想象丰富，情节曲折，寄托了人们的美好愿望。"},{"id":"k","n":"手法和中心思想","k":"q","list":"海力布是一个怎样的人？|热心助人，为了救乡亲，愿意牺牲自己。\n\
 《牛郎织女》表达了人们怎样的愿望？|对自由、幸福生活的向往和追求。\n\
 写出三种创造性复述故事的方法。|换人物的口气讲、给故事增加情节、改变讲述的顺序。\n\
 牛郎和织女每年在哪一天见面？|农历七月初七"}]})
@@ -190,7 +198,12 @@ PACKS.push({"id":"zh4","name":"语文 第四单元","sub":"家国情怀","who":"
 我劝天公重抖擞|不拘一格降人才|《己亥杂诗》\n\
 少年智则国智|少年富则国富|《少年中国说》\n\
 少年强则国强|少年独立则国独立|《少年中国说》\n\
-红日初升|其道大光|《少年中国说》"},{"id":"k","n":"手法和中心思想","k":"q","list":"《圆明园的毁灭》为什么用很多笔墨写圆明园的美？|和它的毁灭形成对比，让人更加痛心，激起对侵略者的仇恨。\n\
+红日初升|其道大光|《少年中国说》"},{"id":"m","n":"重点句子和意思","k":"q","list":"但悲不见九州同，是什么意思？|只是悲伤没能亲眼看见祖国统一。\n\
+家祭无忘告乃翁，是什么意思？|家中祭祀的时候，不要忘记把好消息告诉你们的父亲。\n\
+直把杭州作汴州，是什么意思？|简直把临时避难的杭州，当成了旧日的都城汴州。\n\
+不拘一格降人才，是什么意思？|不要拘守一定的规格，让各种各样的人才都涌现出来。\n\
+圆明园的毁灭是哪两件不可估量的损失？|是祖国文化史上的损失，也是世界文化史上的损失。\n\
+少年中国说为什么用红日、潜龙、乳虎来写？|用充满生机的事物比喻少年中国，写出它前途光明、朝气蓬勃。"},{"id":"k","n":"手法和中心思想","k":"q","list":"《圆明园的毁灭》为什么用很多笔墨写圆明园的美？|和它的毁灭形成对比，让人更加痛心，激起对侵略者的仇恨。\n\
 《圆明园的毁灭》表达了作者怎样的感情？|对祖国灿烂文化的热爱，对侵略者野蛮行为的仇恨。\n\
 《少年中国说》表达了作者怎样的愿望？|希望少年奋发图强，建设一个强大的中国。\n\
 梅兰芳蓄须明志，表现了他什么品质？|热爱祖国，有民族气节，不向侵略者低头。\n\
@@ -233,7 +246,10 @@ PACKS.push({"id":"zh6","name":"语文 第六单元","sub":"舐犊之情","who":"
 慈母\n\
 寸草心"},{"id":"p","n":"古诗文 听上句写下句","k":"t","list":"慈母手中线|游子身上衣|《游子吟》\n\
 临行密密缝|意恐迟迟归|《游子吟》\n\
-谁言寸草心|报得三春晖|《游子吟》"},{"id":"k","n":"手法和中心思想","k":"q","list":"《慈母情深》表达了作者怎样的感情？|对母亲的感激、热爱和崇敬。\n\
+谁言寸草心|报得三春晖|《游子吟》"},{"id":"m","n":"重点句子和意思","k":"q","list":"临行密密缝，意恐迟迟归，是什么意思？|临走时，母亲一针一针缝得很密，担心孩子很久才能回来。\n\
+谁言寸草心，报得三春晖，是什么意思？|谁说小草那样微小的孝心，能报答得了春天阳光般的母爱呢？\n\
+慈母情深里，反复写母亲工作的环境，有什么作用？|写出环境恶劣、工作辛苦，突出母亲的艰辛和伟大。\n\
+父爱之舟里，父亲做了哪些事？写出三件。|卖粮凑学费、带我逛庙会、在小船上为我缝补棉被。（写出别的也对）"},{"id":"k","n":"手法和中心思想","k":"q","list":"《慈母情深》表达了作者怎样的感情？|对母亲的感激、热爱和崇敬。\n\
 《慈母情深》用了哪些描写方法来写母亲？|外貌、语言、动作描写，还有场景和细节描写。\n\
 《父爱之舟》为什么用“父爱之舟”做题目？|小船是父亲送我上学的船，也装着父亲对我深深的爱。\n\
 《父爱之舟》开头和结尾都写到梦，这叫什么写法？|首尾呼应\n\
@@ -287,7 +303,12 @@ PACKS.push({"id":"zh7","name":"语文 第七单元","sub":"自然之趣","who":"
 天街小雨润如酥|草色遥看近却无|《早春呈水部张十八员外》\n\
 最是一年春好处|绝胜烟柳满皇都|《早春呈水部张十八员外》\n\
 西塞山前白鹭飞|桃花流水鳜鱼肥|《渔歌子》\n\
-青箬笠，绿蓑衣|斜风细雨不须归|《渔歌子》"},{"id":"k","n":"手法和中心思想","k":"q","list":"《白鹭》把白鹭比作什么？表达了作者怎样的感情？|比作一首精巧的诗。表达了对白鹭的喜爱和赞美。\n\
+青箬笠，绿蓑衣|斜风细雨不须归|《渔歌子》"},{"id":"m","n":"重点句子和意思","k":"q","list":"空山新雨后，天气晚来秋，是什么意思？|空旷的山中刚下过一场雨，傍晚的天气让人感到秋天来了。\n\
+竹喧归浣女，莲动下渔舟，是什么意思？|竹林里传来喧闹声，是洗衣的姑娘回来了；莲叶摇动，是渔船顺流而下。\n\
+江枫渔火对愁眠，是什么意思？|对着江边的枫树和渔船上的灯火，诗人满怀忧愁，难以入睡。\n\
+草色遥看近却无，是什么意思？|小草刚刚发芽，远远看有一片绿色，走近看却好像没有。\n\
+斜风细雨不须归，是什么意思？|在微风细雨中，不需要急着回家。写出渔人的自在快乐。\n\
+瑞雪兆丰年，是什么意思？|冬天及时的大雪，预示着来年庄稼会丰收。"},{"id":"k","n":"手法和中心思想","k":"q","list":"《白鹭》把白鹭比作什么？表达了作者怎样的感情？|比作一首精巧的诗。表达了对白鹭的喜爱和赞美。\n\
 《第一场雪》是按什么顺序写的？|下雪前、下雪时、下雪后的时间顺序\n\
 《第一场雪》表达了作者怎样的心情？|喜爱雪景的美丽，也为来年的丰收感到喜悦。\n\
 《山居秋暝》的作者是谁？诗里表达了什么感情？|唐代王维。表达了对山村美景的喜爱，对宁静生活的向往。\n\
@@ -327,7 +348,11 @@ PACKS.push({"id":"zh8","name":"语文 第八单元","sub":"读书明智","who":"
 方塘"},{"id":"p","n":"古诗文 听上句写下句","k":"t","list":"半亩方塘一鉴开|天光云影共徘徊|《观书有感》\n\
 问渠那得清如许|为有源头活水来|《观书有感》\n\
 敏而好学|不耻下问|《论语》\n\
-知之为知之|不知为不知|《论语》"},{"id":"k","n":"手法和中心思想","k":"q","list":"朱熹说读书有三到，是哪三到？最要紧的是哪一到？|心到、眼到、口到。最要紧的是心到。\n\
+知之为知之|不知为不知|《论语》"},{"id":"m","n":"重点句子和意思","k":"q","list":"知之为知之，不知为不知，是什么意思？|知道就是知道，不知道就是不知道。学习要诚实。\n\
+学而不厌，诲人不倦，是什么意思？|学习从不满足，教导别人从不疲倦。\n\
+敏而好学，不耻下问，是什么意思？|聪明又爱学习，不把向比自己低的人请教当作耻辱。\n\
+默而识之，是什么意思？|默默地把学到的知识记在心里。\n\
+问渠那得清如许，为有源头活水来，是什么意思？|为什么池塘的水这样清澈？因为源头不断有活水流来。比喻要不断学习新知识。"},{"id":"k","n":"手法和中心思想","k":"q","list":"朱熹说读书有三到，是哪三到？最要紧的是哪一到？|心到、眼到、口到。最要紧的是心到。\n\
 “不耻下问”是什么意思？|不把向学问、地位比自己低的人请教当成耻辱。\n\
 冰心在《忆读书》里总结了哪九个字？|读书好，多读书，读好书\n\
 “走遍天下书为侣”，作者把书比作什么？为什么？|比作老朋友。好书可以一遍一遍地读，每次都有新的收获。\n\
@@ -352,12 +377,25 @@ healthy|健康的，健壮的|2\n\
 late|迟，晚\n\
 health|健康|2\n\
 card|卡片\n\
-It's your turn|轮到你了"},{"id":"s1","n":"Story time 杨玲的习惯（P13）","k":"e","list":"Yang Ling has a lot of good habits.|杨玲有许多好习惯。\n\
+It's your turn|轮到你了"},{"id":"g","n":"语法句子","k":"e","list":"I keep my room clean.|我保持房间干净。\n\
+She keeps her room clean too.|她也保持房间干净。\n\
+We go to bed early.|我们很早睡觉。\n\
+He goes to bed late.|他很晚才睡觉。\n\
+They have good habits.|他们有好习惯。\n\
+Mike has a good habit too.|迈克也有一个好习惯。\n\
+It's your turn now.|现在轮到你了。\n\
+Pick one card, please.|请抽一张卡片。\n\
+The girl gets up late.|这个女孩起床很晚。\n\
+She has a bad habit.|她有一个坏习惯。\n\
+The boy keeps his room clean every day.|这个男孩每天都保持房间干净。\n\
+He has a good habit.|他有一个好习惯。"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"主语是他、她或一个人名时，动词一般怎样变化？|一般加 s，例如 keeps、listens。\n\
+go 和 do，在他或她后面分别怎么写？|goes、does\n\
+have，在他或她后面怎么写？|has"},{"id":"s1","n":"扩展：改写 Story time 杨玲的习惯（P13）","k":"e","list":"Yang Ling has a lot of good habits.|杨玲有许多好习惯。\n\
 She does chores at home every day.|她每天在家做家务。\n\
 In class, she listens carefully.|在课堂上，她听得很认真。\n\
 She does well at school.|她在学校表现很好。\n\
 She likes reading very much.|她非常喜欢看书。\n\
-But she often reads in bed.|但是她经常在床上看书。"},{"id":"s2","n":"Story time 王兵的习惯（P14）","k":"e","list":"Wang Bing takes notes in class.|王兵在课堂上记笔记。\n\
+But she often reads in bed.|但是她经常在床上看书。"},{"id":"s2","n":"扩展：改写 Story time 王兵的习惯（P14）","k":"e","list":"Wang Bing takes notes in class.|王兵在课堂上记笔记。\n\
 He puts his school things in order every evening.|他每天晚上整理学习用品。\n\
 He does exercise every day.|他每天锻炼。\n\
 He is strong and healthy.|他又强壮又健康。\n\
@@ -387,13 +425,26 @@ fast|快，迅速地|2\n\
 speak|说话|2\n\
 study|学习\n\
 know|知道，了解|2\n\
-when|当……时|2"},{"id":"s1","n":"Story time 手掌上的字（P25）","k":"e","list":"Helen Keller cannot see or hear.|海伦·凯勒看不见，也听不见。\n\
+when|当……时|2"},{"id":"g","n":"语法句子","k":"e","list":"Mike does not understand much Chinese.|迈克懂的中文不多。\n\
+He is worried, but he doesn't give up.|他很担心，但是他没有放弃。\n\
+He tries to speak and write in Chinese.|他努力用中文说和写。\n\
+Liu Tao teaches Mike sometimes.|刘涛有时教迈克。\n\
+Mike studies hard.|迈克学习很努力。\n\
+He knows many Chinese words now. He is happy.|他现在认识很多中文词语。他很开心。\n\
+When do you feel unhappy, Su Hai?|苏海，你什么时候会不开心？\n\
+I feel bad when I don't do well at school.|我在学校表现不好时，会难过。\n\
+What helps you feel better?|什么能让你感觉好一些？\n\
+I talk to Su Yang and study hard.|我会和苏洋聊聊，并且努力学习。\n\
+Su Hai feels bad when she doesn't do well at school.|苏海在学校表现不好时，会难过。\n\
+She talks to Su Yang and studies hard.|她会和苏洋聊聊，并且努力学习。"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"study 和 try，在他或她后面分别怎么写？|studies、tries（把 y 变成 i，再加 es）\n\
+teach 和 wash，在他或她后面分别怎么写？|teaches、washes\n\
+加了 doesn't 以后，后面的动词用什么形式？|动词原形，例如 doesn't give up"},{"id":"s1","n":"扩展：改写 Story time 手掌上的字（P25）","k":"e","list":"Helen Keller cannot see or hear.|海伦·凯勒看不见，也听不见。\n\
 At first, she cannot talk to people.|起初，她不能和人交谈。\n\
 Sometimes she feels angry and sad.|有时她感到又生气又难过。\n\
 Her parents feel worried about her.|她的父母很担心她。\n\
 Then Anne Sullivan comes to teach her.|后来，安妮·沙利文来教她。\n\
 Her teacher writes words on her hand.|她的老师把单词写在她的手上。\n\
-Helen does not understand yet. She feels angry.|海伦还是不明白。她很生气。"},{"id":"s2","n":"Story time 两只手，一个发现（P26）","k":"e","list":"Miss Sullivan keeps trying. She does not give up.|沙利文老师不断尝试。她没有放弃。\n\
+Helen does not understand yet. She feels angry.|海伦还是不明白。她很生气。"},{"id":"s2","n":"扩展：改写 Story time 两只手，一个发现（P26）","k":"e","list":"Miss Sullivan keeps trying. She does not give up.|沙利文老师不断尝试。她没有放弃。\n\
 Helen feels water on one hand.|海伦一只手感觉到了水。\n\
 Her teacher spells the word on the other hand.|老师在她的另一只手上拼出了这个单词。\n\
 Helen is excited. She knows what the word means!|海伦很兴奋。她知道这个单词的意思了！\n\
@@ -410,12 +461,25 @@ make|使变得，使成为|2\n\
 join|成为……的一员，参加\n\
 over there|在那里\n\
 a lot|大量|2\n\
-paint|用颜料画"},{"id":"s1","n":"Story time 剪纸社和舞蹈社（P37）","k":"e","list":"Would you like to join the Paper-cutting Club?|你想加入剪纸社吗？\n\
+paint|用颜料画"},{"id":"g","n":"语法句子","k":"e","list":"Does she like painting?|她喜欢画画吗？\n\
+Yes, she does.|是的，她喜欢。\n\
+Does he like singing too?|他也喜欢唱歌吗？\n\
+No, he doesn't.|不，他不喜欢。\n\
+What does he like doing?|他喜欢做什么？\n\
+He likes playing football.|他喜欢踢足球。\n\
+What does the girl like doing?|这个女孩喜欢做什么？\n\
+She likes playing basketball.|她喜欢打篮球。\n\
+It makes her healthy.|这让她更健康。\n\
+Does the boy like skipping?|这个男孩喜欢跳绳吗？\n\
+No. He likes making robots.|不。他喜欢做机器人。\n\
+He learns a lot from this hobby.|他从这个爱好中学到很多。"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"like 后面的动词要怎样变化？|加 ing，例如 like dancing\n\
+用 does 提问以后，后面的 like 要不要加 s？|不加，例如 Does he like singing?\n\
+Does she like painting? 写出肯定回答和否定回答。|Yes, she does. / No, she doesn't."},{"id":"s1","n":"扩展：改写 Story time 剪纸社和舞蹈社（P37）","k":"e","list":"Would you like to join the Paper-cutting Club?|你想加入剪纸社吗？\n\
 Yes. I like trying new things.|想。我喜欢尝试新事物。\n\
 I want to learn about Chinese culture.|我想了解中国文化。\n\
 Which club do you like, Su Hai?|苏海，你喜欢哪个社团？\n\
 The Dance Club. Dancing keeps me healthy.|舞蹈社。跳舞让我保持健康。\n\
-Su Yang likes singing. It makes her happy.|苏洋喜欢唱歌。这让她很开心。"},{"id":"s2","n":"Story time 机器人社和读书社（P38）","k":"e","list":"Who is that boy over there?|那边的那个男孩是谁？\n\
+Su Yang likes singing. It makes her happy.|苏洋喜欢唱歌。这让她很开心。"},{"id":"s2","n":"扩展：改写 Story time 机器人社和读书社（P38）","k":"e","list":"Who is that boy over there?|那边的那个男孩是谁？\n\
 It's Liu Tao. He likes playing ping-pong.|是刘涛。他喜欢打乒乓球。\n\
 What about Wang Bing?|王兵呢？\n\
 He likes robots. He joins the Robot Club.|他喜欢机器人。他加入了机器人社。\n\
@@ -438,12 +502,25 @@ may|也许，可能|2\n\
 out of the way|不再挡路，不再碍事\n\
 right now|立即，马上|2\n\
 walk|走，行走\n\
-slowly|慢速地，缓慢地"},{"id":"s1","n":"Story time 楼梯上要小心（P49）","k":"e","list":"It is time for PE.|体育课时间到了。\n\
+slowly|慢速地，缓慢地"},{"id":"g","n":"语法句子","k":"e","list":"We should run on the sports ground.|我们应该在操场上跑步。\n\
+We shouldn't run in the classroom.|我们不应该在教室里跑。\n\
+He should warm up first.|他应该先热身。\n\
+She shouldn't climb the wall.|她不应该爬墙。\n\
+Should I sit down after running?|跑完步后，我应该坐下吗？\n\
+No, you should walk slowly.|不，你应该慢慢走。\n\
+Look at our safety poster.|看我们的安全海报。\n\
+We shouldn't push on the stairs.|我们不应该在楼梯上推人。\n\
+We shouldn't jump from the wall.|我们不应该从墙上跳下来。\n\
+What else should we do?|我们还应该做什么？\n\
+We should keep the floor dry.|我们应该保持地面干燥。\n\
+Let's keep safe at school!|让我们在学校里注意安全！"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"should 是什么意思？后面的动词用什么形式？|应该。后面用动词原形。\n\
+不应该，用英语怎么写？写出缩写。|shouldn't\n\
+主语是他或她时，should 要不要加 s？|不要，should 不变化。"},{"id":"s1","n":"扩展：改写 Story time 楼梯上要小心（P49）","k":"e","list":"It is time for PE.|体育课时间到了。\n\
 Don't run on the stairs.|不要在楼梯上跑。\n\
 We should keep to the right.|我们应该靠右走。\n\
 Don't jump from the stairs.|不要从楼梯上跳下来。\n\
 How can we keep safe in PE class?|体育课上怎样才能保证安全？\n\
-Warm up first, and don't push others.|先热身，不要推别人。"},{"id":"s2","n":"Story time 操场上的提醒（P50）","k":"e","list":"Mike, don't pull his clothes.|迈克，不要拉他的衣服。\n\
+Warm up first, and don't push others.|先热身，不要推别人。"},{"id":"s2","n":"扩展：改写 Story time 操场上的提醒（P50）","k":"e","list":"Mike, don't pull his clothes.|迈克，不要拉他的衣服。\n\
 You may hurt him.|你可能会弄伤他。\n\
 I feel tired after running.|跑步后，我觉得很累。\n\
 Don't sit down right now.|不要马上坐下。\n\
@@ -464,12 +541,24 @@ usually|通常地，一般地\n\
 plant|植物，花草|2\n\
 spend|花（时间），度过\n\
 live|住，居住|2\n\
-wonderful|精彩的，绝妙的"},{"id":"s1","n":"Story time 杨玲和迈克聊周末（P63）","k":"e","list":"What do you do at weekends, Yang Ling?|杨玲，你周末做什么？\n\
+wonderful|精彩的，绝妙的"},{"id":"g","n":"语法句子","k":"e","list":"Su Hai often goes swimming.|苏海经常去游泳。\n\
+She always reads books.|她总是看书。\n\
+She usually visits her grandparents.|她通常去看望爷爷奶奶。\n\
+Sometimes she goes climbing with her family.|有时她和家人去爬山。\n\
+She never plays football.|她从来不踢足球。\n\
+What do they do at weekends?|他们周末做什么？\n\
+What do you do at weekends, Zhang Hua?|张华，你周末做什么？\n\
+I often read books at home.|我经常在家看书。\n\
+Do you go to the cinema?|你去电影院吗？\n\
+Sometimes. I go with my sister.|有时去。我和姐姐一起去。\n\
+Zhang Hua often reads books.|张华经常看书。\n\
+My friends do different things.|我的朋友们做不同的事。"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"从多到少，写出五个表示频率的词。|always、usually、often、sometimes、never\n\
+下象棋和弹钢琴，哪一个要加 the？把两个词组写出来。|弹琴要加：play the piano；下棋不加：play Chinese chess"},{"id":"s1","n":"扩展：改写 Story time 杨玲和迈克聊周末（P63）","k":"e","list":"What do you do at weekends, Yang Ling?|杨玲，你周末做什么？\n\
 I usually visit my grandparents.|我通常去看望爷爷奶奶。\n\
 I help them water the plants.|我帮他们给植物浇水。\n\
 Sometimes I go climbing with my parents.|有时我和爸爸妈妈去爬山。\n\
 Where do your grandparents live, Mike?|迈克，你的爷爷奶奶住在哪里？\n\
-They live in the UK. We chat on the internet.|他们住在英国。我们在网上聊天。"},{"id":"s2","n":"Story time 海伦的周末（P64）","k":"e","list":"What else do you do at weekends?|你周末还做什么？\n\
+They live in the UK. We chat on the internet.|他们住在英国。我们在网上聊天。"},{"id":"s2","n":"扩展：改写 Story time 海伦的周末（P64）","k":"e","list":"What else do you do at weekends?|你周末还做什么？\n\
 I often play football with Liu Tao.|我经常和刘涛踢足球。\n\
 Sometimes I fly a kite in the park.|有时我在公园放风筝。\n\
 What does Helen do at weekends?|海伦周末做什么？\n\
@@ -498,12 +587,18 @@ time|时间，时候|2\n\
 favourite|特别喜爱的\n\
 problem|问题，困难\n\
 do your homework|做你的家庭作业\n\
-classmate|同班同学"},{"id":"s1","n":"Story time 六尺巷 · 空地之争（P75）","k":"e","list":"The Wu family and the Zhang family live next to each other.|吴家和张家住得紧挨着。\n\
+classmate|同班同学"},{"id":"g","n":"语法句子","k":"e","list":"Shall we go to the library together?|我们一起去图书馆好吗？\n\
+Yes, I like reading there.|好的，我喜欢在那里看书。\n\
+Why don't we meet at four?|我们为什么不四点见面呢？\n\
+Sorry, I can't meet at four.|对不起，我四点不能见面。\n\
+Why not meet at four thirty?|为什么不四点半见面呢？\n\
+Good idea! See you then.|好主意！到时候见。"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"Why don't we，后面的动词用什么形式？|动词原形，例如 Why don't we meet at four?\n\
+Why not，后面的动词用什么形式？|动词原形，例如 Why not meet at four thirty?"},{"id":"s1","n":"扩展：改写 Story time 六尺巷 · 空地之争（P75）","k":"e","list":"The Wu family and the Zhang family live next to each other.|吴家和张家住得紧挨着。\n\
 There is some space between the two homes.|两家的房子中间有一些空地。\n\
 The Wu family want to use it.|吴家想要使用它。\n\
 The Zhang family think the houses are too close together.|张家觉得两座房子靠得太近了。\n\
 They are angry about this.|他们为这件事很生气。\n\
-They send Zhang Ying a letter to ask for advice.|他们写信给张英，请他出主意。"},{"id":"s2","n":"Story time 六尺巷 · 每家退三尺（P76）","k":"e","list":"A reply comes from Zhang Ying.|张英寄来了回信。\n\
+They send Zhang Ying a letter to ask for advice.|他们写信给张英，请他出主意。"},{"id":"s2","n":"扩展：改写 Story time 六尺巷 · 每家退三尺（P76）","k":"e","list":"A reply comes from Zhang Ying.|张英寄来了回信。\n\
 He gives his family some advice.|他给家人一些建议。\n\
 Being friendly matters more than a wall.|友好相处比一堵墙更重要。\n\
 The Zhang family move their wall back three chi.|张家把墙往后移了三尺。\n\
@@ -531,13 +626,20 @@ sixty-eight|六十八|2\n\
 take|选中，买下|2\n\
 pair|一双，一对\n\
 forty|四十|2\n\
-twenty-four|二十四|2"},{"id":"s1","n":"Story time 杨玲怎样选毛衣（P87）","k":"e","list":"Yang Ling goes to a shop with her parents.|杨玲和她的父母去一家商店。\n\
+twenty-four|二十四|2"},{"id":"g","n":"语法句子","k":"e","list":"How much is this pen?|这支钢笔多少钱？\n\
+It is six yuan.|它是六元。\n\
+How much are these two pens?|这两支钢笔多少钱？\n\
+They are twelve yuan.|它们是十二元。\n\
+How much is this pair of shoes?|这双鞋多少钱？\n\
+How much are these shoes?|这些鞋多少钱？"},{"id":"r","n":"语法规则","k":"q","en":1,"list":"问一件东西多少钱，用哪个句型？|How much is ...?\n\
+问几件东西多少钱，用哪个句型？|How much are ...?\n\
+一双鞋，用英语怎么写？|a pair of shoes"},{"id":"s1","n":"扩展：改写 Story time 杨玲怎样选毛衣（P87）","k":"e","list":"Yang Ling goes to a shop with her parents.|杨玲和她的父母去一家商店。\n\
 She has a list and some pocket money.|她有一张清单和一些零花钱。\n\
 She wants a sweater, but not a yellow one.|她想要一件毛衣，但不要黄色的。\n\
 The assistant shows her a pink one.|店员给她看一件粉色的。\n\
 Yang Ling would like to try it on.|杨玲想要试穿它。\n\
 Mum agrees to buy it for sixty-eight yuan.|妈妈同意花六十八元买下它。\n\
-Yang Ling says no to the skirts.|杨玲没有要那些短裙。"},{"id":"s2","n":"Story time 四双便宜，为什么买两双（P88）","k":"e","list":"Next, Yang Ling looks at some socks.|接着，杨玲看了看一些短袜。\n\
+Yang Ling says no to the skirts.|杨玲没有要那些短裙。"},{"id":"s2","n":"扩展：改写 Story time 四双便宜，为什么买两双（P88）","k":"e","list":"Next, Yang Ling looks at some socks.|接着，杨玲看了看一些短袜。\n\
 One pair costs twelve yuan.|一双要十二元。\n\
 The assistant offers four pairs for forty yuan.|店员提出四双卖四十元。\n\
 Yang Ling only needs two pairs.|杨玲只需要两双。\n\
@@ -579,6 +681,10 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 抱头鼠窜":"a/m34.mp3",
 "听写 呆若木鸡":"a/m35.mp3",
 "听写 如鱼得水":"a/m36.mp3",
+"桂花雨里，母亲说外地的桂花比不上家乡院子里的桂花。这句话是什么意思？":"a/m563.mp3",
+"桂花雨里，为什么说整个村子都像泡在桂花香里？":"a/m564.mp3",
+"落花生里，父亲为什么拿花生和桃子、石榴、苹果比？":"a/m565.mp3",
+"珍珠鸟里，小鸟为什么敢在作者肩头睡着？":"a/m566.mp3",
 "《桂花雨》借桂花表达了作者怎样的感情？":"a/m37.mp3",
 "《落花生》用了什么写作手法？告诉我们什么道理？":"a/m38.mp3",
 "《珍珠鸟》告诉我们什么道理？":"a/m39.mp3",
@@ -644,6 +750,10 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 坚韧不拔":"a/m99.mp3",
 "听写 神机妙算":"a/m100.mp3",
 "听写 视死如归":"a/m101.mp3",
+"将相和里，蔺相如为什么一再避让廉颇？":"a/m567.mp3",
+"负荆请罪是什么意思？":"a/m568.mp3",
+"什么比猎豹的速度更快，这篇课文用了哪些说明方法？":"a/m569.mp3",
+"诺曼底号遇难记里，船长为什么最后没有离开？":"a/m570.mp3",
 "写出三种提高阅读速度的方法。":"a/m102.mp3",
 "《冀中的地道战》表现了冀中人民的什么品质？":"a/m103.mp3",
 "《将相和》写了哪三个小故事？":"a/m104.mp3",
@@ -694,6 +804,9 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 情节":"a/m149.mp3",
 "听写 孙悟空":"a/m150.mp3",
 "听写 民间":"a/m151.mp3",
+"海力布明知会变成石头，为什么还要说出秘密？":"a/m571.mp3",
+"牛郎织女里，老牛对牛郎很好，这反映了什么？":"a/m572.mp3",
+"民间故事有什么特点？":"a/m573.mp3",
 "海力布是一个怎样的人？":"a/m152.mp3",
 "《牛郎织女》表达了人们怎样的愿望？":"a/m153.mp3",
 "写出三种创造性复述故事的方法。":"a/m154.mp3",
@@ -741,6 +854,12 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 路不拾遗":"a/m196.mp3",
 "听写 生灵涂炭":"a/m197.mp3",
 "听写 哀鸿遍野":"a/m198.mp3",
+"但悲不见九州同，是什么意思？":"a/m574.mp3",
+"家祭无忘告乃翁，是什么意思？":"a/m575.mp3",
+"直把杭州作汴州，是什么意思？":"a/m576.mp3",
+"不拘一格降人才，是什么意思？":"a/m577.mp3",
+"圆明园的毁灭是哪两件不可估量的损失？":"a/m578.mp3",
+"少年中国说为什么用红日、潜龙、乳虎来写？":"a/m579.mp3",
 "《圆明园的毁灭》为什么用很多笔墨写圆明园的美？":"a/m199.mp3",
 "《圆明园的毁灭》表达了作者怎样的感情？":"a/m200.mp3",
 "《少年中国说》表达了作者怎样的愿望？":"a/m201.mp3",
@@ -785,6 +904,10 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 密密缝":"a/m240.mp3",
 "听写 慈母":"a/m241.mp3",
 "听写 寸草心":"a/m242.mp3",
+"临行密密缝，意恐迟迟归，是什么意思？":"a/m580.mp3",
+"谁言寸草心，报得三春晖，是什么意思？":"a/m581.mp3",
+"慈母情深里，反复写母亲工作的环境，有什么作用？":"a/m582.mp3",
+"父爱之舟里，父亲做了哪些事？写出三件。":"a/m583.mp3",
 "《慈母情深》表达了作者怎样的感情？":"a/m243.mp3",
 "《慈母情深》用了哪些描写方法来写母亲？":"a/m244.mp3",
 "《父爱之舟》为什么用“父爱之舟”做题目？":"a/m245.mp3",
@@ -834,6 +957,12 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 肥美":"a/m289.mp3",
 "听写 季节":"a/m290.mp3",
 "听写 喜爱":"a/m291.mp3",
+"空山新雨后，天气晚来秋，是什么意思？":"a/m584.mp3",
+"竹喧归浣女，莲动下渔舟，是什么意思？":"a/m585.mp3",
+"江枫渔火对愁眠，是什么意思？":"a/m586.mp3",
+"草色遥看近却无，是什么意思？":"a/m587.mp3",
+"斜风细雨不须归，是什么意思？":"a/m588.mp3",
+"瑞雪兆丰年，是什么意思？":"a/m589.mp3",
 "《白鹭》把白鹭比作什么？表达了作者怎样的感情？":"a/m292.mp3",
 "《第一场雪》是按什么顺序写的？":"a/m293.mp3",
 "《第一场雪》表达了作者怎样的心情？":"a/m294.mp3",
@@ -875,11 +1004,40 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "听写 源头":"a/m330.mp3",
 "听写 池塘":"a/m331.mp3",
 "听写 方塘":"a/m332.mp3",
+"知之为知之，不知为不知，是什么意思？":"a/m590.mp3",
+"学而不厌，诲人不倦，是什么意思？":"a/m591.mp3",
+"敏而好学，不耻下问，是什么意思？":"a/m592.mp3",
+"默而识之，是什么意思？":"a/m593.mp3",
+"问渠那得清如许，为有源头活水来，是什么意思？":"a/m594.mp3",
 "朱熹说读书有三到，是哪三到？最要紧的是哪一到？":"a/m333.mp3",
 "“不耻下问”是什么意思？":"a/m334.mp3",
 "冰心在《忆读书》里总结了哪九个字？":"a/m335.mp3",
 "“走遍天下书为侣”，作者把书比作什么？为什么？":"a/m336.mp3",
 "《观书有感》的作者是谁？":"a/m337.mp3",
+"I keep my room clean.":"../assets/voice/5172d4ab3dc7.mp3",
+"中 我保持房间干净。":"a/m595.mp3",
+"She keeps her room clean too.":"../assets/voice/d2afb9f80fd7.mp3",
+"中 她也保持房间干净。":"a/m596.mp3",
+"We go to bed early.":"../assets/voice/f437cdbb62f5.mp3",
+"中 我们很早睡觉。":"a/m597.mp3",
+"He goes to bed late.":"../assets/voice/937546d685ca.mp3",
+"中 他很晚才睡觉。":"a/m598.mp3",
+"They have good habits.":"../assets/voice/83dbe1e04a85.mp3",
+"中 他们有好习惯。":"a/m599.mp3",
+"Mike has a good habit too.":"../assets/voice/d8ae3709a892.mp3",
+"中 迈克也有一个好习惯。":"a/m600.mp3",
+"It's your turn now.":"../assets/voice/bfbcf03be8b1.mp3",
+"中 现在轮到你了。":"a/m601.mp3",
+"Pick one card, please.":"../assets/voice/4c4faa0afcdd.mp3",
+"中 请抽一张卡片。":"a/m602.mp3",
+"The girl gets up late.":"../assets/voice/168539b6d12c.mp3",
+"中 这个女孩起床很晚。":"a/m603.mp3",
+"She has a bad habit.":"../assets/voice/8737dba560cf.mp3",
+"中 她有一个坏习惯。":"a/m604.mp3",
+"The boy keeps his room clean every day.":"../assets/voice/0f5c1b425ba8.mp3",
+"中 这个男孩每天都保持房间干净。":"a/m605.mp3",
+"He has a good habit.":"../assets/voice/a811a36e41c5.mp3",
+"中 他有一个好习惯。":"a/m606.mp3",
 "habit":"../assets/voice/1bae486fb4c8.mp3",
 "中 习惯":"a/m338.mp3",
 "do exercise":"../assets/voice/7609de5eb666.mp3",
@@ -946,6 +1104,30 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 但是他经常睡得很晚。":"a/m369.mp3",
 "It is bad for his health.":"../assets/voice/621feacfe742.mp3",
 "中 这对他的健康不好。":"a/m370.mp3",
+"Mike does not understand much Chinese.":"../assets/voice/1b8682b34106.mp3",
+"中 迈克懂的中文不多。":"a/m607.mp3",
+"He is worried, but he doesn't give up.":"../assets/voice/53b445d46fea.mp3",
+"中 他很担心，但是他没有放弃。":"a/m608.mp3",
+"He tries to speak and write in Chinese.":"../assets/voice/dc4d82df8d24.mp3",
+"中 他努力用中文说和写。":"a/m609.mp3",
+"Liu Tao teaches Mike sometimes.":"../assets/voice/263707363ce8.mp3",
+"中 刘涛有时教迈克。":"a/m610.mp3",
+"Mike studies hard.":"../assets/voice/e1bb11d66c49.mp3",
+"中 迈克学习很努力。":"a/m611.mp3",
+"He knows many Chinese words now. He is happy.":"../assets/voice/cb5cafa67e1b.mp3",
+"中 他现在认识很多中文词语。他很开心。":"a/m612.mp3",
+"When do you feel unhappy, Su Hai?":"../assets/voice/c337c902921c.mp3",
+"中 苏海，你什么时候会不开心？":"a/m613.mp3",
+"I feel bad when I don't do well at school.":"../assets/voice/a13b13b2606e.mp3",
+"中 我在学校表现不好时，会难过。":"a/m614.mp3",
+"What helps you feel better?":"../assets/voice/295d41a85062.mp3",
+"中 什么能让你感觉好一些？":"a/m615.mp3",
+"I talk to Su Yang and study hard.":"../assets/voice/cf1d6cfe7632.mp3",
+"中 我会和苏洋聊聊，并且努力学习。":"a/m616.mp3",
+"Su Hai feels bad when she doesn't do well at school.":"../assets/voice/31ff0280e4c3.mp3",
+"中 苏海在学校表现不好时，会难过。":"a/m617.mp3",
+"She talks to Su Yang and studies hard.":"../assets/voice/ee6afb621d0a.mp3",
+"中 她会和苏洋聊聊，并且努力学习。":"a/m618.mp3",
 "feel good":"../assets/voice/bfb6f7ac26b8.mp3",
 "中 感到愉快或有信心":"a/m371.mp3",
 "worried":"../assets/voice/5f0f26a91f64.mp3",
@@ -1022,6 +1204,30 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 她学习努力，而且学得很快。":"a/m407.mp3",
 "She is happy to learn to speak too.":"../assets/voice/699af63bfc22.mp3",
 "中 她也很高兴能学习说话。":"a/m408.mp3",
+"Does she like painting?":"../assets/voice/952a0819801f.mp3",
+"中 她喜欢画画吗？":"a/m619.mp3",
+"Yes, she does.":"../assets/voice/a43007bc614e.mp3",
+"中 是的，她喜欢。":"a/m620.mp3",
+"Does he like singing too?":"../assets/voice/12273920a4d8.mp3",
+"中 他也喜欢唱歌吗？":"a/m621.mp3",
+"No, he doesn't.":"../assets/voice/34643c33d957.mp3",
+"中 不，他不喜欢。":"a/m622.mp3",
+"What does he like doing?":"../assets/voice/f752bad71204.mp3",
+"中 他喜欢做什么？":"a/m623.mp3",
+"He likes playing football.":"../assets/voice/c5d88acfef09.mp3",
+"中 他喜欢踢足球。":"a/m624.mp3",
+"What does the girl like doing?":"../assets/voice/f3f09c33bb6d.mp3",
+"中 这个女孩喜欢做什么？":"a/m625.mp3",
+"She likes playing basketball.":"../assets/voice/3307b15784de.mp3",
+"中 她喜欢打篮球。":"a/m626.mp3",
+"It makes her healthy.":"../assets/voice/fcaa6ee8f73b.mp3",
+"中 这让她更健康。":"a/m627.mp3",
+"Does the boy like skipping?":"../assets/voice/da5129b34d47.mp3",
+"中 这个男孩喜欢跳绳吗？":"a/m628.mp3",
+"No. He likes making robots.":"../assets/voice/1a57c0b2e474.mp3",
+"中 不。他喜欢做机器人。":"a/m629.mp3",
+"He learns a lot from this hobby.":"../assets/voice/ade90108b32c.mp3",
+"中 他从这个爱好中学到很多。":"a/m630.mp3",
 "hobby":"../assets/voice/780adceeec50.mp3",
 "中 业余爱好":"a/m409.mp3",
 "dance":"../assets/voice/2d16dba649f1.mp3",
@@ -1070,6 +1276,30 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 杨玲现在正在看书。":"a/m431.mp3",
 "She learns a lot from books.":"../assets/voice/425c327879ab.mp3",
 "中 她从书中学到很多。":"a/m432.mp3",
+"We should run on the sports ground.":"../assets/voice/44b01a000a3a.mp3",
+"中 我们应该在操场上跑步。":"a/m631.mp3",
+"We shouldn't run in the classroom.":"../assets/voice/8868ca252edd.mp3",
+"中 我们不应该在教室里跑。":"a/m632.mp3",
+"He should warm up first.":"../assets/voice/ca7f42957132.mp3",
+"中 他应该先热身。":"a/m633.mp3",
+"She shouldn't climb the wall.":"../assets/voice/0b21cd4b3b34.mp3",
+"中 她不应该爬墙。":"a/m634.mp3",
+"Should I sit down after running?":"../assets/voice/adc82fa9b557.mp3",
+"中 跑完步后，我应该坐下吗？":"a/m635.mp3",
+"No, you should walk slowly.":"../assets/voice/05bfdcb64cb2.mp3",
+"中 不，你应该慢慢走。":"a/m636.mp3",
+"Look at our safety poster.":"../assets/voice/78ef9d9f659b.mp3",
+"中 看我们的安全海报。":"a/m637.mp3",
+"We shouldn't push on the stairs.":"../assets/voice/ff63dbe23635.mp3",
+"中 我们不应该在楼梯上推人。":"a/m638.mp3",
+"We shouldn't jump from the wall.":"../assets/voice/ea9123fca9d9.mp3",
+"中 我们不应该从墙上跳下来。":"a/m639.mp3",
+"What else should we do?":"../assets/voice/a9a77a84780f.mp3",
+"中 我们还应该做什么？":"a/m640.mp3",
+"We should keep the floor dry.":"../assets/voice/fca21ebc6985.mp3",
+"中 我们应该保持地面干燥。":"a/m641.mp3",
+"Let's keep safe at school!":"../assets/voice/98ca72fcf7e6.mp3",
+"中 让我们在学校里注意安全！":"a/m642.mp3",
 "pull":"../assets/voice/adaa06af0314.mp3",
 "中 拉，拽，扯":"a/m433.mp3",
 "push":"../assets/voice/7534a540f168.mp3",
@@ -1129,6 +1359,30 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 我们慢慢走吧。":"a/m461.mp3",
 "Please move out of the way.":"../assets/voice/769d1da3e748.mp3",
 "中 请让开，别挡路。":"a/m462.mp3",
+"Su Hai often goes swimming.":"../assets/voice/fdc76bffe7a9.mp3",
+"中 苏海经常去游泳。":"a/m643.mp3",
+"She always reads books.":"../assets/voice/dd17df596935.mp3",
+"中 她总是看书。":"a/m644.mp3",
+"She usually visits her grandparents.":"../assets/voice/14c21e117bf9.mp3",
+"中 她通常去看望爷爷奶奶。":"a/m645.mp3",
+"Sometimes she goes climbing with her family.":"../assets/voice/2c1c97485a8b.mp3",
+"中 有时她和家人去爬山。":"a/m646.mp3",
+"She never plays football.":"../assets/voice/fe081052199f.mp3",
+"中 她从来不踢足球。":"a/m647.mp3",
+"What do they do at weekends?":"../assets/voice/b083dae05642.mp3",
+"中 他们周末做什么？":"a/m648.mp3",
+"What do you do at weekends, Zhang Hua?":"../assets/voice/be3feedfabe3.mp3",
+"中 张华，你周末做什么？":"a/m649.mp3",
+"I often read books at home.":"../assets/voice/722d4c01e1a0.mp3",
+"中 我经常在家看书。":"a/m650.mp3",
+"Do you go to the cinema?":"../assets/voice/689a764704fa.mp3",
+"中 你去电影院吗？":"a/m651.mp3",
+"Sometimes. I go with my sister.":"../assets/voice/2866db05918c.mp3",
+"中 有时去。我和姐姐一起去。":"a/m652.mp3",
+"Zhang Hua often reads books.":"../assets/voice/76ad08c60643.mp3",
+"中 张华经常看书。":"a/m653.mp3",
+"My friends do different things.":"../assets/voice/7b20a0a93b29.mp3",
+"中 我的朋友们做不同的事。":"a/m654.mp3",
 "watch":"../assets/voice/60fd860606ac.mp3",
 "中 观看":"a/m463.mp3",
 "TV":"../assets/voice/6c45f9af78c2.mp3",
@@ -1185,6 +1439,18 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 她总是弹钢琴。":"a/m489.mp3",
 "Wonderful! We all have fun.":"../assets/voice/48d611ac08c3.mp3",
 "中 太棒了！我们都玩得很开心。":"a/m490.mp3",
+"Shall we go to the library together?":"../assets/voice/a0541cb1022f.mp3",
+"中 我们一起去图书馆好吗？":"a/m655.mp3",
+"Yes, I like reading there.":"../assets/voice/3dfe44c4debc.mp3",
+"中 好的，我喜欢在那里看书。":"a/m656.mp3",
+"Why don't we meet at four?":"../assets/voice/2b679b833d5b.mp3",
+"中 我们为什么不四点见面呢？":"a/m657.mp3",
+"Sorry, I can't meet at four.":"../assets/voice/2d666050da14.mp3",
+"中 对不起，我四点不能见面。":"a/m658.mp3",
+"Why not meet at four thirty?":"../assets/voice/23dfb86a9bdb.mp3",
+"中 为什么不四点半见面呢？":"a/m659.mp3",
+"Good idea! See you then.":"../assets/voice/c7ae95fac939.mp3",
+"中 好主意！到时候见。":"a/m660.mp3",
 "get along with":"../assets/voice/60d8fec6f67c.mp3",
 "中 与……和睦相处":"a/m491.mp3",
 "between":"../assets/voice/6f4a9def56e1.mp3",
@@ -1258,6 +1524,18 @@ Object.assign(AUDIO,{"听写 箩筐":"a/m1.mp3",
 "中 两家让出了一条六尺宽的巷子。":"a/m526.mp3",
 "In the end, they become good neighbours.":"../assets/voice/a8f28f60b7bf.mp3",
 "中 最后，他们成了好邻居。":"a/m527.mp3",
+"How much is this pen?":"../assets/voice/a8194772a70f.mp3",
+"中 这支钢笔多少钱？":"a/m661.mp3",
+"It is six yuan.":"../assets/voice/5bf955597011.mp3",
+"中 它是六元。":"a/m662.mp3",
+"How much are these two pens?":"../assets/voice/edab22b8e07a.mp3",
+"中 这两支钢笔多少钱？":"a/m663.mp3",
+"They are twelve yuan.":"../assets/voice/31dd489734d2.mp3",
+"中 它们是十二元。":"a/m664.mp3",
+"How much is this pair of shoes?":"../assets/voice/b7f200aa9ced.mp3",
+"中 这双鞋多少钱？":"a/m665.mp3",
+"How much are these shoes?":"../assets/voice/44aeeca23449.mp3",
+"中 这些鞋多少钱？":"a/m666.mp3",
 "shop":"../assets/voice/b438dc4362d4.mp3",
 "中 在商店购物":"a/m528.mp3",
 "smart":"../assets/voice/d365d1c1741e.mp3",
