@@ -1,8 +1,9 @@
 // Lists every English text the game can speak. {a:[main voice], b:[partner voice], talk:{key:[turns]}}
 const fs=require('fs'),path=require('path')
 global.window=global
-for(const f of ['catalog','unit6','unit7','unit2','festivals','rush-lessons','reader','unit6-study','lane','unit7-study','market','unit2-study','relay','quest'])
-  (0,eval)(fs.readFileSync(path.join(__dirname,'../content',f+'.js'),'utf8'))
+const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+for(const [,f] of page.matchAll(/src="(content\/[^"?]+)/g))
+  (0,eval)(fs.readFileSync(path.join(__dirname,'..',f),'utf8'))
 const a=new Set(),b=new Set(),talk={}
 const add=(t,to=a)=>{
   if(Array.isArray(t)){talk[t.join(' ').trim()]=t;return}

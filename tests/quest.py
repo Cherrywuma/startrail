@@ -4,7 +4,7 @@ import sys, time
 from playwright.sync_api import sync_playwright
 from play import preview
 from quest_bot import WARP, play
-IDS = {'8': 'yl-2026-5a-8', '6': 'yl-2026-5a-6', '7': 'yl-2026-5a-7', '2': 'yl-2026-5a-2'}
+IDS = {str(n): f'yl-2026-5a-{n}' for n in range(1, 9)}
 SEED = """([uid,from])=>{const s=JSON.parse(localStorage.getItem('startrail.v1')),at=COURSES.findIndex(u=>u.id===uid)
 for(const p of s.players){for(const u of COURSES.slice(0,at))Game.state(p,u,u.stages.length-1).clear=true;const q=Game.quest(p,uid);for(let i=0;i<from;i++)q.clear[i]=3}
 localStorage.setItem('startrail.v1',JSON.stringify(s))}"""

@@ -2,7 +2,9 @@
 
 手机竖屏的英语对话闯关游戏。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
 
-已开放江苏译林版五年级英语上册 Unit 2、6、7、8。第 2、6、8 单元可直接进入，第 7 单元在通过第 6 单元后开放。
+已开放江苏译林版五年级英语上册（2026 秋新版）全部 8 个单元，共 96 页、104 关。第 7 单元在通过第 6 单元后开放，其余单元可直接进入。
+
+五年级下册尚未开放。国家中小学智慧教育平台上的译林五下仍是旧课标版（截至 2026-12-22），没有找到新版课文的可靠来源，因此没有用旧版顶替。
 
 ## 怎么玩
 
@@ -32,7 +34,7 @@
 
 [南京市政府换版报道](https://www.nanjing.gov.cn/zzb/ywdt/msxx/202608/t20260824_5898135.html)说明换版时间。[2026 秋教材公开文本](https://www.yeyulingfeng.com/wendang/91754140.html)是出题依据，另用[同步词汇资料](https://zy.21cnjy.com/26031223)交叉核对。未取得出版社该册版权页和原声，具体印次仍需与学校用书核对。第 2 单元 P30 听力、第 6 单元 P80 台词对应关系、第 7 单元 P90 插图价签以及 P92、P95、P104 部分听力答案没有可靠原始材料。相应位置用已标明的改编练习或提示，详细说明见上方各单元核对单。
 
-- 课文内容是按教材词汇、句型和情节的改写，不是课本原文。每页的句子、中文和切块在 `content/quest.js` 与 `content/*-study.js`、`content/reader.js`。
+- 课文内容是按教材词汇、句型和情节的改写，不是课本原文。每页的句子、中文和切块在 `content/quest.js` 与 `content/*-study.js`、`content/reader.js`。第 1、3、4、5 单元各用一个文件 `content/unit1.js` 等，格式说明在 `content/build.js` 开头，新增单元照此编写，再加进 `index.html` 并运行 `tools/build_voice.py`。
 - 英文示范是合成的美式语音，主声 Jenny，对话的另一方 Andrew，由 `tools/build_voice.py` 生成。多音词按课文意思指定读音，例如 bow 读作蝴蝶结。
 
 ## 存档
@@ -60,7 +62,7 @@ python -m http.server 8765 --bind 127.0.0.1
    
    ```powershell
    git add .nojekyll index.html style.css engine.js app.js assets content
-   git commit -m "Publish Startrail and Yilin 5A Units 2, 6, 7 and 8"
+   git commit -m "Publish Startrail and Yilin 5A"
    git remote add origin https://github.com/YOUR-NAME/startrail.git
    git push -u origin main
    ```

@@ -35,10 +35,10 @@ return {at:'wait'}}"""
 def play(p, wrong=0, silent=0, limit=1500):
     """Plays until a card opens. The first `wrong` choices are wrong and the first `silent` prompts get no reply."""
     log = dict(say=[], pick=0, deck=0, act=0)
-    p.evaluate('s=>{said.length=0;auto=!s}', silent)
+    p.evaluate('s=>{auto=!s}', silent)
     for _ in range(limit):
         s = p.evaluate(ANSWER)
-        if s['at'] in ('card', 'none'): log['say'] = p.evaluate('said'); return s, log
+        if s['at'] in ('card', 'none'): log['say'] = p.evaluate('said.splice(0)'); return s, log
         if s['at'] == 'act' and not log.get('acting'): log['act'] += 1
         log['acting'] = s['at'] == 'act'
         if s['at'] == 'on': p.evaluate("document.querySelector('[data-qs=on]')?.click()")

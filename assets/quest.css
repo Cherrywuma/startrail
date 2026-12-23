@@ -105,3 +105,11 @@
 @keyframes qs-cut{0%{opacity:0;transform:scaleX(.1)}35%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.25)}}
 @media(max-height:700px){.combat.qs-field{flex-basis:36%;min-height:180px}.qs-hero{width:92px;height:92px}.qs-panel{gap:8px;padding-top:9px}.qs-line strong{font-size:20px}.qs-line strong.big{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.qs-foe.talking .actor,.qs-gem,.qs-coin{animation:none}}
+
+/* Four more chapters share the existing scenery in new colours. Still pictures keep phones cool. */
+[class*=" tint-"]>svg:not(.route) *,[class*=" tint-"] .combat>svg *{animation:none!important}
+.tint-dawn>svg,.tint-dawn .combat>svg{filter:hue-rotate(-38deg) saturate(1.15) brightness(1.12)}
+.tint-bloom>svg,.tint-bloom .combat>svg{filter:hue-rotate(95deg) saturate(1.1)}
+.tint-forest>svg,.tint-forest .combat>svg{filter:hue-rotate(-75deg) saturate(1.05)}
+.mapWrap.tint-sunset{background:linear-gradient(#3a0c34c4,#ff8a3c30 25% 72%,#33102fba 87%,#1c0b2c),url(map.webp) center top/100% 105% no-repeat}
+.tint-sunset .combat:before{filter:sepia(.5) hue-rotate(-28deg) saturate(1.7)}

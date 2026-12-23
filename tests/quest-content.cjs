@@ -1,8 +1,9 @@
 // Every textbook line and every word must reach the battle, with a complete translation puzzle.
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path')
 global.window=global
-for(const f of ['catalog','unit6','unit7','unit2','rush-lessons','reader','unit6-study','unit7-study','unit2-study','quest'])
-  (0,eval)(fs.readFileSync(path.join(__dirname,'../content',f+'.js'),'utf8'))
+const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+for(const [,f] of page.matchAll(/src="(content\/[^"?]+)/g))
+  (0,eval)(fs.readFileSync(path.join(__dirname,'..',f),'utf8'))
 for(const u of COURSES){
   const d=QuestData[u.id]
   test('unit '+u.unit+' uses every page, line and word',()=>{

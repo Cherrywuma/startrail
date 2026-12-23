@@ -64,7 +64,7 @@ function enter(name){
 }
 const soundBtn=()=>ib('audio',db.enabled?'sound':'mute',db.enabled?'关闭音乐音效':'开启音乐音效')
 const world=()=>({sky:window.SkyWorld,harbor:window.Harbor,aurora:window.Aurora})[u?.theme]
-const worldClass=()=>world()?u.theme==='sky'?' sky-world':' '+u.theme:''
+const worldClass=()=>(world()?u.theme==='sky'?' sky-world':' '+u.theme:'')+(u.tint?' tint-'+u.tint:'')
 const prerequisite=v=>units.find(item=>v?.requires?.includes(item.id)&&!G.state(p,item,item.stages.length-1).clear)
 function lockLabel(v){
   const prev=prerequisite(v)
@@ -79,7 +79,7 @@ function home(){
   u=findUnit(p.filter)
   const f=p.filter, missing=f.unit&&!u, open=G.accessible(p,u,units)
   const completed=u?Object.keys(G.quest(p,u.id).clear).length:0,totalStages=u?QuestData[u.id].stages.length+1:0
-  const links=units.slice(0,4).sort((a,b)=>a.unit-b.unit)
+  const links=units.slice(0,8).sort((a,b)=>a.unit-b.unit)
   const shortcut=links.map(item=>btn(item===units[0]?'quick':'direct:'+units.indexOf(item),
     unitName(item.unit,item.subject)+icon(G.accessible(p,item,units)?'right':'lock'),'quick jump-unit')).join('')
   const select=(action,ic,t)=>btn(action,icon(ic)+`<span>${t}</span>`+icon('down'),'filter')

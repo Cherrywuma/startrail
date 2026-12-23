@@ -446,7 +446,7 @@ activity=a fun activity|一项有趣的活动=This activity is fun.|这项活动
 `}}
 const split=s=>{const at=s.indexOf('|');return {en:s.slice(0,at),zh:s.slice(at+1)}}
 window.QuestData={}
-for(const [id,{lines,words}] of Object.entries(raw)){
+window.addQuest=(id,{lines,words,at})=>{
   const pages={};let page
   for(const row of lines.trim().split('\n'))/^P\d+$/.test(row)?pages[page=row.slice(1)]=[]:pages[page].push(row.split('/'))
   const bank={}
@@ -456,7 +456,7 @@ for(const [id,{lines,words}] of Object.entries(raw)){
     bank[word]={phrase,model,swap,more}
   }
   const unit=window.COURSES?.find(u=>u.id===id),reader=window.ReaderData?.[id]?.pages
-  if(!unit||!reader)continue
+  if(!unit||!reader)return
   const plain=s=>s.replace(/[[\]]/g,'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"')
   const stages=reader.map(p=>({page:p.page,title:p.title,tip:p.tip||'',words:[],
     lines:p.lines.map(([en],i)=>({en:plain(en),key:en.match(/\[(.*?)\]/)?.[1]||'',chunks:pages[p.page][i],zh:pages[p.page][i].join('')}))}))
@@ -464,10 +464,16 @@ for(const [id,{lines,words}] of Object.entries(raw)){
   const cap=Math.ceil(unit.vocab.length/stages.length),has=(s,w)=>s.lines.some(l=>(' '+l.en.toLowerCase().replace(/[^a-z'-]+/g,' ')+' ').includes(' '+w.toLowerCase().split(' ')[0]))
   const rest=[]
   for(const v of unit.vocab){
-    const s=stages.filter(s=>s.words.length<cap&&has(s,v[0])).sort((a,b)=>a.words.length-b.words.length)[0]
+    // Newer units know the book page of each word. Prefer a page that says it, then the closest one.
+    const far=s=>(s.lines.some(l=>(' '+l.en.toLowerCase()).includes(' '+v[0].toLowerCase()))?0:100)+Math.abs(s.page-at[v[0]])
+    const s=at?stages.filter(s=>s.words.length<cap).sort((a,b)=>far(a)-far(b))[0]
+      :stages.filter(s=>s.words.length<cap&&has(s,v[0])).sort((a,b)=>a.words.length-b.words.length)[0]
     if(s)s.words.push(v[0]);else rest.push(v[0])
   }
   for(const w of rest)stages.reduce((a,b)=>b.words.length<a.words.length?b:a).words.push(w)
+  // No page stays without a word.
+  for(const s of stages.filter(s=>!s.words.length)){const full=stages.reduce((a,b)=>b.words.length>a.words.length||b.words.length===a.words.length&&Math.abs(b.page-s.page)<Math.abs(a.page-s.page)?b:a);if(full.words.length>1)s.words.push(full.words.pop())}
   window.QuestData[id]={stages,bank,meaning:Object.fromEntries(unit.vocab.map(v=>[v[0],v[1]]))}
 }
+for(const [id,script] of Object.entries(raw))window.addQuest(id,script)
 })()

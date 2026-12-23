@@ -73,6 +73,6 @@ async def main():
     print('word check:', problems)
     if failed: sys.exit(1)
     (OUT / 'index.js').write_text('// Two American voices. Keys starting with "b|" belong to the partner. Built by tools/build_voice.py.\nwindow.VoiceFiles = ' + json.dumps(index, ensure_ascii=False, indent=0) + ';\n', encoding='utf-8', newline='\n')
-    for r in tmp.iterdir(): r.unlink()
+    for r in list(tmp.iterdir()): r.unlink()
     tmp.rmdir()
 if __name__ == '__main__': asyncio.run(main())
