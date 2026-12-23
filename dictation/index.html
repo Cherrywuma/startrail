@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>听写默写大会 · 星痕远征</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#8a5414"><link rel="icon" href="../assets/crest.svg">
+<style>
+:root{color-scheme:light;--card:#fffaf2;--ink:#3a2348;--hot:#ffcf4a;--red:#c2304f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#8a5414;color:var(--ink);font:17px/1.5 "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;margin:0;line-height:1.15}p{margin:0}
+.k{font-family:"KaiTi","STKaiti","Kaiti SC","Noto Serif SC",serif}
+button,.bt{font:inherit;color:inherit;border:0;cursor:pointer;min-height:46px;border-radius:14px;padding:8px 14px;background:#f0e4d0}
+button:focus-visible{outline:3px solid #6a4fb0;outline-offset:2px}
+.go{background:var(--hot);color:#4a2a10;font-weight:700;box-shadow:0 4px 0 #c98a1c}.go:active{transform:translateY(3px);box-shadow:none}
+#app{max-width:480px;margin:auto;min-height:100vh;min-height:100dvh;background:linear-gradient(#b9771c,#ffe3a0);position:relative;padding:10px 12px 26px;overflow:clip}
+@media(min-width:760px){#app{max-width:820px}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.top{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:8px}.top button{background:#fff3;color:#fff;min-height:42px}.top b{flex:1;text-shadow:0 1px 4px #0008}
+.card{background:var(--card);border-radius:22px;padding:14px;margin-bottom:12px}
+.hd{display:grid;grid-template-columns:1fr 128px;align-items:end;color:#fff;margin:-4px 0 6px}.hd h1{font-size:40px;text-shadow:0 3px 0 #5b3410}.hd .hero{height:150px;width:128px}.hd p{padding-bottom:12px;text-shadow:0 1px 3px #0007}
+.hero{display:block}.card h2{font-size:25px}.card small{color:#7a5a3a;font-size:14px}
+.li{display:grid;gap:8px;margin-top:10px}.li button{display:flex;justify-content:space-between;gap:8px;text-align:left;align-items:center;background:#ffecc2}.li button span{flex:none;font-size:14px;color:#7a4a10}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sw button[aria-pressed=true]{background:#6a4fb0;color:#fff;font-weight:700}
+.ask{text-align:center;min-height:74px;display:grid;align-content:center;gap:4px}.ask .big{font-size:25px;font-weight:700;line-height:1.35}.ask .q{font-size:19px;font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0}
+.pad{display:grid;gap:8px;touch-action:none;margin-inline:auto}.pad canvas{width:100%;display:block;background:#fff;border-radius:8px;border:3px solid #d9605a;touch-action:none;user-select:none;-webkit-user-select:none}
+.act{display:grid;grid-template-columns:1fr 1fr 1fr 1.7fr;gap:8px;margin-top:10px}.act button{padding:8px 4px}
+.r{border:4px solid transparent}.r.y{border-color:#3aa76d}.r.n{border-color:#e0506a}.r .ro{display:grid;gap:6px;margin-block:8px}.r canvas{background:#fff;border:2px solid #d9605a;border-radius:6px;width:100%;display:block}.r .g{display:grid;gap:5px}.r svg{width:100%;aspect-ratio:1;background:#fff;border:2px solid #e8c9a0;border-radius:6px;color:var(--red)}.std{color:var(--red);font-size:21px;line-height:1.5}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yn button{font-size:20px;font-weight:700}.yn .t[aria-pressed=true]{background:#3aa76d;color:#fff}.yn .f[aria-pressed=true]{background:#e0506a;color:#fff}
+.bar{position:sticky;bottom:10px;z-index:5}.bar button{width:100%}
+textarea{width:100%;min-height:150px;font:16px/1.5 system-ui;border:2px solid #e8c9a0;border-radius:12px;padding:10px;background:#fff;color:var(--ink)}
+.end{display:grid;justify-items:center;text-align:center;gap:12px;padding-top:4vh}.end .hero{height:min(290px,36vh)}.end h2{font-size:38px;color:#4a2a10}.num{font-size:66px;font-weight:800;line-height:1;color:#fff;text-shadow:0 5px 0 #b3541e}.end button{width:min(100%,320px)}
+@keyframes bob{50%{transform:translateY(-5px)}}.bob{animation:bob 2.6s ease-in-out infinite}.wings{animation:bob .5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}.eye{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(.1)}}.pop{animation:pop .7s cubic-bezier(.2,2,.4,1)}@keyframes q{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.quake{animation:q .12s 9}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"></div><canvas id="fx"></canvas>
+<script src="data.js?v=d1"></script><script src="audio.js?v=d1"></script><script src="hero.js?v=d1"></script><script src="strokes.js?v=d1"></script><script src="main.js?v=d1"></script></body></html>
