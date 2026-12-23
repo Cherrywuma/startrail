@@ -52,7 +52,7 @@ function play(p,i,miss=[],unit=u){
 test('第二单元直接开放，旧单元入口与第七单元的前置条件不变',()=>{
   const p=fresh()
   assert.deepEqual([u.grade,u.subject,u.term,u.unit,u.title,u.requires],[5,'英语','上册',2,'I feel good',[]])
-  const existing = Object.fromEntries(COURSES.filter(unit=>unit.subject==='英语').map(unit=>[unit.unit,unit]))
+  const existing = Object.fromEntries(COURSES.filter(unit=>unit.subject==='英语'&&unit.term==='上册').map(unit=>[unit.unit,unit]))
   const access = n=>G.accessible(p,existing[n],COURSES)
   assert.ok(access(2)&&access(6)&&access(8))
   assert.equal(access(7),false)

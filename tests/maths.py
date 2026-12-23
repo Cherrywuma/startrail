@@ -11,13 +11,18 @@ if(go('.qs-panel [data-mx="1"]'))return 'learn'
 if(go('[data-qs=on]'))return 'on'
 const q=window.now;if(!$('.mq-answer')||$('.mq-answer button:disabled:not([data-qs=send])'))return ''
 if(q.type==='num'){for(const c of String(q.ans))go(`[data-qs="key:${c}"]`)}
+else if(q.type==='frac'){const [a,b]=q.ans.split('/');for(const c of a)go(`[data-qs="key:${c}"]`);if(b!=='1'){go('[data-qs="key:/"]');for(const c of b)go(`[data-qs="key:${c}"]`)}}
 else if(q.type==='multi'){const a=q.ans.split(',');q.options.forEach((o,i)=>a.includes(o)&&go(`[data-qs="chip:${i}"]`))}
 else if(q.type==='order'){const used=[];for(const v of q.ans.split('|')){const i=q.options.findIndex((o,n)=>o===v&&!used.includes(n));used.push(i);go(`[data-qs="chip:${i}"]`)}}
 else if(q.type==='pick'){go(`[data-qs="pick:${q.options.indexOf(q.ans)}"]`);return 'ask'}
 else{const s=$('.mq-board svg'),b=s.getBoundingClientRect(),[x,y]=q.ans.split(',').map(Number),z=b.width/320;s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:b.left+(10+x*25)*z,clientY:b.top+(8+y*25)*z}))}
 return go('[data-qs=send]')?'ask':''}"""
 
-def cid(n): return f'tb-2026-5a-{n}' if str(n).startswith('c') else f'sj-2026-5a-m{n}'
+# x1, xc1: unit 1 of the second volume.
+def cid(n):
+    n = str(n)
+    if n[0] == 'x': return f'tb-old-5b-{n[1:]}' if n[1] == 'c' else f'sj-old-5b-m{n[1:]}'
+    return f'tb-2026-5a-{n}' if str(n).startswith('c') else f'sj-2026-5a-m{n}'
 
 def start(p, url, n, reduced=True):
     p.goto('about:blank'); p.goto(f'{url}#play={cid(n)}'); expect(p.locator('.mapWrap')).to_be_visible()

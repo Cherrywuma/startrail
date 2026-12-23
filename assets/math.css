@@ -42,3 +42,11 @@
 /* Review of all units: a wide button under the eight unit shortcuts. */
 .quick.review{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:39px;border:1px solid #ffd98a;border-radius:6px;background:linear-gradient(120deg,#4a3412e6,#7a5a1de6);color:#ffeebc;font-weight:700;font-size:15px}
 .quick.review .ico{width:1.05em;height:1.05em;fill:#ffd66b;color:#ffd66b}
+/* Fractions in text and in the answer box. */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.12;margin:0 3px;font-size:.88em}
+.fr i{font-style:normal;padding:0 4px}.fr i:last-child{border-top:2px solid currentColor}.fr u{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+.mq-num .fr{font-size:.8em}
+/* The second volume follows the old textbook, and says so. */
+.swaps{display:flex;align-items:center;gap:10px;margin:0 0 8px}.swaps .quick{min-height:32px;font-size:14px}
+.chapter>small.old-book,.swaps>.old-book{display:block!important;align-self:center;font-size:12px;line-height:1.3;color:#ffd9a0;text-align:center}
+.mq-keys button.bar-key{font-size:14px}

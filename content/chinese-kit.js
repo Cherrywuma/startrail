@@ -86,11 +86,18 @@ function learn(s){
     ...(chars.length?[['这几个字容易读错，跟着念：'+chars.map(c=>c[0]).join('、')+'。',card(chars.map(([,c,p])=>tian(c,p)).join(''),'zh-chars')]]:[])]}
 }
 const review=(from,kinds)=>({make:k=>{const s=P(from());return {...s.make(kinds[k]),from:{...s.at,k:kinds[k]}}}})
-window.ChineseKit=Object.freeze({road,nodes,near,split,join,review,lines})
-window.addChinese=({unit,title,realm,theme,tint,guide,list})=>{
-  const id='tb-2026-5a-c'+unit
-  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:'c'+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
-  window.COURSES.push({id,theme,tint,grade:5,term:'上册',subject:'语文',unit,title,edition:'统编版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
+// Review pools of one volume. Every question remembers its lesson.
+const volume=start=>{
+  const all=()=>Object.keys(window.MathData).filter(id=>id.startsWith(start)&&!id.endsWith('c9')).flatMap(id=>window.MathData[id].map((s,m)=>({...s,at:{u:id,m}})))
+  const words=()=>all().filter(s=>s.py&&s.xz),poems=()=>all().filter(s=>s.poem)
+  const deck=(from,key)=>()=>{const s=P(from()),x=P(s.pools[key]);return {...x[0](s,x[1]),from:{...s.at,k:key==='words'||key==='poems'?1:0}}}
+  return {all,words,poems,deck}
+}
+window.ChineseKit=Object.freeze({road,nodes,near,split,join,review,volume,lines})
+window.addChinese=({unit,title,realm,theme,tint,guide,list,old})=>{
+  const id=(old?'tb-old-5b-c':'tb-2026-5a-c')+unit
+  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(old?'bc':'c')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
+  window.COURSES.push({id,theme,tint,grade:5,term:old?'下册':'上册',subject:'语文',unit,title,edition:old?'统编版 · 旧版':'统编版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
   window.MathData[id]=list.map(s=>{if(s.make)return s;const f=make(s);return {...s,make:f,pools:f.pools,learn:()=>learn(s)}})
   window.QuestData[id]={stages:list.map(s=>({page:s.page,title:s.title,tip:s.tip,words:[],lines:[]})),bank:{},meaning:{}}
 }

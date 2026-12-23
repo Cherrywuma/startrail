@@ -8,8 +8,9 @@
 (() => {
 'use strict'
 const foes=[['drake','霜鳞海龙','blade'],['mage','暗影法师','cloak'],['golem','岩甲巨像','ring'],['griffin','焰羽狮鹫','scarlet'],['boss','蚀月之王','violet']]
+// term '下册' is the old textbook: its ids carry a b, so nothing meets the first volume.
 window.addUnit=({id,unit,title,realm,theme,tint,term='上册',edition='译林版 · 2026 秋',names,guide,pages,words})=>{
-  const reader=[],questions=[],script=[],vocab=[],notes={},battle=[]
+  const pre=term==='下册'?'b':'u',reader=[],questions=[],script=[],vocab=[],notes={},battle=[]
   for(const row of pages.trim().split('\n')){
     const page=reader[reader.length-1],mark=row[0]
     if(/^P\d+\|/.test(row)){
@@ -18,7 +19,7 @@ window.addUnit=({id,unit,title,realm,theme,tint,term='上册',edition='译林版
     }
     if('>?*'.includes(mark)){
       const [a,prompt,b,c]=row.slice(1).split('=')
-      const q={id:'u'+unit+'p'+page.page+'n'+questions.filter(q=>q.page===page.page).length,page:page.page,skill:mark==='>'?'听':mark==='?'?'读':'写',prompt}
+      const q={id:pre+unit+'p'+page.page+'n'+questions.filter(q=>q.page===page.page).length,page:page.page,skill:mark==='>'?'听':mark==='?'?'读':'写',prompt}
       if(mark==='*')Object.assign(q,{type:'order',parts:a.split('/'),answer:a.replaceAll('/',' '),note:b})
       else Object.assign(q,{type:'choice',[mark==='>'?'audio':'passage']:a,choices:b.split('|'),answer:b.split('|')[0],note:c})
       questions.push(q);continue
@@ -33,9 +34,9 @@ window.addUnit=({id,unit,title,realm,theme,tint,term='上册',edition='译林版
     notes[word]={page:Number(page),group,tip,phrase:en,cue:zh,focus:[word]}
     battle.push([word,...bank].join('='))
   }
-  const per=Math.ceil(reader.length/4)
+  const cut=i=>Math.round(i*reader.length/4) // twelve pages: 3 3 3 3, ten pages: 3 2 3 2
   const stages=foes.map(([kind,enemy,loot],i)=>{
-    const part=reader.slice(i*per,i*per+per),stage={id:'u'+unit+'s'+(i+1),name:names[i],kind,enemy,rule:'及时开口就能出招。',loot,questions:[]}
+    const part=reader.slice(cut(i),cut(i+1)),stage={id:pre+unit+'s'+(i+1),name:names[i],kind,enemy,rule:'及时开口就能出招。',loot,questions:[]}
     if(part.length){
       stage.questions=questions.filter(q=>part.some(s=>s.page===q.page))
       stage.lesson={goal:part.map(s=>s.title).join('、'),cards:part.map(s=>{const example=s.lines[0][0].replace(/[[\]]/g,'');return {title:s.title,example,tip:s.tip,audio:example}})}

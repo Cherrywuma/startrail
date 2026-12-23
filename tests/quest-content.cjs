@@ -6,7 +6,7 @@ for(const [,f] of page.matchAll(/src="(content\/[^"?]+)/g))
   (0,eval)(fs.readFileSync(path.join(__dirname,'..',f),'utf8'))
 for(const u of COURSES.filter(u=>u.subject==='英语'&&!QuestData[u.id].review)){
   const d=QuestData[u.id]
-  test('unit '+u.unit+' uses every page, line and word',()=>{
+  test(u.term+' unit '+u.unit+' uses every page, line and word',()=>{
     const pages=ReaderData[u.id].pages
     assert.equal(d.stages.length,pages.length)
     pages.forEach((p,i)=>{

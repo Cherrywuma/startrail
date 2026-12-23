@@ -44,7 +44,7 @@ def phone(app, url, script=VOICE + CLIPS, size=(390, 844), **options):
     finally: b.close()
     assert not errors, errors
 
-UID = {n: f'yl-2026-5a-{n}' for n in range(1, 9)}
+UID = {n: f'yl-2026-5a-{n}' for n in range(1, 9)} | {f'x{n}': f'yl-old-5b-{n}' for n in range(1, 9)}
 def open_unit(p, url, n):
     """Marks the earlier units as finished, as a real save would, then follows the unit link."""
     p.evaluate("""uid=>{const s=JSON.parse(localStorage.getItem('startrail.v1')),at=COURSES.findIndex(u=>u.id===uid)

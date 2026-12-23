@@ -39,13 +39,19 @@ const table=(head,rows,mark=[])=>{
   const cw=304/head.length,h=30,all=[head,...rows]
   return pic(all.map((r,i)=>r.map((c,j)=>{const hot=mark.some(([a,b])=>a===i&&b===j);return `<rect x="${8+j*cw}" y="${8+i*h}" width="${cw}" height="${h}" fill="${hot?'#ffe9a8':i&&j?'#fff':'#d5ebff'}" stroke="#6ea9de"/>`+T(8+j*cw+cw/2,28+i*h,c,14,c==='？'?red:ink)}).join('')).join(''),all.length*h+16)
 }
-window.MathKit=Object.freeze({rnd,seed,R,P,N,mix,ink,blue,red,green,gold,pic,T,L,G,C,B,arrow,slide,spin,g,X,Y,at,grid,pt,board,opts,pick,num,table})
+// Fractions: F for text, FT inside a picture, frac for an answer the child types as a numerator and a denominator.
+const F=(n,d,w='')=>d===1&&!w?String(n):`${w}<span class="fr"><i>${n}</i><u>/</u><i>${d}</i></span>`
+const FT=(x,y,n,d,size=16,c=ink)=>d===1?T(x,y+size*.35,n,size,c):T(x,y-3,n,size,c)+L(x-size*.62*String(Math.max(n,d)).length*.62-2,y+2,x+size*.62*String(Math.max(n,d)).length*.62+2,y+2,c,1.8)+T(x,y+size+1,d,size,c)
+const gcd=(a,b)=>b?gcd(b,a%b):a,low=(n,d)=>{const g=gcd(n,d);return [n/g,d/g]}
+const frac=(n,d,traps=[])=>{const [a,b]=low(n,d);return {type:'frac',ans:a+'/'+b,traps:traps.filter(([x,y])=>x*b!==a*y)}}
+window.MathKit=Object.freeze({F,FT,gcd,low,frac,rnd,seed,R,P,N,mix,ink,blue,red,green,gold,pic,T,L,G,C,B,arrow,slide,spin,g,X,Y,at,grid,pt,board,opts,pick,num,table})
 
 window.MathData={}
-window.addMath=({unit,title,realm,theme,tint,guide,list})=>{
-  const id='sj-2026-5a-m'+unit
-  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:'m'+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
-  window.COURSES.push({id,theme,tint,grade:5,term:'上册',subject:'数学',unit,title,edition:'苏教版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
+// old:true puts a unit in the second volume, written after the old textbook.
+window.addMath=({unit,title,realm,theme,tint,guide,list,old})=>{
+  const id=(old?'sj-old-5b-m':'sj-2026-5a-m')+unit
+  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(old?'bm':'m')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
+  window.COURSES.push({id,theme,tint,grade:5,term:old?'下册':'上册',subject:'数学',unit,title,edition:old?'苏教版 · 旧版':'苏教版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
   window.MathData[id]=list
   window.QuestData[id]={stages:list.map(s=>({page:s.page,title:s.title,tip:s.tip,words:[],lines:[]})),bank:{},meaning:{}}
 }

@@ -3,7 +3,8 @@ import sys
 from playwright.sync_api import sync_playwright
 from play import preview
 from quest_bot import WARP, play
-UID = 'yl-2026-5a-9'
+OLD = sys.argv[1][0] == 'x'  # x0 x4: the second volume
+UID = 'yl-old-5b-9' if OLD else 'yl-2026-5a-9'
 PLAYER = "()=>JSON.parse(localStorage.getItem('startrail.v1')).players.sort((a,b)=>b.played-a.played)[0]"
 
 def home(app, url, shot):
@@ -46,4 +47,4 @@ def main(app, url, first, last):
 if __name__ == '__main__':
     with preview() as url, sync_playwright() as app:
         if sys.argv[1] == 'home': home(app, url, sys.argv[2] if len(sys.argv) > 2 else None)
-        else: main(app, url, int(sys.argv[1]), int(sys.argv[2]))
+        else: main(app, url, int(sys.argv[1].lstrip('x')), int(sys.argv[2].lstrip('x')))

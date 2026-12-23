@@ -4,7 +4,14 @@
 
 已开放江苏译林版五年级英语上册（2026 秋新版）全部 8 个单元，共 96 页、104 关。第 7 单元在通过第 6 单元后开放，其余单元可直接进入。
 
-五年级下册尚未开放。国家中小学智慧教育平台上的译林五下仍是旧课标版（截至 2026-12-22），没有找到新版课文的可靠来源，因此没有用旧版顶替。
+五年级下册（**旧版课本，预习用**）三科也已开放，大厅点「去五下」切换：
+
+- 英语 译林版：8 个单元 80 页，88 关。公开的旧版样书只到第 46 页，第一到第四单元按样书的故事和语法改写；**第五到第八单元按旧版目录编写，没有逐页核对**。
+- 数学 苏教版：6 个单元，34 道母题，40 关。「因数与倍数」在新版里已移到五上，所以不重复；「整理与复习」就是综合复习。
+- 语文 统编版：8 个单元，31 课，39 关。《金字塔》在新版里已移到五上，所以不重复。公开的样书只到第 44 页左右，后面的单元按目录编写。
+- 三科各有一个综合复习。编号带 `old-5b`，和五上的存档互不影响。
+
+截至 2026-12-23，国家中小学智慧教育平台上的五下仍是旧版。新版公开后要重新对齐。
 
 苏教版五年级数学上册（2026 秋新版）8 个单元和综合复习也已开放，共 48 道母题、57 关，全部可以直接进入。大厅的「去数学」「去英语」可以切换。
 
@@ -72,13 +79,13 @@
 
 单元、课题和页码按[国家中小学智慧教育平台](https://basic.smartedu.cn/)上的新版教材。平台公开的样书只到第 44 页，第一、二单元和第三单元的课文对照过样书；**第三单元后面的口语交际、习作、语文园地，以及第四到第八单元没有逐页核对**，请和学校用书对照。第四、六、七、八单元的「日积月累」对照过新闻报道里的书页照片。
 
-题目全部原创。现代课文只转述，不摘录；古诗文是公有领域作品。题目在 `content/chinese-1.js` 到 `chinese-3.js`，一行一道题，格式写在 `content/chinese-kit.js` 开头。语文和数学共用 `assets/math.js` 的战斗。
+题目全部原创。现代课文只转述，不摘录；古诗文是公有领域作品。题目在 `content/chinese-1.js` 到 `chinese-6.js`（4 到 6 是五下），一行一道题，格式写在 `content/chinese-kit.js` 开头。语文和数学共用 `assets/math.js` 的战斗。
 
 ## 数学内容
 
 单元和课时按[国家中小学智慧教育平台](https://basic.smartedu.cn/)上新版教材的目录编排。平台公开的样书只到第 41 页，所以第一、二单元和第三单元前半对照过书上的例题类型，**第三单元后半到第八单元是按目录标题和课程标准编写的，没有逐页核对**，请和学校用书对照。「小数点搬家」是为小数乘除准备的基础关。题目全部原创，没有搬用课本原题和插图。
 
-题目在 `content/math-1.js` 到 `math-3.js`，画图工具在 `content/math-kit.js`，战斗在 `assets/math.js`。一道母题就是一个函数，返回题目、答案、常见错因和分步图解。
+题目在 `content/math-1.js` 到 `math-5.js`（4 和 5 是五下），画图工具在 `content/math-kit.js`，战斗在 `assets/math.js`。一道母题就是一个函数，返回题目、答案、常见错因和分步图解。
 
 ## 英语内容与语音
 
@@ -135,10 +142,10 @@ python -m http.server 8765 --bind 127.0.0.1
 ```powershell
 node --test tests/review.cjs tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
 python tests/voice_files.py
-python tests/quest.py 8 0 12
+python tests/quest.py 8 0 12   # 五下写 x8 0 10
 python tests/rules.py
-python tests/maths.py wrong 1 2 3
-python tests/maths.py cwrong c1 c2 c3
+python tests/maths.py wrong 1 2 3 x1
+python tests/maths.py cwrong c1 c2 c3 xc1
 python tests/review.py 0 4
 python tests/review.py home
 python tests/modes.py

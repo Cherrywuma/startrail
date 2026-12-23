@@ -10,12 +10,12 @@ const id=(m,k)=>'m'+m+'k'+k,parse=s=>{const r=/^m(\d+)k([0-3])$/.exec(s);return 
 const newSeed=()=>Math.floor(Math.random()*4294967296)
 function build(u,m,k,seed=newSeed()){MathKit.seed(seed);return {...MathData[u.id][m].make(k),m,k,seed}}
 const example=(u,i)=>MathData[u.id][i].learn?.()||build(u,i,0)
-const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='order'?q.ans.replaceAll('|',q.poem?'':' → '):q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'||q.pics?'看图':q.ans
+const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='frac'?MathKit.F(...q.ans.split('/').map(Number)):q.type==='order'?q.ans.replaceAll('|',q.poem?'':' → '):q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'||q.pics?'看图':q.ans
 // Review questions carry the lesson they came from.
 const isReview=u=>u.unit===9,source=q=>{const v=q.from&&window.COURSES.find(v=>v.id===q.from.u);return v?`第${'一二三四五六七八'[v.unit-1]}单元 · ${MathData[v.id][q.from.m].title}`:''}
 function weakLessons(u,p){
   const out=new Set()
-  for(const v of window.COURSES)if(v.subject===u.subject&&!isReview(v)&&MathData[v.id])for(const [key,r] of Object.entries(Game.quest(p,v.id).miss)){const at=parse(key);if(!r.fixed&&at)out.add(v.id+':'+at.m)}
+  for(const v of window.COURSES)if(v.subject===u.subject&&v.term===u.term&&!isReview(v)&&MathData[v.id])for(const [key,r] of Object.entries(Game.quest(p,v.id).miss)){const at=parse(key);if(!r.fixed&&at)out.add(v.id+':'+at.m)}
   return out
 }
 function describe(u,key,rec){
@@ -56,7 +56,9 @@ function plan(u,index,only,miss){
   }
   if(index===list.length){
     const weak=Object.keys(miss).filter(x=>!miss[x].fixed).map(parse).filter(x=>x&&list[x.m]).slice(0,3)
-    const extra=Game.shuffled(list.map((_,m)=>m)).slice(0,3).map(m=>({m,k:1+Math.floor(Math.random()*3)}))
+    // A short unit still gets six questions: its lessons come back in another shape.
+    const order=Game.shuffled(list.map((_,m)=>m)),turn=Math.floor(Math.random()*3)
+    const extra=Array.from({length:Math.max(3,6-list.length)},(_,n)=>({m:order[n%order.length],k:1+(turn+n%order.length+Math.floor(n/order.length))%3}))
     return [...Game.shuffled(list.map((_,m)=>t(m,0,'boss'))),...(weak.length?weak:extra).map(x=>t(x.m,x.k,'boss'))]
   }
   return [t(index,0,'try'),t(index,1,'grow'),t(index,2,'grow'),t(index,3,'grow'),{...t(index,0,'test'),need:GATE}]
@@ -128,16 +130,26 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       ${free?btn('hint','不会？先看讲解','ghost small'):''}`
     panel.scrollTop=0;hud()
   }
+  const drawFrac=()=>{const [a,b]=entry.split('/');return b===undefined?a||'？':`<span class="fr"><i>${a}</i><i>${b||'？'}</i></span>`}
   function input(){
+    if(q.type==='frac')return `<div class="mq-line"><output class="mq-num" aria-label="你的答案">？</output><b>${q.unit||''}</b></div>
+      <div class="mq-keys">${[1,2,3,4,5,'del',6,7,8,9,0,'/'].map(v=>btn('key:'+v,v==='del'?'删':v==='/'?'分数线':v,v==='/'?'ghost bar-key':'ghost',v==='del'?'aria-label="删除"':v==='/'?'aria-label="分数线，先写分子，再写分母"':'')).join('')}</div><p class="mq-tip">先按分子，再按“分数线”，最后按分母</p>${btn('send','出招！','gold')}`
     if(q.type==='num')return `<div class="mq-line"><output class="mq-num" aria-label="你的答案">？</output><b>${q.unit||''}</b></div>
       <div class="mq-keys">${[1,2,3,4,5,'del',6,7,8,9,0,'.'].map(v=>btn('key:'+v,v==='del'?'删':v,'ghost',v==='del'?'aria-label="删除"':'')).join('')}</div>${btn('send','出招！','gold')}`
-    if(q.type==='multi')return `<div class="mq-chips">${q.options.map((o,i)=>btn('chip:'+i,o,'choice','aria-pressed="false"')).join('')}</div>${btn('send','选好了，出招！','gold')}`
+    if(q.type==='multi')return `<div class="mq-chips ${q.options.some(o=>o.length>4&&!o.includes('<'))?'long':''}">${q.options.map((o,i)=>btn('chip:'+i,o,'choice','aria-pressed="false"')).join('')}</div>${btn('send','选好了，出招！','gold')}`
     if(q.type==='order')return `<div class="mq-slots ${q.poem?'poem':''}" role="status"><i>按顺序点下面的${q.poem?'字':'卡片'}，再点一次可以拿回来</i></div><div class="mq-chips ${q.poem?'poem':'long'}">${q.options.map((o,i)=>btn('chip:'+i,o,'choice','aria-pressed="false"')).join('')}</div>${btn('send','排好了，出招！','gold','disabled')}`
     if(q.type==='tap')return `<p class="mq-tip">在上面的方格纸上点一个交叉点</p>${btn('send','就是这里，出招！','gold','disabled')}`
-    return `<div class="qs-options ${q.pics?'pics':''} ${!q.pics&&q.options.every(o=>o.length<9)?'two':''}">${q.options.map((o,i)=>btn('pick:'+i,o,'choice',q.pics?`aria-label="图形 ${i+1}"`:'')).join('')}</div>`
+    return `<div class="qs-options ${q.pics?'pics':''} ${!q.pics&&q.options.every(o=>o.replace(/<[^>]+>/g,'').length<9)?'two':''}">${q.options.map((o,i)=>btn('pick:'+i,o,'choice',q.pics?`aria-label="图形 ${i+1}"`:'')).join('')}</div>`
   }
   function type(v){
-    if(locked||q?.type!=='num')return
+    if(locked||q?.type!=='num'&&q?.type!=='frac')return
+    if(q.type==='frac'){
+      if(v==='.')return
+      if(v==='del')entry=entry.slice(0,-1)
+      else if(v==='/'){if(entry&&!entry.includes('/'))entry+='/'}
+      else if((entry.split('/').pop()||'').length<4&&!(v==='0'&&/(^|\/)$/.test(entry)))entry+=v
+      Sound.fx('click');$('.mq-num').innerHTML=drawFrac();return
+    }
     if(v==='del')entry=entry.slice(0,-1)
     else if(entry.length<9&&!(v==='.'&&entry.includes('.')))entry=(v==='.'&&!entry?'0':entry==='0'&&v!=='.'?'':entry)+v
     Sound.fx('click');$('.mq-num').textContent=entry||'？'
@@ -151,9 +163,15 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     svg.insertAdjacentHTML('beforeend',`<g class="mq-mark"><circle cx="${10+gx*25}" cy="${8+gy*25}" r="9" fill="#ffd23f88" stroke="#e59a00" stroke-width="2.5"/><circle cx="${10+gx*25}" cy="${8+gy*25}" r="3" fill="#e59a00"/></g>`)
     $('[data-qs=send]').disabled=false;Sound.fx('click')
   },opts)
-  const check=()=>q.type==='num'?entry!==''&&Math.abs(Number(entry)-q.ans)<1e-9:q.type==='multi'?entry.map(i=>+q.options[i]).sort((a,b)=>a-b).join()===q.ans:q.type==='pick'?q.options[entry]===q.ans:q.type==='order'?entry.map(i=>q.options[i]).join('|')===q.ans:entry===q.ans
+  const check=()=>q.type==='num'?entry!==''&&Math.abs(Number(entry)-q.ans)<1e-9:q.type==='frac'?(entry.includes('/')?entry:entry+'/1')===q.ans:q.type==='multi'?entry.map(i=>q.options[i]).sort().join()===q.ans.split(',').sort().join():q.type==='pick'?q.options[entry]===q.ans:q.type==='order'?entry.map(i=>q.options[i]).join('|')===q.ans:entry===q.ans
   function why(){
     if(q.type==='num'){const hit=q.traps.find(([v])=>Math.abs(v-Number(entry))<1e-9);if(hit)return hit[1]}
+    if(q.type==='frac'){
+      const [a,b=1]=entry.split('/').map(Number),[c,d]=q.ans.split('/').map(Number)
+      if(!b)return '分母还没有写。'
+      if(a*d===b*c)return '大小对了，但还能约分。要写成最简分数。'
+      const hit=q.traps.find(([x,y])=>x*b===a*y);if(hit)return hit[2]
+    }
     if(q.type==='multi'){const mine=entry.map(i=>q.options[i]),all=q.ans.split(','),bad=mine.filter(v=>!all.includes(v));return bad.length?bad.join('、')+' 不应该点亮。':'还漏了 '+(all.length-mine.length)+' 个。'}
     if(q.type==='order'){const all=q.ans.split('|'),n=all.findIndex((v,i)=>q.options[entry[i]]!==v);return `第 ${n+1} 个应该是“${all[n]}”。`}
     return '想一想：'+list[q.m].tip+'。'
@@ -181,7 +199,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     if(t.need===1){t.base=1;t.need=2}
     Game.questMiss(p,u.id,key,false);Object.assign(prog.miss[key],{seed:q.seed});save()
     Sound.fx('hurt');shout('没关系，看讲解','bad');pulse(hero,'struck');window.burst?.(hero,'hurt');hud()
-    const head=`<div class="mx-why"><b>${q.type==='num'?'你写了 '+entry+'。':'这次没选对。'}</b>${why()}</div>`
+    const head=`<div class="mx-why"><b>${q.type==='num'?'你写了 '+entry+'。':q.type==='frac'?'你写了 '+drawFrac()+'。':'这次没选对。'}</b>${why()}</div>`
     await wait(650)
     if(!over)explain(panel,q,{head,end:'懂了，再来一题',onEnd:ask})
   }
@@ -218,7 +236,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       case 'hint':if(locked)return;locked=true;return explain(panel,q,{end:'懂了，换一题试试',onEnd:ask})
     }
   },opts)
-  document.addEventListener('keydown',e=>{if(/^[0-9.]$/.test(e.key))type(e.key);else if(e.key==='Backspace')type('del');else if(e.key==='Enter'&&q?.type==='num'&&!locked&&!e.target.closest?.('button')){e.preventDefault();submit()}},opts)
+  document.addEventListener('keydown',e=>{if(/^[0-9./]$/.test(e.key))type(e.key);else if(e.key==='Backspace')type('del');else if(e.key==='Enter'&&(q?.type==='num'||q?.type==='frac')&&!locked&&!e.target.closest?.('button')){e.preventDefault();submit()}},opts)
   document.addEventListener('visibilitychange',()=>Sound.battle(!document.hidden&&!over),opts)
   place()
   if(lesson){phase='learn';hud();explain(panel,example(u,index),{ask:!list[index].learn,end:'学会了，去试试',onEnd:ask,head:prog.clear[index]?btn('skip','已经会了，直接开始','ghost small'):''});root.addEventListener('click',e=>{if(e.target.closest('[data-qs=skip]')){panel.onclick=null;ask()}},opts)}

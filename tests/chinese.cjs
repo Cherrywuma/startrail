@@ -1,9 +1,9 @@
 // Every Chinese question is built many times: answers, options, clues, pinyin and explanations must hold together.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),test=require('node:test')
 const w={COURSES:[],QuestData:{}};w.window=w;const ctx=vm.createContext(Object.assign(w,{console}))
-for(const f of ['math-kit','chinese-kit','chinese-1','chinese-2','chinese-3'])if(fs.existsSync(__dirname+`/../content/${f}.js`))vm.runInContext(fs.readFileSync(__dirname+`/../content/${f}.js`,'utf8'),ctx,{filename:f})
+for(const f of ['math-kit','chinese-kit','chinese-1','chinese-2','chinese-3','chinese-4','chinese-5','chinese-6'])if(fs.existsSync(__dirname+`/../content/${f}.js`))vm.runInContext(fs.readFileSync(__dirname+`/../content/${f}.js`,'utf8'),ctx,{filename:f})
 const K=w.ChineseKit
-for(const u of w.COURSES)test(`${u.unit} ${u.title}`,()=>{
+for(const u of w.COURSES.filter(u=>!process.env.ONLY||u.term===process.env.ONLY))test(`${u.term}${u.unit} ${u.title}`,()=>{
   let long=0,all=0
   for(const s of w.MathData[u.id]){
     const at=`${u.unit} ${s.title}`
