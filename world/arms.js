@@ -1,5 +1,5 @@
 // 武器：六件，随时可以换
-import {THREE,scene,camera,stone,glow,height,NOISE_GLSL,U} from './world.js'
+import {Std,T,THREE,scene,camera,stone,glow,height,NOISE_GLSL,U} from './world.js'
 import {RoundedBoxGeometry} from './lib/RoundedBoxGeometry.js'
 import * as FX from './fx3.js'
 const V3=THREE.Vector3,rnd=(a=1,b=0)=>b+Math.random()*(a-b)
@@ -12,7 +12,7 @@ export const LIST=[
 {id:'bow',n:'霜华寒弓',s:'寒弓',rate:1.7,dmg:52,cost:3,auto:1,kick:.05,d:'穿透，冻住敌人'}]
 const hold=new THREE.Group;camera.add(hold);export const view={hold,kick:0,swing:0,side:1,sway:0,drop:0}
 let M,models={};const c1=new THREE.Color
-function mats(c){const N=stone('metal').normalMap;return{dark:new THREE.MeshStandardMaterial({normalMap:N,metalness:.62,roughness:.42,color:0x4b5670}),light:new THREE.MeshStandardMaterial({normalMap:N,metalness:.72,roughness:.3,color:0xdfe7f2}),gold:new THREE.MeshStandardMaterial({color:0xd9a441,metalness:1,roughness:.27}),grip:new THREE.MeshStandardMaterial({color:0x15161b,roughness:.75}),glow:new THREE.MeshBasicMaterial({color:c===0xff8a3c?0xff7a1c:0x35c4ff,toneMapped:false}),glove:new THREE.MeshStandardMaterial({color:c===0xff8a3c?0x7a1c1c:0x33507e,roughness:.6,metalness:.15}),plate:new THREE.MeshStandardMaterial({normalMap:N,metalness:.75,roughness:.3,color:c===0xff8a3c?0xe0ac52:0xe6eefb})}}
+function mats(c){const N=T('metal_n',false);return{dark:Std({normalMap:N,metalness:.62,roughness:.42,color:0x4b5670}),light:Std({normalMap:N,metalness:.72,roughness:.3,color:0xdfe7f2}),gold:Std({color:0xd9a441,metalness:1,roughness:.27}),grip:Std({color:0x15161b,roughness:.75}),glow:new THREE.MeshBasicMaterial({color:c===0xff8a3c?0xff7a1c:0x35c4ff,toneMapped:false}),glove:Std({color:c===0xff8a3c?0x7a1c1c:0x33507e,roughness:.6,metalness:.15}),plate:Std({normalMap:N,metalness:.75,roughness:.3,color:c===0xff8a3c?0xe0ac52:0xe6eefb})}}
 const add=(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m}
 const bx=(w,h,d,m,r=.008)=>new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.2,h/2.2,d/2.2)),m),cy=(r1,r2,h,m,n=16)=>{const g=new THREE.CylinderGeometry(r1,r2,h,n);g.rotateX(Math.PI/2);return new THREE.Mesh(g,m)}
 // 戴护甲的手
