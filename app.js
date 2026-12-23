@@ -105,7 +105,8 @@ function home(){
     ${rail('medals','rank','成就',available(p,'medals'))}
   </aside>
   <section class="gate">
-    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+(old?'五下':'')+near+'综合复习','quick review'):''}${u?'':'<button type="button" class="quick review" onclick="location.href=\'dictation/\'">'+icon('sparkle')+' 听写默写大会</button>'}${u?'</div><div class="swaps">':''}${swaps}</div>
+    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+(old?'五下':'')+near+'综合复习','quick review'):''}${u?'</div><div class="swaps">':''}${swaps}</div>
+    <div class="chapter dictate"><button type="button" class="quick review" onclick="location.href='dictation/'">${icon('sparkle')} 听写默写大会</button></div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
     ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' '+lockLabel(u),'closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>

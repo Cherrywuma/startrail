@@ -113,3 +113,4 @@
 .tint-forest>svg,.tint-forest .combat>svg{filter:hue-rotate(-75deg) saturate(1.05)}
 .mapWrap.tint-sunset{background:linear-gradient(#3a0c34c4,#ff8a3c30 25% 72%,#33102fba 87%,#1c0b2c),url(map.webp) center top/100% 105% no-repeat}
 .tint-sunset .combat:before{filter:sepia(.5) hue-rotate(-28deg) saturate(1.7)}
+.chapter.dictate .quick{flex:1;width:100%;min-height:44px;font-size:16px}
