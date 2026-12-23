@@ -9,7 +9,7 @@ const add=(t,to=a)=>{
   if(Array.isArray(t)){talk[t.join(' ').trim()]=t;return}
   if(typeof t==='string'&&/[A-Za-z]/.test(t)&&!/[一-龥]/.test(t))to.add(t.trim())
 }
-for(const u of COURSES){
+for(const u of COURSES.filter(u=>u.subject==='英语')){
   const d=QuestData[u.id]
   for(const s of d.stages)s.lines.forEach((l,i)=>{add(l.en);if(i<s.lines.length-1)add(l.en,b)})
   for(const w in d.bank){add(w);for(const k of ['phrase','model','swap','more'])add(d.bank[w][k].en);add(d.bank[w].model.en,b)}

@@ -1,0 +1,41 @@
+/* Mathematics: a small field above, a large sheet for the question and its pictures below. */
+.mq .combat.qs-field{flex:0 0 25%;min-height:150px}
+.mq .qs-hero{width:86px;height:86px}.mq .qs-foe{height:84%;width:38%;top:3%}
+.mq .qs-shout{font-size:25px}
+.mq-panel{flex:1 1 72%;justify-content:flex-start;gap:9px;padding-top:11px}
+.mq-gate{font-size:15px;color:#ffe08a;white-space:nowrap}
+.mq-panel h3.mq-q{font-size:18px;line-height:1.55;text-align:left;font-weight:500;color:#fff}
+.mq-q small{display:block;font-size:13px;color:#9fd0ff}.mq-q b,.mx b{color:#ffe08a}
+.mq-rule{text-align:center;color:#ffe08a;font-size:13px}
+.mq-pic{display:block;width:100%;max-height:31svh;margin:auto}
+.mq-board .mq-pic{max-height:24svh}
+.mq-pic text,.mq-mini text{font-family:inherit}
+.mq-line{display:flex;align-items:center;justify-content:center;gap:9px;font-size:17px;margin-bottom:8px}
+.mq-num{min-width:130px;padding:5px 14px;border-radius:9px;background:#fff;color:#17325c;font:bold 25px/1.35 inherit;font-size:25px;font-weight:700;text-align:center}
+.mq-keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:9px}
+.mq-keys button{min-width:0;min-height:46px;padding:0;font-size:21px}
+.mq-answer>.gold{width:100%;min-height:50px}.mq-answer .gold:disabled{opacity:.45}
+.mq-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.mq-chips .choice{min-width:0;min-height:48px;padding:0;font-size:20px;justify-content:center;text-align:center}
+.mq-chips .lit{background:linear-gradient(#ffe9a8,#ffb52e);color:#3a2500;border-color:#fff3c9}
+.mq-tip{margin:0 0 9px;text-align:center;font-size:15px;color:#d5e8ff}
+.mq .qs-options.two{grid-template-columns:1fr 1fr}.mq .qs-options.two .choice{justify-content:center;text-align:center}
+.mq .qs-options.pics{grid-template-columns:1fr 1fr}.mq .qs-options.pics .choice{height:auto;min-height:98px;background:#f8fcff}
+.mq .qs-options.pics .mq-pic{max-height:none}
+.mq .qs-options.pics .right{background:#c9f2df;outline:3px solid #2be0b4}.mq .qs-options.pics .wrong{background:#ffd5db;outline:3px solid #ff5b74}
+.mq-ok{padding:11px 13px;border-radius:9px;background:#0e5a4b;text-align:center}.mq-ok b{font-size:20px;color:#b9ffdf}.mq-ok p{margin:4px 0 10px}
+.mq-ok div{display:grid;grid-template-columns:1fr 1.5fr;gap:9px}.mq-ok button{min-height:48px;padding:6px}
+.mx{display:flex;flex-direction:column;gap:10px;text-align:left}
+.mx-why{padding:10px 13px;border-radius:9px;background:#5b1c33;font-size:16px;line-height:1.55;color:#ffe3e8}.mx-why b{display:block;color:#ffc4cd}
+.mx-ask{margin:0;font-size:15px;line-height:1.5;color:#c5dcf5}
+.mx-say{display:flex;gap:11px;padding:11px 13px;border-radius:9px;background:#12407f;min-height:74px}
+.mx-say>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffc93a;color:#3a2500;font:bold 17px/1 inherit;font-style:normal;font-weight:700}
+.mx-say p{margin:0;font-size:18px;line-height:1.6;color:#fff}
+.quick.swap{margin-left:4px;color:#ffe08a}
+.mx-nav{display:flex;align-items:center;gap:9px}.mx-nav button{flex:1 1 0;min-height:48px;padding:6px 8px}.mx-nav button:disabled{opacity:.35}
+.mx-dots{display:flex;gap:5px}.mx-dots i{width:8px;height:8px;border-radius:50%;background:#33415f}.mx-dots .on{background:#ffc93a}
+.mq-move{animation:mq-move 2.6s .3s ease-in-out infinite both}.mq-spin{animation:mq-spin 2.6s .3s ease-in-out infinite both}
+@keyframes mq-move{0%,8%{transform:none}65%,100%{transform:translate(var(--dx),var(--dy))}}
+@keyframes mq-spin{0%,8%{transform:none}65%,100%{transform:rotate(var(--a))}}
+@media(max-height:700px){.mq .combat.qs-field{flex-basis:16%;min-height:100px}.mq .qs-hero{width:70px;height:70px}.mq-board .mq-pic{max-height:19svh}.mq-line{margin-bottom:5px}.mq-num{font-size:21px;padding:3px 12px}.mq-panel{gap:6px;padding-top:7px}.mq-panel h3.mq-q{font-size:16.5px}.mq-keys button{min-height:39px}.mq-keys{gap:5px;margin-bottom:6px}.mq-answer>.gold{min-height:46px}.mx-say p{font-size:16.5px}}
+@media(prefers-reduced-motion:reduce){.mq-move{animation:none;transform:translate(var(--dx),var(--dy))}.mq-spin{animation:none;transform:rotate(var(--a))}}

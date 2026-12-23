@@ -1,12 +1,27 @@
 # 星痕远征
 
-手机竖屏的英语对话闯关游戏。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
+手机竖屏的学习闯关游戏，有英语和数学。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
 
 已开放江苏译林版五年级英语上册（2026 秋新版）全部 8 个单元，共 96 页、104 关。第 7 单元在通过第 6 单元后开放，其余单元可直接进入。
 
 五年级下册尚未开放。国家中小学智慧教育平台上的译林五下仍是旧课标版（截至 2026-12-22），没有找到新版课文的可靠来源，因此没有用旧版顶替。
 
-## 怎么玩
+苏教版五年级数学上册（2026 秋新版）8 个单元和期末复习也已开放，共 48 道母题、57 关，全部可以直接进入。大厅的「去数学」「去英语」可以切换。
+
+## 怎么玩：数学
+
+一关练一道母题，不限时。
+
+1. 看图学母题：一步一步的图和文字。
+2. 自己做母题，再做三道变式：换个样子、反过来问、放进生活里。不会可以先看讲解，看完换一道新题。
+3. 验收：没有提示，新题连续答对 3 道才通关。错一道就从头数。
+
+- 做错会说明可能错在哪里，再打开这道题的图解。同类题要连续答对 2 道才能往下走。
+- 每道题的数字都是随机生成的，图和讲解跟着数字变，背答案没有用。
+- 做错的原题存进错题本，可以再看讲解、再练。训练场里能随时看全部母题图解。
+- BOSS 关把本单元母题全部考一遍。期末复习从所有母题里随机出题。
+
+## 怎么玩：英语
 
 每个单元 13 关：课本一页一关，最后一关是 BOSS。点一次「开始战斗」并允许麦克风，之后不用按任何说话按钮。
 
@@ -30,7 +45,13 @@
 
 网页只在手机本地判断有没有人在说话：比环境声响、有人声的音高、持续足够时间。静音、敲桌子和风扇声不算。**不录音、不保存、不上传，也不判断发音准不准或说的是不是这句话。** 旁边电视或别人的说话声也可能被算作出声，请在安静的地方玩。麦克风不能用时可改成点「我说好了」。
 
-## 内容与语音
+## 数学内容
+
+单元和课时按[国家中小学智慧教育平台](https://basic.smartedu.cn/)上新版教材的目录编排。平台公开的样书只到第 41 页，所以第一、二单元和第三单元前半对照过书上的例题类型，**第三单元后半到第八单元是按目录标题和课程标准编写的，没有逐页核对**，请和学校用书对照。「小数点搬家」是为小数乘除准备的基础关。题目全部原创，没有搬用课本原题和插图。
+
+题目在 `content/math-1.js` 到 `math-3.js`，画图工具在 `content/math-kit.js`，战斗在 `assets/math.js`。一道母题就是一个函数，返回题目、答案、常见错因和分步图解。
+
+## 英语内容与语音
 
 [南京市政府换版报道](https://www.nanjing.gov.cn/zzb/ywdt/msxx/202608/t20260824_5898135.html)说明换版时间。[2026 秋教材公开文本](https://www.yeyulingfeng.com/wendang/91754140.html)是出题依据，另用[同步词汇资料](https://zy.21cnjy.com/26031223)交叉核对。未取得出版社该册版权页和原声，具体印次仍需与学校用书核对。第 2 单元 P30 听力、第 6 单元 P80 台词对应关系、第 7 单元 P90 插图价签以及 P92、P95、P104 部分听力答案没有可靠原始材料。相应位置用已标明的改编练习或提示，详细说明见上方各单元核对单。
 
@@ -75,6 +96,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | --- | --- |
 | `app.js`、`engine.js` | 大厅、地图、存档、奖励规则 |
 | `assets/quest.js` | 限时对话战斗 |
+| `assets/math.js`、`content/math-*.js` | 数学战斗、母题和图解 |
 | `assets/sound.js` | 音乐、语音播放、出声检测 |
 | `content/` | 课程、词汇、台词和翻译 |
 | `tools/build_voice.py` | 生成语音，需要 `edge-tts` 和 FFmpeg |
@@ -82,10 +104,11 @@ python -m http.server 8765 --bind 127.0.0.1
 测试需要 Node.js 18+、Python 3、Playwright 和 Chromium。
 
 ```powershell
-node --test tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
+node --test tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
 python tests/voice_files.py
 python tests/quest.py 8 0 12
 python tests/rules.py
+python tests/maths.py wrong 1 2 3
 python tests/modes.py
 ```
 

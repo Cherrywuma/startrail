@@ -270,7 +270,7 @@
     result.xp=first?(boss?180:40):20
     // Equipment used to drop from five stages. Spread the same drops over the pages.
     const slot=boss?u.stages.length-1:(i+1)%Math.floor(last/(u.stages.length-1))===0?(i+1)/Math.floor(last/(u.stages.length-1))-1:-1
-    if(slot>=0&&slot<u.stages.length) {
+    if(slot>=0&&slot<u.stages.length-(boss?0:1)) {
       const old=state(p,u,slot), loot=u.stages[slot].loot
       if(gear[loot]&&!(loot in p.owned)){p.owned[loot]=0;result.loot=loot}
       old.clear=true;old.best=Math.max(old.best,result.pct);old.errors={};old.pending=null;old.run=null
