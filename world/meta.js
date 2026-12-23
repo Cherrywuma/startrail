@@ -36,9 +36,9 @@ export let hero=save.hero&&HERO[save.hero]?save.hero:load('arena.v1',{}).hero===
 export function setHero(h){hero=save.hero=h;keep()}
 // 三个难度
 export const DIFF=[
-{n:'普通',d:'能多听几遍',hp:1,dm:1,sp:1,add:0,ear:99,dust:1},
-{n:'困难',d:'两个词一起报，只报中文，考点题更多',hp:1.7,dm:1.35,sp:1.12,add:1,ear:3,chain:2,dust:1.5},
-{n:'噩梦',d:'三个词一起报，最多听两遍，混进别的单元',hp:2.6,dm:1.75,sp:1.26,add:2,ear:2,chain:3,mixed:1,dust:2.2}]
+{n:'普通',d:{zh:'听不清可以多听几遍',en:'听不清可以多听几遍',math:'从最基本的题开始'},hp:1,dm:1,sp:1,add:0,ear:99,dust:1},
+{n:'困难',d:{zh:'两个词连着报，考点题更多',en:'两个词连着报，只报中文，考点题更多',math:'全用变式题，每组多一道'},hp:1.7,dm:1.35,sp:1.12,add:1,ear:3,chain:2,dust:1.5},
+{n:'噩梦',d:{zh:'三个词连着报，最多听两遍，混进别的单元',en:'三个词连着报，只报中文，混进别的单元',math:'全用变式题，混进别的单元，每层护盾三道'},hp:2.6,dm:1.75,sp:1.26,add:2,ear:2,chain:3,mixed:1,dust:2.2}]
 export const bkey=(id,d)=>id+(d?'@'+d:'')
 export const diffOn=(id,d)=>!d||!!save.best[bkey(id,d-1)]
 export const starsOf=id=>[0,1,2].filter(d=>save.best[bkey(id,d)]).length
