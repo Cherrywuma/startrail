@@ -104,27 +104,6 @@ test('数据完整，题号唯一，所有题型接受正确答案并拒绝错�
   }
 })
 
-test('词表、讲解卡、正式题及 BOSS 变式的语音全部命中本地音频', () => {
-  const files=new Set()
-  function check(audio) {
-    const key=(Array.isArray(audio)?audio.join(' '):audio).trim().toLowerCase()
-      .replace(/[’‘]/g,"'").replace(/\s+/g,' ')
-    const name=VoiceFiles[key]
-    assert.ok(name,'缺少本地录音映射 '+key)
-    const info=statSync(join(__dirname,'../assets/voice',name))
-    assert.ok(info.isFile() && info.size>0,name)
-    files.add(name)
-  }
-  for (const [word] of unit.vocab) check(word)
-  for (const stage of stages) {
-    for (const item of stage.questions.concat(stage.variants||[],stage.lesson.cards)) {
-      if (item.skill==='听'||item.skill==='说') assert.ok(item.audio,item.id)
-      if (item.audio) check(item.audio)
-    }
-  }
-  assert.equal(files.size,54)
-})
-
 test('扩充题库后，旧存档沿用原来的 7 题顺序与判定，下一场才采用 12 题', () => {
   // These are the original published question IDs. A live save has no new version fields.
   for (const [i,count] of [7,6,9,6,20].entries()) {

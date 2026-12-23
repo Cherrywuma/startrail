@@ -11,15 +11,15 @@ window.RelayData = {
          {audio:'clock',answer:'clock',options:['clock','lock','rock'],tip:'clock 是钟，lock 是锁。比较词首是否有 /k/。'}
        ],after:'试着连读 class、cloud、climb、clock。它们开头都能听到 /kl/。'},
       {name:'掌心的水',page:26,kind:'hands',icon:'water',
-       goal:'听老师的两步指令。把水滴放在一只手里，再去另一只手上写出物品的名字。',
+       goal:'听老师的两步指令。把水滴放在一只手里，再点另一只手，大声说出物品的名字。',
        audio:'Put the water on one hand. Write its name on the other hand.',
-       word:'water',hint:'水 · 五个字母',after:'刚才你把水的触感和单词联系起来了。换成一支笔，试着在另一只手心里写出 pen。'},
-      {name:'动词接棒',page:28,kind:'ink',icon:'book',
-       goal:'听第一句话。换一个主语或加上否定词，用整词手写接上空缺。',rounds:[
-         {audio:'I try hard.',line:'He ___ hard.',word:'tries',hint:'他很努力。',tip:'辅音字母加 y 结尾，主语换成 he，去 y 加 ies。'},
-         {audio:'We teach English.',line:'She ___ English.',word:'teaches',hint:'她教英语。',tip:'teach 以 ch 结尾，第三人称单数要加 es。'},
-         {audio:'They study after school.',line:'Mike ___ after school.',word:'studies',hint:'迈克放学后学习。',tip:'Mike 是一个人，study 要变成 studies。'},
-         {audio:'He studies at night.',line:'He doesn’t ___ at night.',word:'study',hint:'他晚上不学习。',tip:'doesn’t 已经体现了人称，后面用动词原形 study。'}
+       word:'water',hint:'水',after:'刚才你把水的触感和单词联系起来了。换成一支笔，试着说 The pen is on the other hand.'},
+      {name:'动词接棒',page:28,kind:'form',icon:'book',
+       goal:'听第一句话。换一个主语或加上否定词，点出合适的动词，再把整句话说出来。',rounds:[
+         {audio:'I try hard.',line:'He ___ hard.',word:'tries',options:['tries','try'],hint:'他很努力。',tip:'辅音字母加 y 结尾，主语换成 he，去 y 加 ies。'},
+         {audio:'We teach English.',line:'She ___ English.',word:'teaches',options:['teaches','teach'],hint:'她教英语。',tip:'teach 以 ch 结尾，第三人称单数要加 es。'},
+         {audio:'They study after school.',line:'Mike ___ after school.',word:'studies',options:['studies','study'],hint:'迈克放学后学习。',tip:'Mike 是一个人，study 要变成 studies。'},
+         {audio:'He studies at night.',line:'He doesn’t ___ at night.',word:'study',options:['study','studies'],hint:'他晚上不学习。',tip:'doesn’t 已经体现了人称，后面用动词原形 study。'}
        ],after:'换一个动词试试。把 She tries hard. 改成否定句，你会把 tries 变回什么？'},
       {name:'队友来电',page:29,kind:'radio',icon:'worried',
        goal:'先听队友的烦恼，辨认心情，再亲口说出建议。',rounds:[

@@ -86,3 +86,5 @@
  .rl-radio .picture,.rl-reward .picture{width:76px}
 }
 @media(prefers-reduced-motion:reduce){.rl-signal i{animation:none}}
+
+.rl-forms{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rl-forms button{min-height:54px;font-size:19px}

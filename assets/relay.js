@@ -32,12 +32,12 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     if(!stage)return complete()
     round=stage.rounds?.[p.turn]||stage
     if(p.done||p.correct)return result()
-    if(p.call)return radio()
+    if(p.call){radio();model();return}
     order=Game.shuffled(round.options||[])
-    const body={kick:pitch,hands:palms,ink:fill,radio:call}[stage.kind]()
+    const body={kick:pitch,hands:palms,form:fill,radio:call}[stage.kind]()
     frame(`<p class="rl-goal">${esc(stage.goal)}</p>
       <div class="rl-play">${play()}</div>${body}
-      <div class="rl-msg" role="status">${stage.kind==='hands'&&p.side?'水在这只手上了，去另一只手写出单词。':'边听边行动，没听清就再听一次。'}</div>`)
+      <div class="rl-msg" role="status">${stage.kind==='hands'&&p.side?'水在这只手上了，点另一只手，再大声说出它的名字。':'边听边行动，没听清就再听一次。'}</div>`)
     if(!(stage.kind==='hands'&&p.side))listen(false)
   }
   async function listen(slow){
@@ -47,12 +47,10 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     const ok=await Sound.say(round.audio,slow)
     if(id!==job)return
     if(!ok)return note('没能播完，点「再听一次」重播。')
-    note({kick:'按住球向球门滑动，松手射门。也可点球门。',hands:p.side?'在哪只手上写名字？点一下手掌。':'把水滴拖到一只手上，或点手掌。',ink:'注意主语和否定词。先想好，再整词手写。',radio:'选出队友现在的心情。'}[stage.kind])
+    note({kick:'按住球向球门滑动，松手射门。也可点球门。',hands:p.side?'名字要写在哪只手上？点一下手掌。':'把水滴拖到一只手上，或点手掌。',form:'注意主语和否定词，点出合适的动词。',radio:'选出队友现在的心情。'}[stage.kind])
   }
   const ready=()=>!locked
   function accept(method){
-    if(method==='家长确认')p.errors=Math.max(0,p.errors-(p.inkErrors||0))
-    p.inkErrors=0
     p.correct=method;p.done=p.turn+1===(stage.rounds?.length||1)
     save();Sound.fx(p.done?'break':'attack');render()
   }
@@ -68,7 +66,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   function advance(){
     if(!p.correct)return
     if(p.done){p.leg++;p.turn=0}else p.turn++
-    p.call=false;p.done=false;p.correct=null;p.side=null;p.inkErrors=0
+    p.call=false;p.done=false;p.correct=null;p.side=null
     save();render()
   }
   function complete(){
@@ -110,83 +108,46 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     if(!ready())return
     if(!p.side){p.side=side;save();Sound.fx('click');render();return}
     if(p.side===side)return wrong('other 表示另一只。想一想，哪只手还没有水？')
-    write()
+    p.call=true;save();Sound.fx('click');render()
   }
+  // What the child says aloud to finish this turn.
+  const spoken=()=>round.target||(round.line?round.line.replace('___',round.word):round.word)
   function fill(){
     return `<div class="rl-sentence">${esc(round.line).replace('___','<i>​</i>')}<small>${esc(round.hint)}</small></div>
-      ${button('write',icon('pen')+' 整词手写','gold')}${window.Guardian.button('pass')}`
-  }
-  function write(){
-    if(!ready())return
-    const id=++job
-    Sound.stopVoice()
-    Ink.open({word:round.word,listen:false,hint:stage.name+' · '+(round.line||'')+' '+round.hint,
-      onParent(){if(id===job&&!controller.signal.aborted)accept('家长确认')},
-      onResult({ok,mode}){
-        if(id!==job)return
-        if(ok)return accept(mode==='ink'?'整词手写':'键盘辅助')
-        p.inkErrors=(p.inkErrors||0)+1
-        wrong((round.tip||'水的英文是五个字母，开头是 w，末尾是 r。')+' 再写一次。')
-      }})
+      <div class="rl-forms">${order.map((v,i)=>button('form:'+i,esc(v),'blue')).join('')}</div>`
   }
   function call(){
     return `<div class="rl-signal">${Array.from({length:24},(_,j)=>`<i style="--v:${8+Math.abs(Math.sin(j*.6))*44}px;animation-delay:${-j*.17}s"></i>`).join('')}</div>
       <div class="rl-faces">${order.map((v,i)=>button('feel:'+i,picture(v)+esc(v),'rl-face')).join('')}</div>`
   }
   function radio(){
-    const manual=voice.manual||!Sound.canRecognize()
-    let ctl
-    if(voice.busy)ctl=voice.busy==='record'?button('finish','停止录音','blue fill'):button('cancel',voice.busy==='play'?'正在回放 · 停止':'正在听 · 取消','blue fill')
-    else if(voice.played)ctl=button('self','回放中能听清这句话','blue fill')+button('manual','再录一遍','rl-link')
-    else if(manual)ctl=`${voice.blob?button('play','听自己的录音','blue fill'):''}
-      ${button('record',icon('mic')+' 录下回答','blue fill')}
-      <small>录音仅供本次回放，不进存档。</small>
-      ${Sound.canRecognize()?button('auto','用语音识别','rl-link'):''}`
-    else ctl=`${button('speak',icon('mic')+' 开口回应','gold')}<small>说清关键意思即可。浏览器语音识别可能联网。</small>${button('manual','换用录音回放','rl-link')}`
-    frame(`<div class="rl-radio">${picture(round.answer)}
-      <b>${esc(round.answer)}</b><p>${esc(round.hint)}</p>
-      <div class="rl-model">${voice.show||voice.played?esc(round.target):'先想一想，用英语怎么说？'}</div>
-      ${voice.busy?'':button('sample',icon('sound')+' 听示范','ghost')+' '+button('show',voice.show?'遮住英文':'看句式','ghost')}
-      <div class="rl-msg" role="status">${esc(voice.note)}</div>${ctl}${window.Guardian.button('pass')}</div>`)
+    const target=spoken()
+    const ctl=voice.busy?button('cancel',icon('mic')+' 正在听，大声说出来','blue fill'):
+      button('speak',icon('mic')+' 开始说','gold')+(voice.failed?button('self','我读好了','ghost'):'')
+    frame(`<div class="rl-radio">${picture(stage.kind==='radio'?round.answer:stage.icon)}
+      <b>${esc(stage.kind==='radio'?round.answer:'轮到你说')}</b><p>${esc(round.hint)}</p>
+      <div class="rl-model">${esc(target)}</div>
+      ${voice.busy?'':button('sample',icon('sound')+' 再听一次','ghost')}
+      <div class="rl-msg" role="status">${esc(voice.note)}</div>${ctl}</div>`)
   }
-  async function speak(mode){
+  async function model(){
+    const id=job
+    if(await Sound.say(spoken())&&id===job&&Sound.micReady())speak()
+  }
+  async function speak(){
     if(voice.busy)return
+    Sound.stopVoice()
     const id=++job
-    voice.busy=mode;voice.note='';radio()
+    voice={busy:true};radio()
     try{
-      if(mode==='speak'){
-        const reply=await Sound.recognize(round.target,round.focus)
-        if(id!==job)return
-        if(reply.ok)return accept('开口回应')
-        voice.note='听成了「'+reply.text+'」。听示范再试，或改用录音回放。'
-      }else if(mode==='record'){
-        const blob=await Sound.record()
-        if(id!==job)return
-        const silent=await Sound.silent(blob)
-        if(id!==job)return
-        if(silent)voice.note='没听到声音，靠近一点再说。'
-        else voice.blob=blob
-      }else{
-        const ok=await Sound.play(voice.blob)
-        if(id!==job)return
-        if(ok)voice.played=true
-        else voice.note='回放没有完成，请重试。'
-      }
-    }catch(err){if(id!==job)return;voice.note=err.message}
-    if(id===job){voice.busy=null;radio()}
+      await Sound.recognize(spoken())
+      if(id===job)accept('开口回应')
+    }catch(err){
+      if(id!==job)return
+      voice={note:err.message,failed:true};radio()
+    }
   }
   root.addEventListener('click',e=>{
-    if(e.target.closest('[data-parent="pass"]')){
-      if(!stage||p.correct||(!p.call&&stage.kind!=='ink')||locked)return
-      if(!p.call&&!ready())return
-      if(voice.busy){stop();radio()}else Sound.stopVoice()
-      const item=round
-      const label=data.title+' · '+stage.name+' · '+(p.call?'口语':'手写')+' '+(p.turn+1)
-      return window.Guardian.request(label,()=>{
-        if(controller.signal.aborted||round!==item||p.correct)return false
-        accept('家长确认')
-      })
-    }
     const btn=e.target.closest('[data-rl]')
     if(!btn)return
     const [id,v]=btn.dataset.rl.split(':')
@@ -196,22 +157,23 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
       case 'restart':Object.assign(p,{turn:0,leg:0,errors:0});save();return render()
       case 'next':return advance()
       case 'hear':case 'slow':return listen(id==='slow')
-      case 'recap':return Sound.say(round.target||round.audio)
+      case 'recap':return Sound.say(round.target||(round.line||round.word?spoken():round.audio))
       case 'aim':return shoot(+v)
       case 'ball':return note('从足球往球门滑动，松开射门。')
       case 'water':return note('把水滴拖到手掌上。')
       case 'hand':return chooseHand(v)
-      case 'write':return write()
+      case 'form':
+        if(!ready())return
+        if(order[+v]!==round.word)return wrong(round.tip+' 再选一次。')
+        p.call=true;save();Sound.fx('click');return render()
       case 'feel':
         if(!ready())return
         if(order[+v]!==round.answer)return wrong('再听一遍最后一句。'+round.tip)
         p.call=true;save();Sound.fx('click');return render()
-      case 'show':voice.show=!voice.show;return radio()
-      case 'sample':return Sound.say(round.target)
-      case 'speak':case 'record':case 'play':return speak(id)
-      case 'finish':return Sound.finishRecord()
-      case 'manual':case 'auto':case 'cancel':stop();voice.manual=id==='manual';return radio()
-      case 'self':if(voice.played&&voice.blob)accept('录音自评');return
+      case 'sample':return Sound.say(spoken())
+      case 'speak':return speak()
+      case 'cancel':stop();return radio()
+      case 'self':if(voice.failed)accept('自己读过');return
     }
   },opts)
   root.addEventListener('pointerdown',e=>{

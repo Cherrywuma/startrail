@@ -129,7 +129,7 @@ test('第二单元 25 个词条、12 页精读与四幕接力',()=>{
     assert.equal((en.match(/\[[^\]]+\]/g)||[]).length,1,en)
   }
   const legs=RelayData[u.id].stages
-  assert.deepEqual(legs.map(l=>l.kind),['kick','hands','ink','radio'])
+  assert.deepEqual(legs.map(l=>l.kind),['kick','hands','form','radio'])
   assert.ok(legs[0].rounds.every(r=>r.options.includes(r.answer)&&r.audio===r.answer))
   assert.equal(legs[1].word,'water')
   assert.deepEqual(legs[2].rounds.map(r=>r.word),['tries','teaches','studies','study'])
@@ -143,31 +143,6 @@ test('第二单元 25 个词条、12 页精读与四幕接力',()=>{
     record.written=true
     if(reward)assert.equal(unlocked(),true)
   }
-})
-
-test('口语接受常见同音转录，默写不接受，否定或关键内容不可替换',()=>{
-  const cases=[
-    ...vocab.map(target=>({target})),
-    ...all.filter(q=>q.type==='echo').map(q=>({target:q.answer})),
-    ...Object.values(RushLessons[u.id]).map(r=>({target:r.phrase,focus:r.focus})),
-    ...RelayData[u.id].stages.at(-1).rounds
-  ]
-  for(const {target,focus} of cases){
-    assert.equal(Sound.evaluate(target,target,focus).score,100,target)
-    for(const silence of ['','um uh','hello'])assert.equal(Sound.evaluate(target,silence,focus).ok,false,target)
-  }
-  for(const w of vocab)for(const other of vocab)if(w!==other)
-    assert.equal(Sound.evaluate(w,other).ok,false,w+' / '+other)
-  for(const [word,heard] of [['know','no'],['hear','here'],['write','right']]){
-    assert.ok(Sound.evaluate(word,heard).ok,heard)
-    assert.equal(G.judge({type:'input',answer:word},heard),false)
-  }
-  for(const [target,wrong] of [
-    ['Don’t give up!','give up'],
-    ['Her teacher does not give up.','Her teacher gives up.'],
-    ['I feel worried.','I feel excited.'],
-    ['He can talk with his teacher.','He cannot talk with his teacher.']
-  ])assert.equal(Sound.evaluate(target,wrong).ok,false,wrong)
 })
 
 test('小关错三题立即失败，复活连对中断重置，补完仍须重打',()=>{

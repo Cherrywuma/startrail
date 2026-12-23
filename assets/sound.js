@@ -4,7 +4,7 @@
 
   const voiceDir = new URL('voice/', document.currentScript?.src || document.baseURI);
   const manifest = document.createElement('script');
-  manifest.src = new URL('index.js?v=u2', voiceDir).href;
+  manifest.src = new URL('index.js?v=quest1', voiceDir).href;
   document.head.append(manifest);
 
   let ctx, master, music, effects, wave, randomNoise;
@@ -306,6 +306,7 @@
   // All speech and microphone interactions are mutually exclusive. Late callbacks
   // from the previous question cannot change the active score or keep a mic open.
   function stopVoice() {
+    calls++;
     session?.abort();
   }
 
@@ -377,14 +378,12 @@
 
   function media(job, end, url, rate, fallback) {
     const audio = player ??= new Audio();
-    let detached = false, watch;
+    let detached = false;
     job.release = () => {
       detached = true;
-      clearInterval(watch);
       gestures.forEach(name => document.removeEventListener(name, attempt, true));
       audio.onended = audio.onerror = null;
       audio.pause();
-      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
     };
     const fail = () => {
       if (session !== job || detached) return;
@@ -399,16 +398,6 @@
     audio.defaultPlaybackRate = audio.playbackRate = rate;
     audio.preservesPitch = true;
     job.timeout = setTimeout(fail, 60000);
-    // Recordings carry no length, and a browser may never report their end.
-    // Finish once the sound has stood still, so self-assessment cannot get stuck.
-    if (url.startsWith('blob:')) {
-      let last = 0, still = 0;
-      watch = setInterval(() => {
-        still = audio.currentTime === last ? still + 1 : 0;
-        last = audio.currentTime;
-        if (still >= 8) end(last > 0);
-      }, 400);
-    }
     attempt();
     function attempt() {
       try {
@@ -424,407 +413,157 @@
     }
   }
 
-  function say(text, slow = false) {
+  function say(text, slow = false, partner = false) {
     text = (Array.isArray(text) ? text.join(' ') : String(text || '')).trim();
     if (!text) return Promise.resolve(false);
     return runVoice(false, (job, end) => {
       const fallback = () => systemVoice(job, end, text, slow);
       const key = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
-      const clip = window.VoiceFiles?.[key];
+      const clip = partner && window.VoiceFiles?.['b|' + key] || window.VoiceFiles?.[key];
       if (typeof clip === 'string') media(job, end, new URL(clip, voiceDir).href, slow ? .8 : 1, fallback);
       else fallback();
     }).catch(() => false);
   }
 
-  function play(blob) {
-    return runVoice(false, (job, end) =>
-      media(job, end, URL.createObjectURL(blob), 1)).catch(() => false);
-  }
+  // Speech is a yes or no: is somebody speaking now? Sound is measured on this
+  // device only. Nothing is recorded, transcribed or sent.
+  let micContext, micStream, analyser, samples, meter, noise = .004, lost = false, opening = 0, calls = 0;
+  const insecure = '请从 HTTPS 网页打开，才能使用麦克风。';
+  const denied = '麦克风没有打开。请在浏览器设置里允许本站使用麦克风。';
+  const canListen = () => !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia);
+  const micReady = () => !!micStream?.getAudioTracks().some(t => t.readyState === 'live') && !lost;
 
-  const singles = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
-  const tens = 'zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
-  const numerals = new Set([...singles,...tens]);
-  function numberWords(s) {
-    const n=Number(s);
-    return n<20?singles[n]:tens[Math.floor(n/10)]+(n%10?' '+singles[n%10]:'');
-  }
-  function words(text) {
-    return String(text ?? '').toLowerCase().replace(/[’‘]/g, "'")
-      .replace(/\b\d{1,2}\b/g,numberWords)
-      .replace(/\bits\b/g, 'it is')
-      .replace(/\b(it|that|what|there|he|she)'s\b/g, '$1 is')
-      .replace(/\b(i)'m\b/g, '$1 am')
-      .replace(/\b(i|you|we|they|she|he)'d\b/g, '$1 would')
-      .replace(/\b(i|you|we|they|she|he)'ll\b/g, '$1 will')
-      .replace(/\b(we|you|they)'re\b/g, '$1 are')
-      .replace(/\b(can)'t\b/g, '$1 not')
-      .replace(/\bcannot\b/g, 'can not')
-      .replace(/\b([a-z]+)n't\b/g, '$1 not')
-      .replace(/'/g, '').match(/[a-z0-9]+/g) || [];
-  }
-
-  // The recognizer supplies text, not phonemes. Give soft credit for likely
-  // spelling variants of the same sound, never for an arbitrary length match.
-  function distance(expected, actual) {
-    let row = Array.from({length: actual.length + 1}, (_, i) => i);
-    for (let i = 0; i < expected.length; i++) {
-      const next = [i + 1];
-      for (let j = 0; j < actual.length; j++)
-        next.push(Math.min(row[j + 1] + 1, next[j] + 1, row[j] + Number(expected[i] !== actual[j])));
-      row = next;
-    }
-    return row[actual.length];
-  }
-  const weak = new Set(('a an the my our your his her it this that these those i you we they he she ' +
-    'do does did am is are was were and or in on at of for to lets us').split(' '));
-  const content = list => list.filter(w => !weak.has(w));
-  const plural = word => /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' :
-    /(?:s|x|z|sh|ch)$/.test(word) ? word + 'es' : word + 's';
-  const same = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 &&
-    (plural(a) === b || plural(b) === a));
-  function soundKey(word) {
-    return word.replace(/^wr/, 'r').replace(/^kn/, 'n').replace(/ph/g, 'f')
-      .replace(/ck|c(?=[aou])/g, 'k').replace(/ee|ea/g, 'i')
-      .replace(/oo/g, 'u').replace(/oar/g, 'or').replace(/ey$/, 'ay')
-      .replace(/([^aeiou])e$/, '$1').replace(/(.)\1+/g, '$1');
-  }
-  // A second, coarser key for common ASR spellings of a child's pronunciation.
-  // Use only for longer words, after excluding other vocabulary and numbers.
-  function nearKey(word) {
-    return soundKey(word).replace(/ing$/, 'in').replace(/igh/g, 'i')
-      .replace(/ou?r/g, 'or').replace(/ph/g, 'f').replace(/th/g, 's')
-      .replace(/[vw]/g, 'v').replace(/[lr]/g, 'l').replace(/[sz]/g, 's')
-      .replace(/(.)\1+/g, '$1');
-  }
-  // Protect actual contrasts from the current course, even when their spelling
-  // is close. The evaluator contains no list of unit answers.
-  let loaded, vocabulary;
-  function lexicon() {
-    if (!vocabulary || loaded !== window.COURSES) {
-      loaded = window.COURSES;
-      vocabulary = new Set((loaded || []).flatMap(unit =>
-        (unit.vocab || []).map(([term]) => words(term).join(' '))));
-    }
-    return vocabulary;
-  }
-  function credit(a, b) {
-    if (a === b) return 100;
-    if (numerals.has(a) || numerals.has(b)) return 0;
-    if (same(a, b)) return 96;
-    if (lexicon().has(b)) return 0;
-    const one = soundKey(a), two = soundKey(b);
-    if (one === two && one.length >= 2) return 94;
-    if (a.length >= 4 && b.length >= 3) {
-      const x=nearKey(a), y=nearKey(b);
-      if (x.length >= 3 && x===y) return 90;
-      // Permit one more uncertain sound in longer words, but keep the onset.
-      if (x.length >= 6 && y.length >= 5 && x[0]===y[0] &&
-          Math.abs(x.length-y.length)<=1 && distance(x,y)<=1) return 83;
-    }
-    if (a.length === 3 && b.length === 3 && nearKey(a) === nearKey(b)) return 86;
-    if (a.length < 4 || b.length < 3 || one[0] !== two[0]) return 0;
-    const limit = a.length >= 8 && one[1] === two[1] ? 2 : 1;
-    if (Math.abs(a.length - b.length) > limit) return 0;
-    return distance(a, b) <= limit ? 84 : 0;
-  }
-
-  // Only transcriptions get sound-alike handling. Keep the raw transcript
-  // for feedback, and keep every written answer out of this path.
-  function spokenWords(text, expected) {
-    let input = text.replace(/\b(do|does|did|is|are|was|were|would|could|should)nt\b/gi, '$1 not')
-      .replace(/\bcant\b/gi, 'can not').replace(/\bim\b/gi,'i am')
-      .replace(/\b(you|they)re\b/gi,'$1 are');
-    if(expected.includes('yuan'))input=input.replace(/(?:¥|￥)\s*(\d{1,2})\b(?!\s*yuan)/g,'$1 yuan');
-    if(expected.includes('ms'))input=input.replace(/\b(?:miz|miss|mis|m\s+s)\b/gi,'ms');
-    if(expected.includes('bow'))input=input.replace(/\bbeau\b/gi,'bow');
-    if(expected.includes('bows'))input=input.replace(/\b(?:beaus|beaux)\b/gi,'bows');
-    if(expected.includes('pair'))input=input.replace(/\bpear\b/gi,'pair');
-    if (expected.includes('their') && !expected.includes('they'))
-      input = input.replace(/\bthey['’]re\b/gi, 'their');
-    const result = words(input).filter(w => !/^(u+h+|u+m+|e+r+m*|h+m+|a+h+|m{2,}|eh+)$/.test(w));
-    // In "too close to", only one of the two /tuː/ sounds is an intensifier.
-    const too = expected.indexOf('too');
-    if (too >= 0 && !result.includes('too')) {
-      const isToo = w => w === 'to' || w === 'two' || w === '2';
-      let at = result.findIndex((w, i) => isToo(w) && result[i+1] === expected[too+1]);
-      if (at < 0 && !expected.includes('to') && !expected.includes('two')) at = result.findIndex(isToo);
-      if (at >= 0) result[at] = 'too';
-    }
-    return result.map(w => {
-      if (!expected.includes(w)) {
-        const alt = aliases.get(w);
-        if (alt && expected.includes(alt)) return alt;
-        if ((w === 'to' || w === 'too') && expected.includes('two')) return 'two';
-        if (w === 'for' && expected.includes('four')) return 'four';
-      }
-      if (w === 'there' && expected.includes('their') && !expected.includes('there')) return 'their';
-      if (w === 'sum' && expected.includes('some')) return 'some';
-      if (w === 'here' && expected.includes('hear') && !expected.includes('here')) return 'hear';
-      if (w === 'right' && expected.includes('write') && !expected.includes('right')) return 'write';
-      if (w === 'no' && expected.length===1 && expected[0]==='know') return 'know';
-      if (w === '3' && expected.includes('three')) return 'three';
-      if (w === '6' && expected.includes('six')) return 'six';
-      if ((w === 'chee' || w === 'qi') && expected.includes('chi')) return 'chi';
-      if (w === 'y' && expected.includes('why')) return 'why';
-      if (w === 'knot' && expected.includes('not')) return 'not';
-      return w;
-    });
-  }
-
-  const aliases = new Map([
-    ['nayber','neighbour'], ['naybor','neighbour'], ['rite','write'], ['hi','high'],
-    ['bee','be'], ['sea','see'], ['eye','i'], ['dun','done'], ['yea','yeah'],
-    ['oar','or'], ['fourty','forty'], ['ate','eight'], ['ewe','you'],
-    ['shoo','shoe'], ['tale','tail'], ['yooan','yuan'], ['won','one'],
-    ['folty','forty'], ['foul','four'], ['sweeter','sweater'], ['festivul','festival']
-  ]);
-  // Unstressed words often disappear from short utterances. Never ignore
-  // them in isolation, when explicitly practised, or in a negative contrast.
-  const light = new Set('can could would should will me him them please very really also just be with'.split(' '));
-  const polarity = new Set(['not','never','no']);
-  function trimRestarts(tokens,expected) {
-    const out=[];
-    for (let i=0; i<tokens.length; i++) {
-      // ASR may keep a false start such as "fea... feel".
-      if (tokens[i].length>=2 && !expected.includes(tokens[i]) && !polarity.has(tokens[i]) &&
-          !lexicon().has(tokens[i]) && !numerals.has(tokens[i]) &&
-          expected.includes(tokens[i+1]) && tokens[i+1].startsWith(tokens[i])) continue;
-      out.push(tokens[i]);
-      for (let n=Math.min(8,Math.floor(out.length/2)); n>0; n--) {
-        const tail=out.slice(-n);
-        if (tail.every((w,j)=>out[out.length-2*n+j]===w) &&
-            !tail.some(w=>expected.indexOf(w)!==expected.lastIndexOf(w))) {
-          out.splice(-n);
-          break;
-        }
-      }
-    }
-    return out;
-  }
-
-  // "se moon", "wis me", "fol a rest": an accent on a small word should not
-  // read as an extra, unrelated word. Only small words from the target qualify.
-  const accent = w => w.replace(/^d(?!o)/,'th').replace(/th/g,'s').replace(/z/g,'s')
-    .replace(/r/g,'l').replace(/v/g,'w').replace(/^sa$/,'se').replace(/f$/,'s');
-  function smallWord(w, expected) {
-    if (expected.includes(w) || polarity.has(w) || numerals.has(w) || lexicon().has(w)) return w;
-    return expected.find(v => (weak.has(v) || light.has(v)) && accent(v) === accent(w)) || w;
-  }
-
-  function evaluate(target, transcript, focus) {
-    const text = String(transcript ?? '').trim();
-    const expected = words(target);
-    const spoken = spokenWords(text, expected).map(w => smallWord(w, expected));
-    const tokens = [];
-    for (let i = 0; i < spoken.length; i++) {
-      let w = spoken[i];
-      // Some devices split a compound into two words. Join only if the
-      // expected form or course lexicon supports the full compound.
-      const pair = w + spoken[i + 1];
-      if (i + 1 < spoken.length && (expected.some(v => same(v, pair)) || lexicon().has(pair))) {
-        w = pair;
-        i++;
-      } else if (!expected.includes(w) && !lexicon().has(w) &&
-                 expected.some((v,j)=>j && expected[j-1]+v===w)) {
-        const j=expected.findIndex((v,k)=>k && expected[k-1]+v===w);
-        tokens.push(expected[j-1]);
-        w=expected[j];
-      }
-      if (w !== tokens.at(-1) || expected.indexOf(w) !== expected.lastIndexOf(w)) tokens.push(w);
-    }
-    const keys = new Set(content(words(Array.isArray(focus) ? focus.join(' ') : focus)));
-    const important = content(expected);
-    const amount = important.some(w=>numerals.has(w));
-    const skip = w => (light.has(w) || (amount && w==='yuan')) && !keys.has(w);
-    const core = important.filter(w=>!skip(w));
-    const need = core.length ? core : important.length ? important : expected;
-    const spokenCore = important.length ? content(tokens) : tokens;
-    const heard = trimRestarts(core.length ? spokenCore.filter(w=>!skip(w)) : spokenCore,need);
-    if (!need.length || !heard.length) return {ok:false, score:0, text, missing:need[0]};
-    // "Why don't we …?" and "Why not …?" both suggest an action.
-    // Omitting "not" turns that suggestion into a different question.
-    const suggestion = need[0] === 'why' && need[1] === 'not';
-    if (suggestion) {
-      keys.add('why');
-      keys.add('not');
-      if (need[2]) keys.add(need[2]);
-      const object = need.slice(3).find(w=>!['some','our','more','a'].includes(w));
-      if (object) keys.add(object);
-    }
-    if (need.includes('chi')) {
-      keys.add('chi');
-      for (const number of ['three', 'six']) if (need.includes(number)) keys.add(number);
-    }
-    for(const n of need)if(numerals.has(n)||polarity.has(n)||['before','after','earlier','later'].includes(n))keys.add(n);
-    const priceQuestion=expected[0]==='how'&&expected[1]==='much';
-    if (priceQuestion) {
-      keys.add('how'); keys.add('much');
-      if (need[2]) keys.add(need[2]);
-    }
-    let total = 0, hits = 0, next = 0, missing, missedKey = false;
-    for (const word of need) {
-      let best = 0, index;
-      for (let i = next; i < heard.length; i++) {
-        const value = credit(word, heard[i]);
-        if (value > best) { index = i; best = value; }
-        if (best === 100) break;
-      }
-      if (best) {
-        next = index + 1;
-        total += best;
-        hits++;
-      } else {
-        missing ??= word;
-        if (keys.has(word)) missedKey = true;
-      }
-    }
-    // Keep the phrase ending on short prompts (e.g. "watch a lion dance").
-    // A dropped word is much less concerning than replacing it with a
-    // different content word. Don't allow a substitution as two omissions.
-    const maxOmissions = Math.min(need.length-1,Math.floor(need.length*0.4));
-    const incomplete = hits<need.length && (heard.length>hits ||
-      (need.length<=3 && missing===need.at(-1)));
-    const wrongSuggestion = suggestion && (heard[0] !== 'why' || heard[1] !== 'not' ||
-      heard.slice(2).includes('not') || (hits < need.length && heard.length > hits));
-    const priceReply=expected.includes('yuan') && ['it','they'].includes(expected[0]);
-    const wrongForm=(priceQuestion || priceReply) && (expected.includes('is') && tokens.some(w=>w==='are'||w==='they') ||
-      expected.includes('are') && tokens.some(w=>w==='is'||w==='it'));
-    const conflict = wrongForm || wrongSuggestion || heard.some(w => (polarity.has(w) || numerals.has(w) || lexicon().has(w)) &&
-      !need.some(v => same(v,w)));
-    const ok = !conflict && !missedKey && !incomplete && hits >= need.length - maxOmissions &&
-      heard.length - hits <= maxOmissions && !(expected.length >= 3 && tokens.length === 1);
-    const percent = Math.round(total / Math.max(need.length, heard.length));
-    const exact = expected.join(' ') === words(text).join(' ');
-    const score=ok ? exact ? 100 : Math.min(98,Math.max(80,percent)) : Math.min(79,percent);
-    return {ok, score, text, missing, conflict};
-  }
-
-  const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let serviceDown = false;
-  function canRecognize() {
-    return !!(window.isSecureContext && Recognizer && !serviceDown);
-  }
-  function canRecord() {
-    return !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-  }
-
-  const insecure = '请从 HTTPS 网页或本机 localhost 打开，才能使用麦克风。';
-  const denied = '未获麦克风权限，请在浏览器或系统设置中允许本站使用麦克风。';
-  const unavailable = '没有可用麦克风，请检查设备和系统权限。';
-  const recognitionErrors = {
-    'not-allowed': denied,
-    'service-not-allowed': '浏览器未授权语音识别服务，可改用录音自评。',
-    'network': '语音识别服务连接失败，可改用录音自评。',
-    'language-not-supported': '设备未安装英文识别服务，可改用录音自评。',
-    'audio-capture': unavailable,
-    'no-speech': '没有听清，请靠近麦克风再试一次。'
-  };
-  function recognize(target, focus) {
-    return runVoice(true, (job, end) => {
-      if (!canRecognize()) return end(null, new Error(window.isSecureContext ? '此设备无法识别语音，可改用录音自评。' : insecure));
-      const recognizer = new Recognizer();
-      recognizer.lang = 'en-US';
-      recognizer.interimResults = false;
-      recognizer.continuous = false;
-      recognizer.maxAlternatives = 3;
-      const fail = type => {
-        if (session !== job) return;
-        if (type !== 'no-speech' && type !== 'aborted') serviceDown = true;
-        end(null, new Error(recognitionErrors[type] || '语音识别不可用，可改用录音自评。'));
-      };
-      recognizer.onresult = event => {
-        const results = Array.from(event.results);
-        const primary = results.map(result => result[0]?.transcript || '').join(' ').trim();
-        if (!words(primary).length) return fail('no-speech');
-        const first = evaluate(target, primary, focus);
-        // A clearly recognized different vocabulary item is meaningful.
-        // Don't override it with a weak guess further down the ASR list.
-        if (!first.ok && !first.conflict && results.length === 1 && !lexicon().has(words(primary).join(' '))) {
-          const [best, ...others] = Array.from(results[0]);
-          for (const alternative of others.slice(0, 2)) {
-            if (best.confidence && alternative.confidence &&
-                best.confidence - alternative.confidence > .22) continue;
-            const retry = evaluate(target, alternative.transcript, focus);
-            if (retry.ok) return end(retry);
-          }
-        }
-        end(first);
-      };
-      recognizer.onerror = event => fail(event.error);
-      recognizer.onend = () => fail('no-speech');
-      job.release = () => {
-        recognizer.onresult = recognizer.onerror = recognizer.onend = null;
-        recognizer.abort();
-      };
-      job.timeout = setTimeout(() => fail('network'), 18000);
-      try { recognizer.start(); } catch (err) { fail(err.name === 'NotAllowedError' ? 'not-allowed' : 'unknown'); }
-    });
-  }
-
-  function record() {
-    return runVoice(true, (job, end) => {
-      if (!canRecord()) return end(null, new Error(window.isSecureContext ? '浏览器不支持录音，请更换系统浏览器。' : insecure));
-      job.finish = () => end(null, new Error('麦克风尚未就绪，请允许录音后重试。'));
-      job.timeout = setTimeout(job.finish, 30000);
-      navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}).then(stream => {
-        const close = () => stream.getTracks().forEach(track => track.stop());
-        if (session !== job) return close();
-        job.release = close;
-        const chunks = [];
-        // The browser default is intentional: iOS can record MP4, Chromium commonly uses WebM.
-        const recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
-        recorder.onerror = () => end(null, new Error('录音失败，请检查麦克风后重试。'));
-        recorder.onstop = () => {
-          if (!chunks.length) return end(null, new Error('录音为空，请重新录制。'));
-          end(new Blob(chunks, {type: recorder.mimeType || chunks[0].type}));
-        };
-        job.finish = () => {
-          if (recorder.state === 'recording') recorder.stop();
-        };
-        job.release = () => {
-          recorder.ondataavailable = recorder.onerror = recorder.onstop = null;
-          try { job.finish(); } finally { close(); }
-        };
-        recorder.start();
-        clearTimeout(job.timeout);
-        job.timeout = setTimeout(job.finish, 12000);
-      }).catch(err => {
-        const blocked = ['NotAllowedError', 'SecurityError'].includes(err.name);
-        end(null, new Error(blocked ? denied : unavailable));
-      });
-    });
-  }
-
-  function finishRecord() {
-    session?.finish?.();
-  }
-
-  // Reject empty recordings when the local codec supports decoding. A codec
-  // error alone is inconclusive, so still allow playback-based self-review.
-  async function silent(blob) {
-    if (!blob?.size) return true;
+  async function openMic() {
+    if (micReady()) { micContext.resume().catch(() => {}); return true; }
+    if (!canListen()) throw new Error(insecure);
+    closeMic();
+    const turn = ++opening;
+    const Device = window.AudioContext || window.webkitAudioContext;
+    micContext ??= new Device();
+    micContext.resume().catch(() => {});
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    let stream;
     try {
-      const ctx = new OfflineAudioContext(1, 1, 16000);
-      const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-      const samples = audio.getChannelData(0);
-      let audible = 0;
-      for (let i = 0; i < samples.length; i += 320) {
-        let sum = 0;
-        for (let j = i; j < Math.min(i + 320, samples.length); j++) sum += samples[j] * samples[j];
-        if (sum / 320 > .000012 && ++audible >= 4) return false;
-      }
-      return true;
-    } catch { return false; }
+      stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+    } catch (err) {
+      throw new Error(['NotAllowedError', 'SecurityError'].includes(err.name) ? denied : '没有找到可用的麦克风。');
+    }
+    if (turn !== opening) {
+      stream.getTracks().forEach(track => track.stop());
+      const gone = new Error('已停止'); gone.name = 'AbortError'; throw gone;
+    }
+    micStream = stream; lost = false; noise = .004;
+    stream.getAudioTracks().forEach(track => { track.onended = () => { if (micStream === stream) lost = true; }; });
+    analyser = micContext.createAnalyser();
+    analyser.fftSize = 2048;
+    samples = new Float32Array(analyser.fftSize);
+    const mute = micContext.createGain();
+    mute.gain.value = 0;
+    micContext.createMediaStreamSource(stream).connect(analyser);
+    analyser.connect(mute); mute.connect(micContext.destination);
+    // Learn the room while nobody has been asked to speak and no clip is playing.
+    meter = setInterval(() => { if (!session) { const {rms} = measure(); if (rms) noise += (rms - noise) * (rms < noise ? .3 : .04); } }, 60);
+    return true;
+  }
+
+  function closeMic() {
+    opening++;
+    clearInterval(meter);
+    micStream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
+    micStream = analyser = null;
+    micContext?.suspend().catch(() => {});
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
+  }
+
+  // Loudness, and whether the sound has the steady pitch of a voice (75 to 500 Hz).
+  // A clap, a knock or rustling is loud but has no pitch.
+  function measure() {
+    if (!analyser) return {rms: 0, pitch: 0, voiced: false};
+    analyser.getFloatTimeDomainData(samples);
+    const jump = Math.max(1, Math.round(micContext.sampleRate / 8000)), rate = micContext.sampleRate / jump;
+    const x = [];
+    for (let i = 0; i + jump <= samples.length; i += jump) {
+      let sum = 0;
+      for (let j = 0; j < jump; j++) sum += samples[i + j];
+      x.push(sum / jump);
+    }
+    const mean = x.reduce((a, b) => a + b, 0) / x.length;
+    let power = 0;
+    for (let i = 0; i < x.length; i++) { x[i] -= mean; power += x[i] * x[i]; }
+    const rms = Math.sqrt(power / x.length);
+    let best = 0, pitch = 0;
+    const from = Math.floor(rate / 500), to = Math.min(Math.ceil(rate / 75), Math.floor(x.length * .6));
+    for (let lag = from; lag <= to && power; lag++) {
+      let cross = 0, a = 0, b = 0;
+      for (let i = 0; i + lag < x.length; i++) { cross += x[i] * x[i + lag]; a += x[i] * x[i]; b += x[i + lag] * x[i + lag]; }
+      const match = cross / Math.sqrt(a * b || 1);
+      if (match > best) { best = match; pitch = lag; }
+    }
+    return {rms, pitch, voiced: best > .55};
+  }
+
+  // Resolves {ok}. "wait" is the time allowed to begin; a started sentence may finish.
+  function hearVoice({need = .3, wait = 8, onLevel} = {}) {
+    return runVoice(true, (job, end) => {
+      const began = performance.now();
+      let last = began, spoken = 0, lastVoice = 0, lastPitch = 0, peak = 0, run = 0, burst = 0, top = 0;
+      // The vowel in "six" lasts about a tenth of a second.
+      const hold = need < .2 ? .1 : .15;
+      const pitches = [];
+      const tick = setInterval(() => {
+        const now = performance.now(), dt = Math.min(.12, (now - last) / 1000);
+        last = now;
+        if (!micReady()) return end(null, new Error('麦克风断开了，请重新开始听。'));
+        if (micContext.state !== 'running') micContext.resume().catch(() => {});
+        const {rms, voiced, pitch} = measure();
+        peak = Math.max(peak, rms);
+        const gate = Math.max(.007, noise * 2.6);
+        if (rms > gate && voiced) { lastPitch = now; top = Math.max(top, rms); if (rms > top * .3) run += dt; pitches.push(pitch); }
+        const speaking = rms > gate && now - lastPitch < 170;
+        // A knock dies away at once. Only a sound that holds its pitch joins the total.
+        if (speaking) {
+          burst += dt;
+          if (run >= hold) { spoken += burst; burst = 0; lastVoice = now; }
+        } else {
+          run = burst = top = 0;
+          noise += (rms - noise) * (rms < noise ? .2 : .015);
+        }
+        const elapsed = (now - began) / 1000, quiet = lastVoice ? (now - lastVoice) / 1000 : elapsed;
+        onLevel?.({level: Math.min(1, rms / (gate * 4)), left: Math.max(0, 1 - elapsed / wait), started: spoken >= .1, share: Math.min(1, spoken / need)});
+        if (spoken >= need && (quiet > .42 || spoken > need * 3 + 2)) {
+          // A machine holds one note. A voice moves, even in a short sentence.
+          const middle = [...pitches].sort((a, b) => a - b)[pitches.length >> 1];
+          const flat = pitches.filter(v => Math.abs(v - middle) <= 1).length / pitches.length;
+          if (spoken < 1.2 || flat < .92) return end({ok: true, spoken, flat});
+          spoken = 0; pitches.length = 0;
+        }
+        if (elapsed > wait && (quiet > .6 || elapsed > wait + 7)) end({ok: spoken >= need * .75, spoken, dead: peak < 1e-5});
+      }, 40);
+      job.release = () => clearInterval(tick);
+    });
+  }
+
+  // Practice scenes ask with one tap. Opening the microphone needs that tap on phones.
+  const needFor = text => {
+    const count = String(text || '').trim().split(/\s+/).length;
+    return count < 2 ? .13 : Math.min(.8, .16 + count * .09);
+  };
+  async function recognize(target) {
+    const call = ++calls;
+    await openMic();
+    if (call !== calls) { const gone = new Error('已停止'); gone.name = 'AbortError'; throw gone; }
+    const result = await hearVoice({need: needFor(target), wait: 8});
+    if (!result.ok) throw new Error('没有听到声音。靠近一点，大声再读一次。');
+    return result;
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopVoice();
+    if (document.hidden) { stopVoice(); closeMic(); }
     runClock();
   });
-  window.addEventListener('pagehide', stopVoice);
+  window.addEventListener('pagehide', () => { stopVoice(); closeMic(); });
   window.Sound = Object.freeze({
-    unlock, setEnabled, battle, fx, say, recognize, record, finishRecord, play,
-    canRecognize, canRecord, stopVoice, evaluate, silent
+    unlock, setEnabled, battle, fx, say, stopVoice,
+    openMic, closeMic, micReady, canListen, hearVoice, recognize, needFor
   });
 })();

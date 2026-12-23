@@ -31,9 +31,7 @@ const findUnit=f=>units.find(u=>u.grade===f.grade&&u.term===(f.term||'上册')&&
 let saved,blocked=false
 try{saved=JSON.parse(localStorage.getItem(key))}catch{blocked=true}
 let db=saved||{active:0,enabled:true,players:[G.player('玩家一'),G.player('玩家二')]}
-let p=db.players[db.active],u=findUnit(p.filter),idx=0,screen='home',timer,session=0,selection=[],shuffle=[],mic={},term
-const stage=()=>u.stages[idx],state=()=>G.state(p,u,idx),battle=()=>state().run,question=()=>G.current(state(),stage())
-const errors=s=>Object.keys(s.errors).length
+let p=db.players[db.active],u=findUnit(p.filter),screen='home',timer,term
 const rankName=who=>G.ranks[G.tier(who)]
 const avatar=(n=db.active)=>`<span class="avatar a${n}"><i></i></span>`
 const starRow=who=>G.tier(who)===6?icon('star','lit')+' × '+(who.stars-30):[0,1,2,3,4].map(i=>icon('star',i<who.stars%5?'lit':'')).join('')
@@ -46,7 +44,8 @@ function save(){
   try{localStorage.setItem(key,JSON.stringify(db))}catch{blocked=true}
   if(blocked)toast('当前浏览器无法保存进度，请允许本地存储')
 }
-function stop(){session++;Sound.stopVoice();mic={};selection=[];shuffle=[]}
+const tapMode={on:false}
+function stop(){Sound.stopVoice()}
 function close(){if(dialog.open)dialog.close();Sound.stopVoice()}
 function panel(title,body,cl=''){
   if(dialog.contains($('#toast')))document.body.append($('#toast'))
@@ -60,7 +59,8 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoun
 function enter(name){
   tickStudy()
   stop();close();screen=name;document.body.className=name;window.scrollTo(0,0)
-  Sound.battle(name==='fight')
+  if(name!=='quest')Sound.closeMic()
+  Sound.battle(false)
 }
 const soundBtn=()=>ib('audio',db.enabled?'sound':'mute',db.enabled?'关闭音乐音效':'开启音乐音效')
 const world=()=>({sky:window.SkyWorld,harbor:window.Harbor,aurora:window.Aurora})[u?.theme]
@@ -78,7 +78,7 @@ function home(){
   G.calendar(p);save()
   u=findUnit(p.filter)
   const f=p.filter, missing=f.unit&&!u, open=G.accessible(p,u,units)
-  const completed=u?u.stages.filter((_,i)=>G.state(p,u,i).clear).length:0
+  const completed=u?Object.keys(G.quest(p,u.id).clear).length:0,totalStages=u?QuestData[u.id].stages.length+1:0
   const links=units.slice(0,4).sort((a,b)=>a.unit-b.unit)
   const shortcut=links.map(item=>btn(item===units[0]?'quick':'direct:'+units.indexOf(item),
     unitName(item.unit,item.subject)+icon(G.accessible(p,item,units)?'right':'lock'),'quick jump-unit')).join('')
@@ -99,11 +99,11 @@ function home(){
     ${rail('medals','rank','成就',available(p,'medals'))}
   </aside>
   <section class="gate">
-    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${u.stages.length}</small>`:shortcut}</div>
+    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}</div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
     ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' '+lockLabel(u),'closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>
-  <nav>${tabs.map(([a,r,t])=>btn(a,relic(r)+`<span>${t}</span>`+(a==='mistakes'&&Object.values(p.history).some(x=>!x.fixed||dueNow(x))?'<i class="alert"></i>':''),a==='home'?'active':'')).join('')}</nav>
+  <nav>${tabs.map(([a,r,t])=>btn(a,relic(r)+`<span>${t}</span>`+(a==='mistakes'&&openMisses().length?'<i class="alert"></i>':''),a==='home'?'active':'')).join('')}</nav>
   </div>`
 }
 function picker(kind){
@@ -150,7 +150,7 @@ function board(){
 function stats(){
   panel('段位与战绩',`<div class="center medal">${relic('rank')}<h3>${rankName(p)}</h3><div class="stars">${starRow(p)}</div><p>Lv.${G.level(p)} · ${p.xp} 经验　${p.totals.wins} 胜　最高 ${p.totals.combo} 连击</p></div>
   <p>${G.ranks.join('　›　')}</p>
-  <p>胜利升 1 星，失败掉 1 星，最低 0 星。每 5 星晋级，王者可继续积星。复活战本身不计输赢。</p>
+  <p>胜利升 1 星，失败掉 1 星，最低 0 星。每 5 星晋级，王者可继续积星。练错题不计输赢。</p>
   ${line(p.season+' 赛季 · 最高 '+p.peak+' 星','本月参战后，下月可领 '+(100+50*Math.min(6,Math.floor(p.peak/5)))+' 金币', '',relic('chest'))}
   <p>月末按最高段位结算，参战玩家保留一半星数，向下取整。</p>
   ${p.seasons.map((s,i)=>line(s.month+' 赛季',s.coins+' 金币',btn('claim:season:'+i,s.claimed?'已领取':'领取','blue',s.claimed?'disabled':''))).join('')}`)
@@ -162,13 +162,13 @@ function gear(){
   ${Object.entries(G.gear).filter(([,g])=>g.icon).map(([id,g])=>{
     const got=id in p.owned,l=p.owned[id],cost=(l+1)*60
     return line(g.name+(got?' +'+l:''),g.desc,got?`<div class="stack">${btn('wear:'+id,p.equip[id]?'卸下':'装备','blue')}${l<3?btn('boost:'+id,`强化 ${cost}`,'ghost'):''}</div>`:lockText(id),relic(g.icon))
-  }).join('')}<p>通关掉落装备和皮肤。强化上限 +3，装备属性在下一场战斗生效。赤焰骑士与月华剑圣分别在第 4 和第 5 关解锁。</p>`)
+  }).join('')}<p>闯关掉落装备和皮肤，强化上限 +3。</p>`)
 }
 function lockText(id){
   const i=units[0]?.stages.findIndex(x=>x.loot===id)
-  return `<small>${icon('lock')} 第 ${i+1} 关</small>`
+  return `<small>${icon('lock')} ${i===4?'BOSS':'第 '+(i+1)*3+' 关'}</small>`
 }
-Guardian.init(()=>({player:p,unit:u?gradeName(u.grade)+u.subject+' · '+unitName(u.unit,u.subject):'',save,notify:toast}))
+
 // Phones keep old pages for a long time. Compare with the published page and
 // refresh from the lobby or the map only, where every save is already written.
 const build=new URL(document.currentScript?.src||location.href).searchParams.get('v')||''
@@ -193,11 +193,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersi
 window.addEventListener('pageshow',checkVersion)
 function settings(){
   panel('游戏设置',line('背景音乐与音效','不影响英语示范读音',btn('audio',db.enabled?'已开启':'已关闭','blue'))+
-    line('学习间歇','累计练习到时，下个回合前休息 2 分钟。后台和读课文不计时。',btn('minutes',(p.minutes||15)+' 分钟','blue'))+
-    line('家长管理','设置四位密码，查看本玩家的确认记录。',btn('guardian','管理','blue'))+
+    line('学习间歇','累计练习到时，下个回合前休息 2 分钟。后台不计时。',btn('minutes',(p.minutes||15)+' 分钟','blue'))+
     line('切换玩家',esc(p.name),btn('players','选择','ghost'))+
-    line('远征规则','小关正确率至少 80%，复活战每道错题连对两次。BOSS 的四项能力各自达标，方可通关。')+
-    line('口语与隐私','识别由浏览器提供，可能使用联网服务。可选录音回放自评，录音不保存到游戏存档。')+
+    line('远征规则','轮到你时及时开口。每关三颗心，没及时说就掉一颗，掉完要重来。')+
+    line('麦克风与隐私','手机只在本地判断有没有人在说话。不录音、不保存、不上传。它不判断发音是否准确。')+
     line('本地存档','仅在同一设备、浏览器和网址下保留。清除网站数据会清空存档。')+
     line('游戏版本',build||'本地')+
     line('教材版本',Object.entries(subjects).map(([k,v])=>k+' · '+v).join('<br>')))
@@ -211,7 +210,7 @@ function tickStudy(){
   checkpoint=now
   const clock=p.studyClock??={elapsed:0,last:0}
   if(now-clock.last>=breakLength||clock.last>now)clock.elapsed=0
-  if(visible&&['fight','rush','lab','festival','lane','market','relay'].includes(screen)&&delta<breakLength){
+  if(visible&&['quest','rush','lab','festival','lane','market','relay'].includes(screen)&&delta<breakLength){
     clock.elapsed+=delta;clock.last=now
   }
   if(clock.until&&now>=clock.until){clock.elapsed=0;delete clock.until}
@@ -223,7 +222,7 @@ const showBreak=until=>{
   d.className='take-break'
   d.innerHTML=`<div class="inner center">${relic('book')}<h2>本段练习结束</h2>
     <p>放下手机，站起来走一走。试试不看屏幕，用英语说出一个节日、月份和食物。</p>
-    <strong class="amber"></strong><p>已保留进度。休息时可以退出战斗，回地图读课文。</p>
+    <strong class="amber"></strong><p>已保留进度。休息时可以退出战斗，回到地图。</p>
     <button class="blue fill">知道了</button></div>`
   document.body.append(d)
   const refresh=()=>{
@@ -236,17 +235,16 @@ const showBreak=until=>{
   refresh();d.showModal()
 }
 document.addEventListener('click',event=>{
-  const next=event.target.closest('[data-act=next]')
-  const start=event.target.closest('[data-rush=start],[data-lab=batch],[data-lab=hard],[data-lab^="pick:"],[data-act^="lab:"],[data-ar=practice],[data-ar^="word:"],[data-fw^="tab:"],[data-fw^="next:"],[data-fw=redo],[data-act=resume],[data-act^="refresh:"],[data-act=festival],[data-act=lane],[data-lane=restart],[data-lane=next]')
-  if(!start&&!next&&!event.target.closest('[data-act=relay],[data-rl=next],[data-rl=restart],[data-act=market],[data-mk=next],[data-mk=reset]'))return
+  const start=event.target.closest('[data-rush=start],[data-lab=batch],[data-lab=hard],[data-lab^="pick:"],[data-act^="lab:"],[data-ar=practice],[data-ar^="word:"],[data-fw^="tab:"],[data-fw^="next:"],[data-fw=redo],[data-act^="quest:"],[data-act=redo],[data-qs=again],[data-qs=next],[data-act=festival],[data-act=lane],[data-lane=restart],[data-lane=next]')
+  if(!start&&!event.target.closest('[data-act=relay],[data-rl=next],[data-rl=restart],[data-act=market],[data-mk=next],[data-mk=reset]'))return
   const clock=tickStudy();save()
-  if(!clock.until||next&&(battle()?.feedback?.failed||battle()?.feedback?.pass))return
+  if(!clock.until)return
   event.preventDefault();event.stopPropagation()
   showBreak(clock.until)
 },true)
 function checkpointTime(){
   const value=tickStudy()
-  if(!visible||!['fight','rush','lab','festival','lane','market','relay'].includes(screen))return
+  if(!visible||!['quest','rush','lab','festival','lane','market','relay'].includes(screen))return
   // A background tab must never restore stale gameplay over a newer save.
   try{
     const latest=JSON.parse(localStorage.getItem(key))
@@ -259,38 +257,43 @@ setInterval(()=>{if(visible)checkpointTime()},10000)
 document.addEventListener('visibilitychange',()=>{checkpointTime();visible=!document.hidden})
 window.addEventListener('pagehide',checkpointTime)
 
+const questData=()=>QuestData[u.id]
+function said(unit=u){
+  const total=QuestData[unit.id].stages.reduce((n,s)=>n+s.lines.length,0)
+  return [Object.keys(G.quest(p,unit.id).said).length,total]
+}
 function map(){
   if(!u||!G.accessible(p,u,units))return home()
   enter('map')
-  const states=u.stages.map((_,i)=>G.state(p,u,i))
-  const done=states.filter(s=>s.clear).length
-  idx=states.findIndex(s=>s.run||errors(s))
-  if(idx<0)idx=Math.min(done,u.stages.length-1)
-  const points=u.stages.length===5?[[18,80],[74,67],[25,48],[73,34],[48,13]]:u.stages.map((s,i,arr)=>[i===arr.length-1?50:i%2?73:24,83-i*69/(arr.length-1)])
+  const data=questData(),q=G.quest(p,u.id),n=data.stages.length+1
+  let next=Array.from({length:n},(_,i)=>i).find(i=>!q.clear[i])
+  if(next===undefined)next=n-1
+  const points=Array.from({length:n},(_,i)=>[i===n-1?50:i%2?73:25,95-i*89/(n-1)])
   const route=points.map(([x,y],i)=>i?`Q ${points[i-1][0]} ${y} ${x} ${y}`:`M ${x} ${y}`).join(' ')
-  root.innerHTML=`<div class="mapWrap${worldClass()}">${world()?.map()||''}
-    <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　${gradeName(u.grade)}${u.term}</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
-    <div class="land">
+  const [a,b]=said()
+  root.innerHTML=`<div class="mapWrap long${worldClass()}">${world()?.map()||''}
+    <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　课文 ${a} / ${b} 句</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
+    <div class="land"><div class="trailwrap">
     <svg class="route" preserveAspectRatio="none" viewBox="0 0 100 100"><path d="${route}"/><path class="trail" d="${route}"/></svg>
     ${points.map(([x,y],i)=>{
-      const s=states[i],locked=i>done,boss=u.stages[i].kind==='boss'
-      return btn('stage:'+i,`<div class="stone">${locked?icon('lock'):s.clear?icon('check'):icon('sword')}</div>
-      <span><b>${boss?'BOSS':'0'+(i+1)} · ${esc(u.stages[i].name)}</b><small>${errors(s)?'复活战 '+errors(s):s.run?'战斗中':s.clear?'已通关 '+s.best+'%':boss?'综合挑战':u.stages[i].questions[0].skill+' · '+u.stages[i].enemy}</small></span>`,'node '+(x>60?'left ':'')+(locked?'locked':s.clear?'done':'now')+(boss?' boss':''),`style="left:${x}%;top:${y}%"`)
-    }).join('')}</div>
+      const s=data.stages[i],open=G.questOpen(p,u,i),stars=q.clear[i]||0,boss=!s
+      return btn('stage:'+i,`<div class="stone">${!open?icon('lock'):stars?icon('check'):icon('sword')}</div>
+      <span><b>${boss?'BOSS · 终章对决':esc(s.title)}</b><small>${boss?'整单元综合对话':'P'+s.page+' · '+(stars?'已通关 '+'★'.repeat(stars):s.lines.length+' 句')}</small></span>`,'node '+(x>60?'left ':'')+(!open?'locked':stars?'done':i===next?'now':'')+(boss?' boss':''),`style="left:${x}%;top:${y}%"`)
+    }).join('')}</div></div>
     ${activityBar()}
     <div class="mapfoot">${btn('mistakes',relic('tasks')+'错题本','footbtn')}
-    <div class="grow"><small>地图进度　${done} / ${states.length}</small>${gold('stage:'+idx,states[idx].run?'继续战斗':errors(states[idx])?'进入复活战':done===states.length?'再战首领':'挑战第 '+(idx+1)+' 关')}</div>
+    <div class="grow"><small>关卡进度　${Object.keys(q.clear).length} / ${n}</small>${gold('stage:'+next,Object.keys(q.clear).length===n?'再战首领':next===n-1?'挑战 BOSS':'挑战第 '+(next+1)+' 关')}</div>
     ${btn('gear',relic('armor')+'英雄','footbtn')}</div></div>`
+  $('.node.now,.node.boss')&&($('.node.now')||$('.node.boss')).scrollIntoView({block:'center'})
 }
 function activityBar(){
   const entry=(act,icon,title,subtitle)=>btn(act,(act==='arsenal'?Arsenal.icon():relic(icon))+`<div><b>${title}</b><small>${subtitle}</small></div>`,'portal')
   return `<div class="portals">
-    ${window.ReaderData?.[u.id]?entry('reader','book','课文精读','逐页研读'):''}
-    ${u.vocab?.length?entry('lab','tasks','听写营','认·读·写'):''}
+    ${u.vocab?.length?entry('lab','tasks','单词营','认·读·造句'):''}
     ${u.rush?entry('rush','sword','疾风试炼','听说闪避'):''}
     ${window.FestivalData?.[u.id]?entry('festival','chest','节日工坊','拼故事·贺卡'):''}
     ${window.LaneData?.[u.id]?entry('lane','chest','六尺巷','推墙·协商'):''}
-    ${window.RelayData?.[u.id]?entry('relay','chest','极光接力','听·踢·写·说'):''}
+    ${window.RelayData?.[u.id]?entry('relay','chest','极光接力','听·踢·说'):''}
     ${window.MarketData?.[u.id]?entry('market','chest','星潮集市','询价·结账'):''}
     ${u.rush&&window.Arsenal?entry('arsenal','','武器库','掌握解锁'):''}
   </div>`
@@ -298,8 +301,8 @@ function activityBar(){
 function lab(word){
   if(!u?.vocab?.length||!G.accessible(p,u,units))return
   enter('lab')
-  return WordLab.open({root,unit:u,exit:map,word,icon,esc,soundBtn,spellHint,save,
-    progress:progressFor('lab'),rush:progressFor('rush'),weapons:arsenal})
+  return WordLab.open({root,unit:u,exit:map,word,icon,esc,soundBtn,save,
+    progress:progressFor('lab'),rush:progressFor('rush'),weapons:arsenal,bank:questData().bank})
 }
 function arsenal(){
   if(!u?.rush||!G.accessible(p,u,units))return
@@ -312,39 +315,40 @@ function progressFor(id){
   const data=unitsOfPlayer[u.id]??={}
   return data[id]??={}
 }
-function openPage(page,back){
-  if(!window.ReaderData?.[u?.id]||!G.accessible(p,u,units))return
-  const progress=progressFor('reader')
-  if(page){
-    progress.page=page
-    if(!progress.saved?.includes(page))progress.original=false
-  }
-  enter('reader')
-  return Reader.open({root,unit:u,exit:back?resume:map,icon,soundBtn,progress,save,back})
-}
 function inspect(i){
-  if(i&&!G.state(p,u,i-1).clear)return toast('先通过上一关，再来挑战')
-  idx=i
-  const s=state(),a=stage(),boss=a.kind==='boss',n=errors(s)
-  if(s.run)return resume()
-  panel(`第 ${i+1} 关 · ${a.name}`,`<div class="intro"><div>${Fighters.draw(a.kind)}</div><section><h3>${a.enemy}</h3><p>${a.rule}</p></section></div>
-    ${a.lesson?`<div class="lesson-preview"><b>本关要学会</b><p>${esc(a.lesson.goal)}</p>${btn('lesson:'+i+':0:intro',icon('book')+' 战前研读 · '+a.lesson.cards.length+' 张讲解卡 '+icon('right'),'blue fill')}</div>`:''}
-    ${n?line('复活战 · '+n+' 道错题','每道错题必须连对两次。'+(s.pending?'完成即可领取胜利奖励。':'补完后请重打本关。')):line(a.questions.length+' 题 · '+(boss?'每项 ≥ 80%':'答对至少 '+Math.ceil(a.questions.length*.8)+' 题'),(boss&&a.variants?.length?'重打会换一套题。':'')+'每道错题都需要在复活战中连对两次。')}
-    ${!s.clear&&G.gear[a.loot]?line('首次通关',G.gear[a.loot].name,'',relic(G.gear[a.loot].icon||'chest')):''}
-    ${gold('resume',n?'进入复活战':'开始战斗')}`)
+  const data=questData(),s=data.stages[i]
+  if(!G.questOpen(p,u,i))return toast('先通过上一关，再来挑战')
+  const q=G.quest(p,u.id)
+  panel(s?'P'+s.page+' · '+esc(s.title):'BOSS · 终章对决',`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?'限时英语对话':'整单元综合对话'}</h3><p>${s?'本关单词　'+s.words.map(esc).join('、'):'听英文选中文，拼中文句子，再看着中文说英文。'}</p></section></div>
+    ${line('自动开口','对方说完就轮到你，不用按按钮。单词 5 秒、句子 8 秒内要开口。')}
+    ${line('三颗心','没及时说会掉一颗心，掉完就要重来。')}
+    ${line('拖动人物','手指按住人物拖着走，躲开红圈，捡能量和金币。')}
+    ${q.clear[i]?`<p>最好成绩　${'★'.repeat(q.clear[i])}</p>`:''}
+    <p class="amber" id="mic-note" role="status"></p>
+    ${gold('quest:'+i,'开始战斗')}${btn('questtap:'+i,'没有麦克风，改用点按','ghost fill')}`)
 }
-function resume(){
-  if(!G.accessible(p,u,units)||!G.begin(p,u,idx))return
+async function startQuest(i,only){
+  if(!G.accessible(p,u,units)||!only&&!G.questOpen(p,u,i))return
   const {until}=tickStudy()
-  if(until&&!battle()?.feedback)return showBreak(until)
-  enter('fight');save();drawBattle()
+  if(until)return showBreak(until)
+  if(!tapMode.on){
+    try{await Sound.openMic()}
+    catch(err){const el=$('#mic-note');if(el)el.textContent=err.message+' 也可以改用点按。';else toast(err.message);return}
+  }
+  enter('quest');save()
+  const weapon=u.rush&&window.Arsenal?.equipped(u,progressFor('lab'),progressFor('arsenal'))
+  const hero=Fighters.draw('hero',p.skin)
+  Quest.open({root,unit:u,index:i,only,player:p,heroArt:u.rush&&window.Arsenal?Arsenal.wield(hero,weapon,u,progressFor('lab')):hero,
+    icon,esc,scene:world()?.scene()||'',theme:worldClass(),save,toast,tap:tapMode,exit:map,
+    done:(next,again)=>again?startQuest(0,again):startQuest(Math.min(next,questData().stages.length))})
 }
+const openMisses=()=>units.flatMap(v=>Object.entries(G.quest(p,v.id).miss).filter(([,m])=>!m.fixed).map(([id,m])=>({unit:v,id,...m})))
 function lesson(i,j,back){
   const a=u.stages[i],cards=a.lesson.cards,c=cards[j]
   Sound.stopVoice()
   const base='lesson:'+i+':'
   const nav=n=>base+n+':'+back
-  const done=back==='intro'?'stage:'+i:back==='battle'?'close':'train'
+  const done='train'
   const last=j===cards.length-1
   panel(a.name+' · 研读',`<div class="lesson-card">
     <div class="lesson-count">${relic('book')} <span>知识卡　${j+1} / ${cards.length}</span></div>
@@ -354,332 +358,53 @@ function lesson(i,j,back){
     <p>${esc(c.tip)}</p></div>
     <div class="lesson-dots">${cards.map((_,n)=>btn(nav(n),n+1,j===n?'current':'')).join('')}</div>
     <div class="lesson-move">${btn(j?nav(j-1):done,j?'上一张':'返回','ghost')}
-    ${btn(last?done:nav(j+1),last?back==='intro'?'准备挑战':'完成研读':'下一张 '+icon('right'),'blue')}</div>`)
+    ${btn(last?done:nav(j+1),last?'完成':'下一张 '+icon('right'),'blue')}</div>`)
   if(c.audio)Sound.say(c.audio)
 }
-const dueNow=h=>h.fixed&&h.due&&h.due<=Date.now()
-function dueCard(){
-  const due=Object.values(p.history).filter(h=>h.uid===u.id&&dueNow(h))
-  if(!due.length)return ''
-  const h=due.find(h=>{const s=G.state(p,u,h.index);return !s.run&&!s.pending&&!errors(s)})
-  return line('间隔复习 · '+due.length+' 题','遮住答案，看看今天能否独立做对。',h?btn('refresh:'+units.indexOf(u)+':'+h.index+':'+h.id,'复习','blue'):btn('mistakes','查看','blue'))
-}
 function studyDigest(){
-  const data=p.practice?.[u.id]||{}, cards=window.ReaderData?.[u.id]?.pages
-  const rating=data.reader?.rating||{}
-  let html=''
-  if(cards?.length){
-    const redo=cards.find(c=>rating[c.page]==='retry')
-    const goal=redo||cards.find(c=>rating[c.page]!=='yes')
-    const n=cards.filter(c=>rating[c.page]==='yes').length
-    html+=line('课文复述自评　'+n+' / '+cards.length,goal?(redo?'回看':'试读')+' P'+goal.page+' · '+esc(goal.title):'挑一页，换个人物再讲。',btn('reader:'+(goal?.page||cards[0].page),'去读','blue'))
-  }
-  if(!u.vocab?.length)return html
-  const ledger=data.lab?.words||{},entries=u.vocab.map(([name,cn])=>({rec:ledger[name]||{},cn,name}))
-  const n=k=>entries.filter(e=>e.rec[k]).length
-  const weak=entries.find(({rec})=>rec.last&&!(rec.written&&rec.spoken&&rec.seen))
-  const count=entries.filter(({rec})=>rec.seen&&rec.spoken&&rec.written).length
-  const reviewed=entries.filter(e=>e.rec.voice==='录音回放自评').length
-  const text=weak?'还要练「'+esc(weak.cn)+'」的'+[!weak.rec.seen?'认词':'',!weak.rec.spoken?'口语':'',!weak.rec.written?'拼写':''].filter(Boolean).join('、'):'试着只看情境，自己说，再默写。'
-  return html+line('词汇三项通过　'+count+' / '+entries.length,
-    '认 '+n('seen')+' · 读 '+n('spoken')+' · 写 '+n('written')+' · 线索挑战 '+n('challenge')+
-    (reviewed?'<br>口语含录音自评 '+reviewed+' 项':'')+'<br>'+text,
-    btn(weak?'lab:'+entries.indexOf(weak):'lab',weak?'补练':'去练','blue'))
+  if(!u.vocab?.length)return ''
+  const ledger=progressFor('lab').words||{},entries=u.vocab.map(([name])=>ledger[name]||{})
+  const count=entries.filter(r=>r.seen&&r.spoken).length
+  return line('单词掌握　'+count+' / '+entries.length,'认出中文意思，再把单词和句子说出来。',btn('lab','去练','blue'))
 }
 function train(){
   if(u&&!G.accessible(p,u,units))return locked()
   if(!u){
     return panel('训练场',units.length?units.map((item,i)=>line(gradeName(item.grade)+item.term+' · '+item.subject,unitName(item.unit,item.subject)+'　'+esc(item.title),btn('study:'+i,'进入','blue'))).join(''):'即将开放')
   }
-  const errs=u.stages.map((s,i)=>[s,i,errors(G.state(p,u,i))]).filter(x=>x[2])
-  let identified=0,reviewed=0
-  const report=u.skills.map(k=>{
-    let right=0,seen=0
-    for(let i=0;i<u.stages.length;i++){
-      const score=G.state(p,u,i).performance?.[k]
-      if(score){right+=score.right;seen+=score.seen;identified+=score.recognized||0;reviewed+=score.reviewed||0}
-    }
-    return `<div class="${!seen?'':right/seen>=.8?'mint':'amber'}"><b>${k}</b><strong>${seen?Math.floor(100*right/seen)+'%':'—'}</strong><small>${right} / ${seen}</small></div>`
-  }).join('')
-  panel('训练场 · '+unitName(u.unit,u.subject),`${errs.length?errs.map(([s,i,n])=>line(s.name+' · '+n+' 道待补','每道错题连续答对两次',btn('practice:'+i,'复活战','blue'))).join(''):'<p>当前单元没有待补错题。</p>'}
-    ${dueCard()}
-    ${activityBar()}
+  const [a,b]=said(),q=G.quest(p,u.id),mine=openMisses().filter(m=>m.unit===u)
+  panel('训练场 · '+unitName(u.unit,u.subject),`${line('课文完成度　'+a+' / '+b+' 句',a===b?'整个单元的句子都亲口说过了。':'每关打两遍，两边的台词都会轮到你。',btn('map','去闯关','blue'),relic('book'))}
+    ${line('待练错题　'+mine.length,'没及时说的句子和翻错的题都在这里。',mine.length?btn('redo','马上练','blue'):'',relic('tasks'))}
     ${studyDigest()}
-    <h3>正式战正确率</h3><p>含重打和口语自评，不含复活战。</p><div class="report">${report}</div>
-    ${identified+reviewed?`<p>本版口语记录　识别 ${identified} 次 · 自评或家长评价 ${reviewed} 次</p>`:''}
-    ${u.vocab?.length?line('词汇点读',u.vocab.length+' 个词和短语 · 核心与拓展',btn('vocab','练习','blue'),relic('book')):''}
-    ${u.guide?line('课文手册','阅读线索、语音和句型',btn('guide','查看','blue'),relic('tasks')):''}
-    <h3>关卡回练</h3>
-    ${u.stages.map((a,i)=>line(a.name+' · '+(a.kind==='boss'?'综合':a.questions[0].skill),'最佳 '+G.state(p,u,i).best+'% · '+a.questions.length+' 题<br>'+esc(a.lesson?.goal||''),`<div class="stack">${a.lesson?btn('lesson:'+i+':0:train','研读','blue'):''}${btn('practice:'+i,i&&!G.state(p,u,i-1).clear?icon('lock'):'前往','ghost')}</div>`)).join('')}`)
+    ${activityBar()}
+    ${u.vocab?.length?line('词汇点读',u.vocab.length+' 个词和短语',btn('vocab','听读音','blue'),relic('book')):''}
+    ${u.guide?line('课文手册','语音和句型',btn('guide','查看','blue'),relic('tasks')):''}
+    <h3>知识卡</h3>
+    ${u.stages.filter(s=>s.lesson).map(s=>line(s.name,esc(s.lesson.goal||''),btn('lesson:'+u.stages.indexOf(s)+':0:train','看看','blue'))).join('')}`)
 }
 function mistakes(){
-  const all=Object.values(p.history).sort((a,b)=>Number(a.fixed)-Number(b.fixed)||b.time-a.time)
-  const rows=all.map(x=>{
-    const k=units.findIndex(v=>v.id===x.uid),a=units[k]?.stages[x.index],q=a&&G.find(a,x.id)
-    if(!q)return ''
-    const last=x.last?`上次写的是　${esc([x.last].flat().join(' / '))}<br>`:''
-    const when=x.fixed&&x.due?dueNow(x)?'今天复习':'下次复习 '+new Date(x.due).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}):''
-    const note=`<details class="wrong-note"><summary>查看答案和思路</summary>${last}${esc(solution(q))}<br>${esc(q.note)}</details>`
-    return line(`${q.skill} · ${esc(q.prompt)}`,`${gradeName(units[k].grade)}${units[k].subject} ${unitName(units[k].unit,units[k].subject)}　P${q.page}　错 ${x.times} 次${note}`,x.fixed?`<div class="stack"><small class="mint">${when||'已掌握'}</small>${btn('refresh:'+k+':'+x.index+':'+q.id,'再练','ghost')}</div>`:btn('review:'+k+':'+x.index,'去补练','blue'))
+  const all=units.flatMap(v=>Object.entries(G.quest(p,v.id).miss).map(([id,m])=>({unit:v,id,...m}))).sort((a,b)=>Number(!!a.fixed)-Number(!!b.fixed)||b.time-a.time)
+  const left=u&&openMisses().filter(m=>m.unit===u).length
+  const rows=all.slice(0,60).map(m=>{
+    const d=Quest.describe(m.unit,m.id)
+    return d?line(d.type+' · '+esc(d.title),esc(d.answer)+'<br>'+unitName(m.unit.unit,m.unit.subject)+'　错过 '+m.times+' 次',`<small class="${m.fixed?'mint':'amber'}">${m.fixed?'已掌握':'待练'}</small>`):''
   }).join('')
-  panel('错题本',rows||`<div class="center medal">${relic('book')}<h3>暂无错题</h3><p>每道错题都会记在这里，补练后保留掌握记录。</p></div>`)
+  panel('错题本',(left?gold('redo','练本单元 '+Math.min(12,left)+' 题'):all.some(m=>!m.fixed)?'<p>选好对应单元，就能在这里直接练错题。</p>':'')+
+    (rows||`<div class="center medal">${relic('book')}<h3>暂无错题</h3><p>没及时说的句子和翻错的题会记在这里。</p></div>`))
 }
-const solution=q=>q.fields&&!q.sentences?q.fields.map(f=>f[0].replace('___',f[1])).join(' '):q.answer
-function spellHint(word,input){
-  if(input.toLowerCase()===word.toLowerCase())return '字母都对了，再看大小写。'
-  let i=0
-  while(i<word.length&&word[i]===input[i])i++
-  if(input===word.slice(0,i)+word.slice(i+1))return `第 ${i+1} 个字母漏写了 ${word[i]}。`
-  if(word===input.slice(0,i)+input.slice(i+1))return `第 ${i+1} 个位置多写了 ${input[i]}。`
-  if(word.length===input.length&&input[i]===word[i+1]&&input[i+1]===word[i])return `第 ${i+1}、${i+2} 个字母写反了。`
-  return `从第 ${i+1} 个字母开始，逐个比一比。`
-}
-function hp(name,v,max,enemy=false){
-  return `<div class="health ${enemy?'enemy':''}"><div><b>${esc(name)}</b><small>${v} / ${max}</small></div><div class="hp"><i style="width:${100*v/max}%"></i></div></div>`
-}
-function scene(){
-  const r=battle(),a=stage(),s=state(),f=r.feedback,boss=r.boss
-  const weapon=u.rush&&window.Arsenal?.equipped(u,progressFor('lab'),progressFor('arsenal'))
-  const hero=Fighters.draw('hero',p.skin)
-  const broken=G.assessment(u,a,r).broken,done=f?.pass&&!errors(s)
-  let status=r.revive?'复活战 · 剩余 '+errors(s)+' 题':boss?'阶段 '+Math.min(4,1+broken.length):r.ice?'冰封':r.burn?'灼烧':r.armor?'石甲 × '+r.armor:a.rule.split(' · ')[0]
-  const icons=boss?u.skills.map(k=>`<span class="seal ${broken.includes(k)?'broken':''}">${k} ${r.score[k]?.right||0}</span>`).join(''):''
-  return `<div class="combat ${a.kind} ${f?(f.ok?'strike':'hit'):''} ${f?.crit?'critical':''}">
-  ${world()?.scene()||''}
-  <div class="duel">${hp(p.name,r.hp,r.base.hp)}<i>VS</i>${hp(a.enemy,r.foe,r.max,true)}</div>
-  <div class="actors">
-    <div class="actor hero ${r.ice?'ice':r.burn?'burn':''}">${u.rush?Arsenal.wield(hero,weapon,u,progressFor('lab')):hero}</div>
-    <div class="actor monster ${boss&&broken.length<4||r.armor?'bubble':''} ${done?'fallen':''}">${Fighters.draw(a.kind)}</div>
-    <div class="inset"><small>${status}</small>${icons?'<div>'+icons+'</div>':''}${r.combo>1?`<strong>${r.combo} <i>连击</i></strong>`:''}</div>
-    ${weapon?Arsenal.effect(weapon,f):''}
-    ${f?`${weapon&&f.ok?'':'<div class="slash"></div>'}<div class="damage">${f.crit?'暴击 ':''}−${f.damage}</div>`:''}
-  </div>
-  </div>`
-}
-function skills(){
-  const r=battle()
-  return `<div class="skillbar"><div class="power">星能 ${[1,2,3].map(n=>`<i class="${r.charge>=n?'full':''}"></i>`).join('')}</div>${btn('skill:burst',icon('sword')+' 强袭','talent '+(r.skill==='burst'?'armed':''),r.skill||r.charge<2||r.revive?'disabled':'')}${btn('skill:guard',icon('shield')+' 格挡','talent '+(r.skill==='guard'?'armed':''),r.skill||r.charge<2?'disabled':'')}${ib('rules','info','战斗规则')}</div>`
-}
-function rules(){
-  panel('战斗规则',line(stage().enemy,stage().rule)+line('每 3 连击必暴击','答对累积 1 格星能。消耗 2 格，在作答前发动一次技能，本题生效。')+line('强袭 · 伤害 ×1.8','强化本次命中。复活战按连对次数结算，无法强袭。')+line('格挡 · 减伤 65%','失误时减少血量损失，不改变正确率。')+line('掌握门槛','敌人的最后一点生命受保护。完成考核并补清错题才能通关，装备无法跳过考核。'))
-}
-function drawBattle(){
-  const r=battle(),q=question(),f=r.feedback
-  if(!shuffle.length&&(q.choices||q.parts)){
-    const items=q.choices||q.parts
-    shuffle=G.shuffled(items)
-    if(q.parts&&shuffle.join(' ')===q.answer)shuffle.push(shuffle.shift())
-  }
-  const n=r.revive?'连对 '+(state().errors[q.id]??2)+'/2':(r.index+1)+' / '+r.order.length
-  root.innerHTML=`<div class="arena${worldClass()}"><header class="bar">${ib('map','back','退出并保存')}<h2 class="grow">${stage().name}</h2><span class="progress">${n}</span>${soundBtn()}</header>
-  ${scene()}${f?'':skills()}
-  <section class="question" data-qid="${q.id}">
-   <div class="qmeta">${q.skill} · ${r.revive?'复活战':q.type==='echo'?'口语挑战':q.audio?'听力挑战':q.skill==='读'?'阅读挑战':'书写挑战'}<span>课本 P${q.page}</span></div>
-   ${f?feedback(f,q):task(q)}
-  </section></div>`
-  if(!f&&q.type==='order')reorder()
-  // Play once on arrival. Answering, speaking or writing may start at any moment.
-  if(!f&&q.audio&&!q.recall)hear(false,true)
-}
-const needsExpression=q=>q.type==='echo'||q.skill==='写'
-function byParent(q){
-  if(screen!=='fight'||!needsExpression(q)||question()!==q)return false
-  const s=state(),feedback=s.run.feedback
-  if(feedback){
-    if(feedback.ok||!feedback.review)return false
-    // Only negative attempts are reversible, and only while their feedback is the current round.
-    const {run,performance,errors:prior,history}=feedback.review
-    const key=[u.id,stage().id,q.id].join('/')
-    s.run=run;s.errors=prior
-    if(performance)s.performance=performance
-    else delete s.performance
-    if(history)p.history[key]=history
-    else delete p.history[key]
-  }
-  const answer=q.type==='echo'?100:q.fields?q.fields.map(row=>row[1]):q.answer
-  submit(answer,'家长确认通过')
-}
-function reviewQuestion(){
-  if(screen!=='fight')return
-  const q=question(),r=battle()
-  if(!needsExpression(q)||r.feedback&&!r.feedback.review)return
-  session++;Sound.stopVoice()
-  if(mic.busy){mic.busy=null;refreshMic()}
-  const tag=r.revive?'复活战':stage().name
-  Guardian.request(tag+' · '+q.skill+' · P'+q.page+' · '+q.prompt,()=>battle()===r&&byParent(q))
-}
-function feedback(f,q){
-  const wrong=q.fields?G.checkFields(q,f.value).flatMap((ok,i)=>ok?[]:[i+1]):[]
-  return `<div class="response ${f.ok?'good':'bad'}" role="status">
-    <h3>${icon(f.ok?'check':'close')} ${f.ok?f.crit?'暴击命中！':'命中！':'受击 · 已记入错题本'} ${f.effect} ${f.heal?' +'+f.heal+' HP':''}</h3>
-    ${f.detail?`<small>${esc(f.detail)}</small>`:''}
-    ${!f.ok&&q.type!=='echo'?`<small>${wrong.length?'检查第 '+wrong.join('、')+' 处 · ':''}你的答案　${esc(Array.isArray(f.value)?f.value.join(' / '):f.value)}</small>`:''}
-    ${f.absorbed?`<small>结界吸收 ${f.absorbed} 点伤害 · 仍须完成考核</small>`:''}
-    <div class="answer">${esc(solution(q))}</div>
-    ${!f.ok&&q.type==='input'?`<strong class="amber">${esc(spellHint(q.answer,f.value))}</strong>`:''}
-    <p>${esc(q.note)}</p>
-    ${q.audio?btn('hear',icon('sound')+(q.recall?' 听参考表达':' 重听'),'ghost'):''}
-    ${!f.ok&&stage().lesson?btn('lesson:'+idx+':0:battle',icon('book')+' 看本关讲解','ghost'):''}
-    ${!f.ok&&window.ReaderData?.[u.id]?.pages.some(c=>c.page===q.page)?btn('reader:'+q.page+':return','回看课文 P'+q.page,'ghost'):''}
-    ${!f.ok&&f.review?Guardian.button('battle'):''}
-  </div>${gold('next',f.failed||f.pass?'查看战果':'下一回合')}`
-}
-function task(q){
-  let body=`<h3>${esc(q.prompt)}</h3>`
-  if(q.passage)body+=`<div class="passage">${q.reading?'<small>课文情节改写</small>':''}${esc(q.passage)}</div>`
-  if(q.recall)body+='<div class="recall-cue">先自己说。提交后可以听示范，对照检查。</div>'
-  else if(q.audio)body+=`${q.type==='echo'?'<div class="target">'+esc(q.audio)+'</div>':''}<div class="hear">${btn('hear',icon('sound')+' 再听一次','blue')+btn('slow','慢速','ghost')}</div>`
-  if(q.type==='choice'){
-    const pics=q.picture
-    body+=`<div class="choices ${pics?'pics':shuffle.length===4?'four':''}">${shuffle.map((t,i)=>btn('answer:'+i,`<i>${'ABCD'[i]}</i>${pics?picture(t):esc(t)}`,'choice',`aria-label="选项 ${'ABCD'[i]}${pics?'':' '+esc(t)}"`)).join('')}</div>`
-  }else if(q.type==='order'){
-    body+=`<div id="work"></div>${gold('submit','确认出击')}`
-  }else if(q.type==='echo'){
-    body+='<div id="micro">'+voiceBox()+'</div>'
-  }else{
-    const input=(i,placeholder)=>`<input class="field" aria-label="第 ${i+1} 空" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" placeholder="${placeholder}">`
-    const fields=q.fields?.map(([template],i)=>q.sentences?
-      `<label class="sentence"><small>${esc(template)}</small>${input(i,'用提示词写出第 '+(i+1)+' 句')}</label>`:
-      `<div class="phrase">${esc(template).replace('___',input(i,'…'))}</div>`).join('')
-    const ink=q.type==='input'&&/^[a-z]+(?:[ -][a-z]+)*$/i.test(q.answer)&&u.subject==='英语'
-    if(ink)body+=`<div class="write-path">${gold('handwrite',icon('pen')+' 整词手写')}${btn('keyboard','使用键盘','ghost')}</div>`
-    body+=`<form id="writing" ${ink?'hidden':''}>${fields||input(0,'输入英文，注意大小写')}<button class="gold" type="submit"><i></i>确认出击<i></i></button></form>`
-  }
-  if(needsExpression(q))body+=Guardian.button('battle')
-  return body
-}
-function reorder(){
-  const q=question()
-  $('#work').innerHTML=`<div class="pieces used ${q.rows?'rows':''}">${selection.length?selection.map((x,i)=>btn('remove:'+i,esc(shuffle[x]),'piece')).join(''):'依次点选，点上方词块可撤回'}</div>
-    <div class="pieces ${q.rows?'rows':''}">${shuffle.map((v,i)=>btn('add:'+i,esc(v),'piece',selection.includes(i)?'disabled':'')).join('')}</div>`
-}
-function voiceBox(){
-  if(mic.busy)return btn(mic.busy==='record'?'finish':'cancelMic',mic.busy==='record'?'停止录音':'识别中 · 点此取消','blue fill live')
-  const rec=Sound.canRecognize()&&!mic.manual
-  if(mic.played)return `${question().recall?`<div class="target">${esc(question().answer)}</div>${btn('hear',icon('sound')+' 听参考表达','ghost')}`:''}<p>意思说清楚、关键词能听懂就可以。</p><div class="hear">${btn('self:0','仍有错误','ghost')+btn('self:1','表达正确','blue')}</div>`
-  return `${mic.msg?'<p class="amber">'+esc(mic.msg)+'</p>':''}
-    ${mic.noMic?'<p>无法录音时，可以请家长听读后确认。</p>':''}
-    ${mic.blob?btn('playback',icon('sound')+' 听录音并自评','blue fill'):''}
-    ${rec?gold('speak',icon('mic')+' 语音评分'):btn('record',icon('mic')+(mic.blob?' 重新录音':' 录音跟读'),'blue fill')}
-    <p>${rec?'读出关键意思即可。口音、停顿或漏掉小词都没关系。浏览器识别可能联网。':'录下你的回答，回放听听意思是否清楚。录音仅本题有效。'}</p>
-    ${rec?btn('manual','改用录音回放自评','ghost'):Sound.canRecognize()?btn('auto','改用语音评分','ghost'):''}`
-}
-function refreshMic(){if($('#micro'))$('#micro').innerHTML=voiceBox()}
-async function hear(slow,auto=false){
-  if(mic.busy)return toast('请先结束录音或识别')
-  const token=++session,el=$('.hear [data-act="'+(slow?'slow':'hear')+'"]')
-  const q=question()
-  document.querySelectorAll('.playing').forEach(e=>e.classList.remove('playing'))
-  el?.classList.add('playing')
-  const played=await Sound.say(q.audio,slow)
-  if(token!==session)return
-  el?.classList.remove('playing')
-  // A browser may refuse sound before the first tap. The button remains available.
-  if(!played&&!auto)toast('语音未能播放，请检查设备声音和语音包')
-}
-async function record(what){
-  const token=++session
-  document.querySelectorAll('.playing').forEach(e=>e.classList.remove('playing'))
-  mic.busy=what;mic.msg='';refreshMic()
-  try{
-    if(what==='speak'){
-      const {ok,score,text}=await Sound.recognize(question().answer)
-      if(session!==token)return
-      const pass=ok??score>=80
-      if(!pass&&!mic.retry){
-        mic.busy=null;mic.retry=true
-        mic.msg='听成了「'+text+'」。这次不扣血，慢一点再读，或改用录音回放。'
-        return refreshMic()
-      }
-      submit(pass?100:0,'识别匹配 '+score+' 分 · '+text)
-    }else{
-      const blob=await Sound.record()
-      if(await Sound.silent?.(blob)){
-        if(session===token){mic.busy=null;mic.msg='没有听清，靠近麦克风再读一次。这次不扣分。';refreshMic()}
-        return
-      }
-      if(session===token){mic.blob=blob;mic.busy=null;refreshMic()}
-    }
-  }catch(e){
-    if(session!==token)return
-    mic.busy=null
-    mic.msg=e.name==='AbortError'?'已暂停，请重新跟读。':e.message
-    if(what==='record'&&e.name!=='AbortError')mic.noMic=true
-    refreshMic()
-  }
-}
-function submit(value,detail=''){
-  const q=question(),s=state()
-  // No penalties, XP or stars settle until Next. Keep just the values the wrong attempt can change.
-  const review=needsExpression(q)&&!battle().feedback&&!G.judge(q,value)?
-    JSON.parse(JSON.stringify({run:s.run,performance:s.performance,errors:s.errors,
-      history:p.history[[u.id,stage().id,q.id].join('/')]})):null
-  const f=G.answer(p,u,idx,value,detail)
-  if(!f)return
-  if(review)f.review=review
-  stop();save();drawBattle()
-  window.scrollTo(0,0)
-  const fx=f.ok?f.crit?'crit':'attack':'hurt'
-  Sound.fx(fx)
-  if(f.effect.includes('碎')||f.effect==='破甲')Sound.fx('break')
-  const token=session
-  setTimeout(()=>{if(token===session)burst($(f.ok?'.monster':'.hero'),fx)},175)
-}
-function finish(){
-  const s=state(),r=s.last
-  enter('result')
-  const n=errors(s),title=r.win?'远征胜利':r.failed?'挑战未通过':r.trained?'弱项已补齐':'进入复活战'
-  const final=idx===u.stages.length-1,boss=stage().kind==='boss'&&!r.revive
-  const next=r.win&&!final&&G.state(p,u,idx).clear
-  const following=final&&r.win&&units.find(v=>v.requires?.includes(u.id)&&G.accessible(p,v,units))
-  const report=boss?u.skills.map(k=>{
-    const {right=0,seen=0}=r.score[k]||{},total=stage().questions.filter(q=>q.skill===k).length
-    return `<div class="${right/total>=.8?'mint':'amber'}"><b>${k}</b><strong>${right}/${total}</strong><small>${right/total>=.8?'破盾':seen-right>total*.2?'需补练':'未完成'}</small></div>`
-  }).join(''):''
-  root.innerHTML=`<div class="summary"><div class="card center">
-    ${relic(r.win?'trophy':r.failed?'book':'sword')}<h1>${title}</h1>
-    <p>${stage().name} · ${r.revive?'复活战':'本关'}答对 ${r.right} / 作答 ${r.seen} ${!r.revive&&r.total>r.seen?' · 共 '+r.total+' 题':''}</p>
-    ${report?'<div class="report">'+report+'</div>':''}
-    ${r.win?`<h3>${currency()} +${r.coins}　${currency('xp')} +${r.xp}　${icon('star','lit')} +1</h3>
-      <p>${rankName(p)} · ${p.stars} 星　${r.up?'升至 Lv.'+G.level(p):''}</p>
-      ${r.loot?line('已解锁',G.gear[r.loot].name,btn('gear','查看','blue'),relic(G.gear[r.loot].icon||'chest')):''}
-      ${following?`<p>已解锁 ${unitName(following.unit,following.subject)} · ${esc(following.title)}</p>${btn('direct:'+units.indexOf(following),'查看新地图','blue')}`:final?'<p>本单元已通关，后续单元以开放列表为准。</p>':''}`:
-       `<p>${r.failed?(boss?'未破除全部护盾。':'本轮未满足通关条件。')+(r.stars?'段位 −1 星。':''):''}${n? n+' 道错题，每道须连对两次。':''}${s.pending?'完成复活战即可领取本关奖励。':'补练后必须重新挑战。'}</p>`}
-    ${gold(next?'stage:'+(idx+1):r.win?'map':'resume',next?'挑战下一关':r.win?'返回地图':n?'进入复活战':'重新挑战')}
-    ${btn('map','单元地图','ghost')+btn('home','远征大厅','ghost')}
-  </div></div>`
-  Sound.fx(r.win?'win':r.failed?'lose':'break')
-  if(r.win)burst($('.card .relic'),'crit')
-  if(r.up)setTimeout(()=>{if(screen==='result')Sound.fx('level')},1100)
-}
-
-function nextTurn(){
-  const result=G.advance(p,u,idx)
-  stop();save()
-  if(result)return finish()
-  drawBattle()
-  window.scrollTo(0,0)
-}
-function writing(){
-  const q=question()
-  if(q.type==='order'){
-    if(selection.length!==shuffle.length)return toast('请用完所有词块')
-    submit(selection.map(i=>shuffle[i]).join(' '))
-  }else{
-    const fields=Array.from(document.querySelectorAll('.field'),e=>e.value.trim())
-    if(fields.some(t=>!t))return toast('请填完所有空格')
-    submit(q.fields?fields:fields[0])
-  }
+function redo(){
+  const list=openMisses().filter(m=>m.unit===u).sort((a,b)=>b.times-a.times).slice(0,12).map(m=>m.id)
+  return list.length?startQuest(0,list):toast('这个单元没有待练的错题')
 }
 function locked(v=u){
   const prev=prerequisite(v)
-  return panel(unitName(v.unit,v.subject)+' · '+esc(v.title),line('地图尚未解锁',lockLabel(v)+'，听说读写每项至少答对 4 / 5，错题还要逐题连对两次。')+
+  return panel(unitName(v.unit,v.subject)+' · '+esc(v.title),line('地图尚未解锁',lockLabel(v))+
     (prev?gold('direct:'+units.indexOf(prev),'前往 '+unitName(prev.unit,prev.subject)):btn('close','知道了','blue')))
 }
 function act(action,el){
   const [a,x,y]=action.split(':'),i=Number(x)
   const f=p.filter
-  if(!['audio','answer','submit','speak','finish','record','playback','hear','slow','next','self','word'].includes(a))Sound.fx('click')
+  if(!['audio','word','quest'].includes(a))Sound.fx('click')
   switch(a){
     case 'close':return close()
     case 'home':return home()
@@ -694,7 +419,6 @@ function act(action,el){
       return toast('请填写不同的昵称')
     }
     case 'settings':return settings()
-    case 'guardian':return Guardian.manage()
     case 'audio':
       db.enabled=!db.enabled;Sound.setEnabled(db.enabled);save()
       if(dialog.open){
@@ -732,7 +456,7 @@ function act(action,el){
       return gear()
     }
     case 'skin':{
-      if(i&&!(Object.keys(G.gear).some(id=>G.gear[id].skin===i&&id in p.owned)))return toast('通关第 '+(i+3)+' 关解锁')
+      if(i&&!(Object.keys(G.gear).some(id=>G.gear[id].skin===i&&id in p.owned)))return toast('通关'+(i===2?' BOSS ':'第 12 关')+'后解锁')
       p.skin=i;save();return gear()
     }
     case 'train':return train()
@@ -740,14 +464,6 @@ function act(action,el){
     case 'sample':return Sound.say(u.stages[i].lesson.cards[Number(y)].audio)
     case 'lab':return lab(u.vocab?.[i]?.[0])
     case 'arsenal':return arsenal()
-    case 'reader':return openPage(i,y==='return')
-    case 'keyboard':
-      $('.write-path').hidden=true;$('#writing').hidden=false;$('.field').focus();return
-    case 'handwrite':{
-      const q=question()
-      return Ink.open({word:q.answer,hint:q.prompt,onParent:()=>byParent(q),listen:u.vocab?.some(([s])=>s===q.answer),
-        onResult:({value,mode})=>submit(value,mode==='ink'?'手写已确认':'键盘输入')})
-    }
     case 'rush':
       if(!u?.rush||!G.accessible(p,u,units))return
       enter('rush')
@@ -776,50 +492,15 @@ function act(action,el){
     case 'vocab':return panel('词汇点读',u.vocab.map(([word,cn,extra],j)=>line(esc(word),esc(cn)+(extra?' · 拓展':''),btn('word:'+j,icon('sound'),'blue','aria-label="朗读 '+esc(word)+'"'))).join('')+btn('train','返回训练场','ghost'))
     case 'word':return Sound.say(u.vocab[i][0])
     case 'mistakes':return mistakes()
-    case 'refresh':{
-      const a=units[i],slot=Number(y),s=G.state(p,a,slot),id=action.split(':')[3]
-      if(s.run||s.pending||errors(s))return toast('请先完成该关未结束的战斗')
-      s.errors[id]=0
-      p.history[[a.id,a.stages[slot].id,id].join('/')].fixed=false
-      setCourse(a);map();idx=slot;return resume()
-    }
-    case 'review':setCourse(units[i]);map();return inspect(Number(y))
-    case 'practice':if(i&&!G.state(p,u,i-1).clear)return toast('请先通关上一关')
-      map();return inspect(i)
     case 'map':return map()
     case 'stage':return inspect(i)
-    case 'resume':return resume()
-    case 'rules':return rules()
-    case 'skill':{
-      const r=battle()
-      if(r.charge>=2&&!r.skill){r.skill=x;r.charge-=2;save();$('.skillbar').outerHTML=skills();toast(x==='guard'?'本回合格挡，受伤减少 65%':'本回合强袭，伤害 ×1.8')}
-      return
-    }
-    case 'add':if(!selection.includes(i))selection.push(i);return reorder()
-    case 'remove':selection.splice(i,1);return reorder()
-    case 'submit':return writing()
-    case 'answer':
-      return submit(shuffle[i])
-    case 'hear':case 'slow':return hear(a==='slow')
-    case 'manual':case 'auto':mic.manual=a==='manual';mic.msg='';return refreshMic()
-    case 'record':case 'speak':return record(a)
-    case 'cancelMic':return Sound.stopVoice()
-    case 'finish':return Sound.finishRecord()
-    case 'playback':{
-      const token=++session
-      return Sound.play(mic.blob).then(done=>{
-        if(token!==session)return
-        if(!done)return toast('无法播放，请重新录音')
-        mic.played=true;refreshMic()
-      })
-    }
-    case 'self':if(mic.played&&mic.blob)return submit(i*100,'录音自评'+' · '+(i?'跟读正确':'仍有错误'));return
-    case 'next':return nextTurn()
+    case 'quest':tapMode.on=false;return startQuest(i)
+    case 'questtap':tapMode.on=true;return startQuest(i)
+    case 'redo':return redo()
   }
 }
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='writing')writing()})
+document.addEventListener('submit',e=>e.preventDefault())
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-parent="battle"]'))return reviewQuestion()
   const el=e.target.closest('[data-act]')
   if(!el||el.disabled)return
   Sound.unlock()

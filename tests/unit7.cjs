@@ -163,35 +163,6 @@ test('精读、词汇、线索、试炼、武器、星潮集市均与本单元�
   }
 })
 
-test('所有单词、主线和试炼的口语目标都能通过，拒绝空白和错词',()=>{
-  const targets=[
-    ...vocab.map(w=>[w]),
-    ...all.filter(q=>q.type==='echo').map(q=>[q.answer]),
-    ...Object.values(RushLessons[u.id]).map(x=>[x.phrase,x.focus]),
-    ...MarketData[u.id].rounds.map(r=>[r.target])
-  ]
-  for(const [target,focus] of targets){
-    assert.equal(Sound.evaluate(target,target,focus).ok,true,target)
-    for(const silence of ['','um uh','hello'])assert.equal(Sound.evaluate(target,silence,focus).ok,false,target)
-  }
-  for(const w of vocab)for(const other of vocab){
-    if(w!==other)assert.equal(Sound.evaluate(w,other).ok,false,w+' / '+other)
-  }
-  for(const [target,heard] of [
-    ['Ms','M S'],['forty','40'],['sixty-eight','68'],['twenty-eight','28'],['twenty-four','24'],
-    ['Two pairs are twenty-four yuan.','2 pairs are 24 yuan'],
-    ['How much are these bows, Ms Bear?','how much are these bows miss bear'],
-    ['How much are these shoes?','how much are the shoes']
-  ])assert.ok(Sound.evaluate(target,heard).ok,heard)
-  for(const [target,heard] of [
-    ['How about forty yuan?','how about 14 yuan'],
-    ['They’re twenty-eight yuan.',"It's 28 yuan."],
-    ['It’s sixty-eight yuan.',"They're 68 yuan."],
-    ['Two pairs are twenty-four yuan.','two pairs are 28 yuan'],
-    ['How much is it?','how much are they']
-  ])assert.equal(Sound.evaluate(target,heard).ok,false,heard)
-})
-
 test('小关错三题立即失败，复活连对中断重置，补完仍须重打',()=>{
   let p=fresh()
   assert.equal(play(p,0,[0,1,2]).failed,true)

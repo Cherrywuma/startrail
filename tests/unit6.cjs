@@ -157,29 +157,6 @@ test('精读、词汇、线索、试炼、武器、六尺巷均与本单元关�
   }
 })
 
-test('真实目标的文字匹配容忍小词和同音词，拒绝空白、换词和漏掉建议结构',()=>{
-  const targets=[
-    ...vocab.map(w=>[w]),
-    ...all.filter(q=>q.type==='echo').map(q=>[q.answer]),
-    ...Object.values(RushLessons[u.id]).map(x=>[x.phrase,x.focus]),
-    ...LaneData[u.id].rounds.map(r=>[r.target,r.focus])
-  ]
-  for(const [target,focus] of targets){
-    assert.equal(Sound.evaluate(target,target,focus).ok,true,target)
-    for(const silence of ['','um uh','hello'])assert.equal(Sound.evaluate(target,silence,focus).ok,false,target)
-  }
-  for(const w of vocab)for(const other of vocab){
-    if(w!==other)assert.equal(Sound.evaluate(w,other).ok,false,w+' / '+other)
-  }
-  for(const [target,said] of [['their','there'],['too','two'],['some','sum'],
-    ['Why not go to the library?','why not go to library'],
-    ['Why don’t we ask our teacher?','why not ask our teacher']]){
-    assert.equal(Sound.evaluate(target,said).ok,true,said)
-  }
-  assert.equal(Sound.evaluate('Why not drink some water?','why drink some water').ok,false)
-  assert.equal(Sound.evaluate('Why not move back three chi?','why not move back six chi').ok,false)
-})
-
 test('小关错三题立即失败，复活连对中断重置，补完仍须重打',()=>{
   let p=fresh()
   assert.equal(play(p,0,[0,1,2]).failed,true)

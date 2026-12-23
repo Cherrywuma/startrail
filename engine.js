@@ -233,5 +233,54 @@
     s.run=null
     return s.last=result
   }
-  window.Game={ranks,gear,daily,medals,tier,level,stats,player,calendar,claim,state,accessible,shuffled,begin,find,current,checkFields,judge,assessment,answer,advance}
+  // The page-by-page campaign. Saves from the earlier five-stage campaign keep every reward,
+  // and a unit finished there stays finished.
+  function quest(p,id) {
+    const all=p.quest??={}, q=all[id]??={}
+    q.clear??={};q.plays??={};q.said??={};q.miss??={}
+    return q
+  }
+  const unitClear=(p,u)=>state(p,u,u.stages.length-1).clear
+  const questOpen=(p,u,i)=>i===0||unitClear(p,u)||!!quest(p,u.id).clear[i-1]
+  function questHit(p,combo) {
+    p.totals.correct++;p.day.correct++
+    for(const s of [p.day,p.totals])s.combo=Math.max(s.combo,combo)
+  }
+  function questMiss(p,uid,id,ok) {
+    const book=quest(p,uid).miss, rec=book[id]
+    if(!ok) {
+      const next=book[id]=rec||{times:0}
+      next.times++;next.fixed=false;next.time=Date.now()
+    } else if(rec&&!rec.fixed) {rec.fixed=true;p.totals.fixed++}
+  }
+  function settleQuest(p,u,i,{win,right=0,total=0,hurts=0,coins=0,heard=true}) {
+    const q=quest(p,u.id), last=window.QuestData[u.id].stages.length, boss=i===last
+    const result={win,right,total,pct:total?Math.floor(100*right/total):0,stars:0,coins:0,xp:0,hurts}
+    if(!win) {
+      p.played++
+      // A silent microphone is not a lost battle.
+      if(heard&&p.stars>0){p.stars--;result.stars=-1}
+      return result
+    }
+    const first=!q.clear[i], before=level(p)
+    q.clear[i]=Math.max(q.clear[i]||0,3-Math.min(2,hurts))
+    q.plays[i]=(q.plays[i]||0)+1
+    result.stars=1;result.rating=3-Math.min(2,hurts)
+    result.coins=(first?(boss?300:60):25)+Math.min(20,coins)
+    result.xp=first?(boss?180:40):20
+    // Equipment used to drop from five stages. Spread the same drops over the pages.
+    const slot=boss?u.stages.length-1:(i+1)%Math.floor(last/(u.stages.length-1))===0?(i+1)/Math.floor(last/(u.stages.length-1))-1:-1
+    if(slot>=0&&slot<u.stages.length) {
+      const old=state(p,u,slot), loot=u.stages[slot].loot
+      if(gear[loot]&&!(loot in p.owned)){p.owned[loot]=0;result.loot=loot}
+      old.clear=true;old.best=Math.max(old.best,result.pct);old.errors={};old.pending=null;old.run=null
+    }
+    p.coins+=result.coins;p.xp+=result.xp;p.stars++;p.played++
+    p.peak=Math.max(p.stars,p.peak);result.up=level(p)>before
+    p.day.wins++;p.totals.wins++
+    if(boss)p.totals.boss++
+    if(!hurts)p.totals.perfect++
+    return result
+  }
+  window.Game={ranks,gear,daily,medals,tier,level,stats,player,calendar,claim,state,accessible,shuffled,begin,find,current,checkFields,judge,assessment,answer,advance,quest,unitClear,questOpen,questHit,questMiss,settleQuest}
 })()

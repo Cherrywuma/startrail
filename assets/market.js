@@ -76,52 +76,37 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     const target=deal?r.negotiate:r.target
     let prompt=deal?'报价超出了清单的限额。用 How about 提议只付 '+r.deal+' 元。':
       r.listenForCash?'按货架标价算总价。顾客买了多件商品，怎样报价？':'你想问清这些商品的价钱。选一句合适的问法。'
-    const manual=voice.manual||!Sound.canRecognize()
     const itemRow=p.basket.map(id=>`<div>${art(id)}<small>${esc(data.items[id].label)}${r.prices?.[id]?'　¥'+r.prices[id]:''}</small></div>`).join('')
     const options=Game.shuffled([r.target,r.wrong])
-    let controls
-    if(voice.busy)controls=ctl(voice.busy==='record'?'finish':'cancel',voice.busy==='record'?'停止录音':'正在听 · 取消','blue fill live')
-    else if(voice.played)controls=`<p>对照句式，听清价格或问价对象了吗？</p>${ctl('self','能听懂','blue')} ${ctl('manual','再录一遍','ghost')}`
-    else if(manual)controls=`${voice.blob?ctl('play','回放并自评','blue fill'):''}${ctl('record',icon('mic')+' 录音表演','blue fill')}
-      <small>录音只在这次表演中回放，不进存档。</small>${Sound.canRecognize()?ctl('auto','切换语音识别','mk-link'):''}`
-    else controls=`${ctl('speak',icon('mic')+' 开口说给对方听','gold')}
-      <small>读到关键意思即可，价格要说准。浏览器语音识别可能联网。</small>${ctl('manual','换用录音回放','mk-link')}`
+    const controls=voice.busy?ctl('cancel',icon('mic')+' 正在听，大声说出来','blue fill live'):
+      ctl('speak',icon('mic')+' 说给对方听','gold')+(voice.failed?ctl('self','我读好了','ghost'):'')
     frame(`<div class="mk-card"><div class="mk-display">${itemRow}</div><p>${esc(prompt)}</p>
-      ${form||deal?`<div class="mk-line">${voice.hide||deal&&!voice.reveal&&!voice.played?'自己想一句，再说出来。':esc(target)}</div>
+      ${form||deal?`<div class="mk-line">${voice.hide||deal&&!voice.reveal?'自己想一句，再说出来。':esc(target)}</div>
       ${voice.busy?'':ctl('sample',icon('sound')+(deal?' 听示范':' 再听一次'),'ghost')+' '+ctl('mask',voice.hide||deal&&!voice.reveal?'看句式':'遮住英文','ghost')}
-      <div class="mk-msg" role="status">${esc(voice.note)}</div>${controls}${window.Guardian.button('pass')}`:
+      <div class="mk-msg" role="status">${esc(voice.note)}</div>${controls}`:
       `<div class="mk-sentences">${options.map(x=>ctl(x===r.target?'right':'wrong',esc(x),'blue fill')).join('')}</div>
       <div class="mk-msg" role="status">先认清单复数，再开口。</div>`}
       </div>`)
   }
-  async function mic(mode){
+  async function mic(){
     if(voice.busy)return
-    const id=++ticket,r=current(),target=p.stage==='deal'?r.negotiate:r.target
-    voice.busy=mode;voice.note='';ask()
+    Sound.stopVoice()
+    const id=++ticket,{hide,reveal}=voice,target=p.stage==='deal'?current().negotiate:current().target
+    voice={busy:true,hide,reveal};ask()
     try{
-      if(mode==='speak'){
-        const reply=await Sound.recognize(target)
-        if(id!==ticket)return
-        if(reply.ok)return accept('识别')
-        voice.note='听成了「'+reply.text+'」。听示范后再试，或用录音自评。'
-      }else if(mode==='record'){
-        const blob=await Sound.record()
-        if(id!==ticket)return
-        const silent=await Sound.silent(blob)
-        if(id!==ticket)return
-        if(silent)voice.note='没听清，再试一次。'
-        else voice.blob=blob
-      }else{
-        const ok=await Sound.play(voice.blob)
-        if(id!==ticket)return
-        if(ok)voice.played=true
-        else voice.note='回放没有完成，请重试。'
-      }
-    }catch(err){if(id!==ticket)return;voice.note=err.message}
-    if(id===ticket){voice.busy=null;ask()}
+      await Sound.recognize(target)
+      if(id===ticket)accept('说出来了')
+    }catch(err){
+      if(id!==ticket)return
+      voice={note:err.message,failed:true,hide,reveal};ask()
+    }
+  }
+  async function model(text){
+    const id=ticket
+    if(await Sound.say(text)&&id===ticket&&Sound.micReady())mic()
   }
   function accept(method){
-    if(p.stage!=='deal'||p.method!=='家长确认')p.method=method
+    p.method=method
     Sound.fx('attack')
     go(p.stage==='deal'?'cash':'listen')
   }
@@ -187,16 +172,6 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   }
 
   root.addEventListener('click',e=>{
-    if(e.target.closest('[data-parent="pass"]')){
-      const item=current(),stage=p.stage
-      if(!item||!(stage==='deal'||stage==='ask'&&form))return
-      if(voice.busy){stop();ask()}else Sound.stopVoice()
-      const role=stage==='deal'?'议价':item.listenForCash?'报价':'问价'
-      return window.Guardian.request(data.title+' · '+item.name+' · '+role,()=>{
-        if(controller.signal.aborted||stage!==p.stage||item!==current())return false
-        accept('家长确认')
-      })
-    }
     const btn=e.target.closest('[data-mk]')
     if(!btn||btn.disabled)return
     const [id,x]=btn.dataset.mk.split(':'),r=current()
@@ -208,16 +183,15 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
       case 'hint':return note(r.hint)
       case 'order':return Sound.say(r.order)
       case 'wrong':p.errors=(p.errors||0)+1;save();return note(r.hintForm)
-      case 'right':form=true;ask();return Sound.say(r.target)
+      case 'right':form=true;ask();return model(r.target)
       case 'sample':return Sound.say(p.stage==='deal'?r.negotiate:r.target)
       case 'mask':
         if(p.stage==='deal'&&!voice.reveal){voice.reveal=true;voice.hide=false}
         else voice.hide=!voice.hide
         return ask()
-      case 'speak':case 'record':case 'play':return mic(id)
-      case 'finish':return Sound.finishRecord()
-      case 'manual':case 'auto':case 'cancel':stop();voice.manual=id==='manual';return ask()
-      case 'self':if(voice.played&&voice.blob)accept('录音自评');return
+      case 'speak':return mic()
+      case 'cancel':{const {hide,reveal}=voice;stop();voice={hide,reveal};return ask()}
+      case 'self':if(voice.failed)accept('自己读过');return
       case 'quote':return quote()
       case 'match':return match()
       case 'clear':case 'coin':

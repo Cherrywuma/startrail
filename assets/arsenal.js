@@ -9,7 +9,7 @@
     {id:'blade',name:'破晓剑',move:'晨曦弧光',need:6,color:'#ef9fff',hue:'#ae39f7',
       hand:'rotate(-47) scale(.4) translate(-78 -120)',angle:-14}
   ]
-  const tests=[['seen','认'],['spoken','读'],['written','写']]
+  const tests=[['seen','认'],['spoken','读'],['said','句']]
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
   function ledger(unit,lab){
     const list=[]
@@ -17,7 +17,7 @@
     for(const [word,meaning] of unit.vocab||[]){
       if(checked.has(word)||!word)continue
       checked.add(word)
-      const passed=tests.map(([k])=>lab?.words?.[word]?.[k]===true)
+      const passed=tests.map(([k])=>lab?.words?.[word]?.[k]===true||k==='said'&&lab?.words?.[word]?.written===true)
       list.push({word,meaning,passed,count:passed.filter(Boolean).length})
     }
     return list.sort((a,b)=>(b.count%3)-(a.count%3)||a.count-b.count)
@@ -184,7 +184,7 @@
       const note=ok?`已达成 ${w.need} 个词的认读写要求`:`再掌握 ${delta} 个词，解锁${w.name}`
       const help=next?`同一个词认得出、读得出、写得对，才算掌握。`:'本单元词表已全部完成，隔天再来看看还记得多少。'
       const control=ok?(using?ctl('remove','卸下武器','ghost fill'):ctl('wear','装备'+w.name,'gold')):
-        ctl('practice','去听写营练习 '+icon('right'),'gold')
+        ctl('practice','去单词营练习 '+icon('right'),'gold')
       root.innerHTML=`<section class="ar-room" style="${ink(w)}">
         <header class="bar">${ctl('exit',icon('back'),'iconbtn','aria-label="返回地图"')}
           <div class="grow"><h2>武器库</h2><small>Unit ${unit.unit}　已掌握 ${n} / ${rows.length} 个词</small></div>${soundBtn()}

@@ -70,7 +70,7 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     frame(`<small>P${r.page}　拼出一句提议</small><p>${esc(r.story)}</p>
       <div class="ln-answer"></div><div class="ln-pot"></div>
       <p class="ln-note" role="status">拖入或点选词块拼句，点上方的词可以撤回。</p>
-      ${bb('check','确认这句话','gold')}${bb('help','看句式提示','ln-link')}${window.Guardian.button('pass')}`)
+      ${bb('check','确认这句话','gold')}${bb('help','看句式提示','ln-link')}`)
     renderWords()
   }
   function renderWords(){
@@ -90,51 +90,32 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
     }
     startVoice()
   }
-  function startVoice(approved=false){
-    if(approved)voice.note='拼句已由家长确认。试着把这句建议说出来。'
+  async function startVoice(){
     Sound.fx('attack');p.phase='voice';save();speak()
-    Sound.say(current().target)
+    const t=ticket
+    if(await Sound.say(current().target)&&t===ticket&&Sound.micReady())mic()
   }
   function speak(){
     const r=current()
-    const manual=voice.manual||!Sound.canRecognize()
-    let controls
-    if(voice.busy)controls=bb(voice.busy==='record'?'finish':'cancel',voice.busy==='record'?'停止录音':'正在听 · 取消','blue fill live')
-    else if(voice.listened)controls=`<p>听到提建议的句式和关键动作了吗？</p>${bb('self','能听懂','blue')} ${bb('manual','再录一次','ghost')}`
-    else if(manual)controls=`${voice.blob?bb('play','回放并自评','blue fill'):''}${bb('record',icon('mic')+' 录音表演','blue fill')}
-      <small>录音仅在本次练习内回放。${voice.noMic?'麦克风不可用时，请家长在旁听读后评价。':''}</small>
-      ${Sound.canRecognize()?bb('auto','改用语音识别','ln-link'):''}`
-    else controls=`${bb('speak',icon('mic')+' 说给对方听','gold')}<small>意思说清楚就好，没听清可重试。浏览器识别可能联网。</small>${bb('manual','录音回放自评','ln-link')}`
+    const controls=voice.busy?bb('cancel',icon('mic')+' 正在听，大声说出来','blue fill live'):
+      bb('speak',icon('mic')+' 说给对方听','gold')+(voice.failed?bb('self','我读好了','ghost'):'')
     frame(`<small>P${r.page}　轮到你说</small><p>${esc(r.story)}</p><div class="ln-saying">
       ${voice.hide?'试着把刚才的建议说完整。':esc(r.target)}</div>
       ${voice.busy?'':`<div class="ln-tools">${bb('model',icon('sound')+' 再听一次','ghost')+bb('hide',voice.hide?'看原句':'遮住英文','ghost')}</div>`}
-      <p class="ln-note" role="status">${esc(voice.note)}</p>${controls}${window.Guardian.button('pass')}`)
+      <p class="ln-note" role="status">${esc(voice.note)}</p>${controls}`)
   }
-  async function mic(mode){
+  async function mic(){
     if(voice.busy)return
-    const t=++ticket,r=current()
-    voice.busy=mode;voice.note='';speak()
+    Sound.stopVoice()
+    const t=++ticket,hide=voice.hide
+    voice={busy:true,hide};speak()
     try{
-      if(mode==='speak'){
-        const res=await Sound.recognize(r.target,r.focus)
-        if(t!==ticket)return
-        if(res.ok)return accept('识别')
-        voice.note='听到了「'+res.text+'」。留意关键动作，再试一次。'
-      }else if(mode==='record'){
-        const blob=await Sound.record()
-        if(t!==ticket)return
-        const silent=await Sound.silent(blob)
-        if(t!==ticket)return
-        if(silent)voice.note='没听清，请靠近麦克风再试。'
-        else voice.blob=blob
-      }else{
-        const ok=await Sound.play(voice.blob)
-        if(t!==ticket)return
-        if(ok)voice.listened=true
-        else voice.note='回放未完成，请再试。'
-      }
-    }catch(e){if(t!==ticket)return;voice.note=e.message;if(mode==='record')voice.noMic=true}
-    if(t===ticket){voice.busy='';speak()}
+      await Sound.recognize(current().target)
+      if(t===ticket)accept('说出来了')
+    }catch(e){
+      if(t!==ticket)return
+      voice={note:e.message,failed:true,hide};speak()
+    }
   }
   function accept(method){
     stop();p.result[p.step]=method;p.phase='reply';save();Sound.fx('break');reply()
@@ -185,17 +166,6 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
   }
 
   root.addEventListener('click',e=>{
-    if(e.target.closest('[data-parent="pass"]')){
-      const r=current(),phase=p.phase
-      if(!r||!['build','voice'].includes(phase))return
-      if(voice.busy){stop();speak()}else Sound.stopVoice()
-      const label=data.title+' · '+r.title+(phase==='build'?' · 拼句':' · 口语')
-      return window.Guardian.request(label,()=>{
-        if(abort.signal.aborted||phase!==p.phase||r!==current())return false
-        if(phase==='build')startVoice(true)
-        else accept('家长确认')
-      })
-    }
     const el=e.target.closest('[data-lane]')
     if(!el||el.disabled||!root.contains(el))return
     const [id,which]=el.dataset.lane.split(':'),i=Number(which)
@@ -208,10 +178,9 @@ function open({root,unit,exit,icon,soundBtn,esc,progress:p,save}){
       case 'check':return check()
       case 'model':return Sound.say(current().target)
       case 'hide':voice.hide=!voice.hide;return speak()
-      case 'speak':case 'record':case 'play':return mic(id)
-      case 'finish':return Sound.finishRecord()
-      case 'manual':case 'cancel':case 'auto':stop();voice.manual=id==='manual';return speak()
-      case 'self':if(voice.listened&&voice.blob)accept('录音自评');return
+      case 'speak':return mic()
+      case 'cancel':stop();return speak()
+      case 'self':if(voice.failed)accept('自己读过');return
       case 'reply':return Sound.say(current().reply)
       case 'next':
         if(p.step===1)p.phase='wall'

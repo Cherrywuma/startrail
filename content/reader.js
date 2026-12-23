@@ -79,7 +79,7 @@ window.ReaderData={
         check:'时间有两种可能。活动是龙舟赛，食物是粽子。Billy 的话和食物的味道有关。续编可以有多种答案。'
       },
       {
-        page:99,part:'Story time',title:'苏阳家的春节',art:'red packet',
+        page:99,part:'Story time',title:'苏洋家的春节',art:'red packet',
         guide:'找出节前、除夕、初一。红包是谁给孩子们的？',
         lines:[
           ['[Chinese New Year] is another name for the Spring Festival.','春节也叫 Chinese New Year。'],
@@ -88,7 +88,7 @@ window.ReaderData={
           ['They put the Chinese character “fu” on their [doors].','他们在门上贴福字。'],
           ['On Chinese New Year’s [Eve], everyone has a big meal at home.','除夕夜，全家在家吃大餐。'],
           ['There is [jiaozi] for dinner.','晚餐有饺子。'],
-          ['Su Yang and the other child receive [red packets] from their parents and grandparents.','苏阳和文中讲故事的孩子都收到父母和祖辈给的红包。'],
+          ['Su Yang and the other child receive [red packets] from their parents and grandparents.','苏洋和文中讲故事的孩子都收到父母和祖辈给的红包。'],
           ['On Chinese New Year’s Day, the family watches a [lion dance].','大年初一，全家看舞狮。'],
           ['They all [have a good time] together.','大家在一起过得很愉快。']
         ],
