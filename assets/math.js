@@ -1,26 +1,28 @@
-// Mathematics battle. No countdown: thinking takes as long as it takes.
+// Mathematics and Chinese battle. No countdown: thinking takes as long as it takes.
 // A stage teaches one key problem with pictures, then the key problem and its three variations with new numbers.
 // It clears only after three right answers in a row without help. A wrong answer opens the picture explanation.
 (() => {
 'use strict'
 const phases={learn:'看图学母题',try:'母题试练',grow:'举一反三',test:'真会验收',boss:'母题大考',redo:'错题再战'}
+const chinese={learn:'看图学方法',try:'方法试练',grow:'举一反三',test:'真会验收',boss:'单元大考',redo:'错题再战'}
 const kinds=['drake','mage','golem','griffin'],GATE=3
 const id=(m,k)=>'m'+m+'k'+k,parse=s=>{const r=/^m(\d+)k([0-3])$/.exec(s);return r&&{m:+r[1],k:+r[2]}}
 const newSeed=()=>Math.floor(Math.random()*4294967296)
 function build(u,m,k,seed=newSeed()){MathKit.seed(seed);return {...MathData[u.id][m].make(k),m,k,seed}}
-const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'||q.pics?'看图':q.ans
+const example=(u,i)=>MathData[u.id][i].learn?.()||build(u,i,0)
+const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='order'?q.ans.replaceAll('|',q.poem?'':' → '):q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'||q.pics?'看图':q.ans
 function describe(u,key,rec){
   const at=parse(key),s=at&&MathData[u.id]?.[at.m]
   if(!s)return null
   const q=rec?.seed===undefined?null:build(u,at.m,at.k,rec.seed)
-  return {type:at.k?'变式':'母题',title:s.title,answer:q?q.q+(answerText(q)==='看图'?'':'　答案 '+answerText(q)):s.tip}
+  return {type:u.subject==='语文'?['方法','字词','读懂','迁移'][at.k]:at.k?'变式':'母题',title:s.title,answer:q?q.q+(answerText(q)==='看图'?'':'　答案 '+answerText(q)):s.tip}
 }
 // Picture and words, one step at a time. Used in battle, in the training ground and in the book of mistakes.
 function explain(box,q,{end='我懂了',onEnd,head='',ask=true}={}){
   let n=0
   const draw=()=>{
     const [text,own]=q.steps[n],last=n===q.steps.length-1
-    const pics=[q.pic,...q.steps.slice(0,n+1).map(s=>s[1])].filter(Boolean),picture=own||pics.at(-1)||''
+    const pics=[q.pic,...q.steps.slice(0,n+1).map(s=>s[1])].filter(Boolean),picture=own||pics[pics.length-1]||''
     box.innerHTML=`<div class="mx">${head}${ask?`<p class="mx-ask">${q.q}</p>`:''}<div class="mx-pic">${picture}</div>
       <div class="mx-say"><i>${n+1}</i><p>${text}</p></div>
       <div class="mx-nav"><button type="button" class="ghost" data-mx="-1" ${n?'':'disabled'}>上一步</button>
@@ -50,9 +52,10 @@ function plan(u,index,only,miss){
 function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,theme,save}){
   const list=MathData[u.id],prog=Game.quest(p,u.id),boss=!only&&index===list.length,tasks=plan(u,index,only,prog.miss)
   if(!tasks.length)return exit()
+  const zh=u.subject==='语文',names=zh?chinese:phases
   const kind=boss?'boss':kinds[(index||0)%4],lesson=!boss&&!only,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const ctl=new AbortController(),opts={signal:ctl.signal},total=tasks.reduce((n,t)=>n+t.need,0)
-  let at=0,streak=0,combo=0,hurts=0,asked=0,right=0,coins=0,phase='',q=null,entry='',locked=true,over=false,x=.22,y=.66,drag=null,recent=[],loot=[]
+  let at=0,streak=0,combo=0,hurts=0,asked=0,right=0,coins=0,phase='',q=null,entry='',locked=true,over=false,x=.22,y=.66,drag=null,recent=[],used=new Set(),loot=[]
   const $=s=>root.querySelector(s),btn=(a,body,cl='blue',attr='')=>`<button type="button" data-qs="${a}" class="${cl}" ${attr}>${body}</button>`
   root.innerHTML=`<div class="arena qs mq${theme}">
     <header class="bar">${btn('exit',icon('back'),'iconbtn','aria-label="返回地图"')}<h2 class="grow">${only?'错题再战':boss?'终章对决':esc(list[index].title)}</h2><b class="mq-gate" role="status"></b></header>
@@ -68,7 +71,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   const place=()=>{hero.style.left=x*100+'%';hero.style.top=y*100+'%'}
   function hud(){
     const t=tasks[at],before=tasks.slice(0,at).reduce((n,s)=>n+(s.base??s.need),0),d=t?before+Math.max(0,Math.min(t.base??t.need,streak-(t.need-(t.base??t.need)))):total
-    $('.qs-progress i').style.width=100*d/total+'%';$('.qs-progress b').textContent=phases[phase]||''
+    $('.qs-progress i').style.width=100*d/total+'%';$('.qs-progress b').textContent=names[phase]||''
     foe.querySelector('meter').value=100*(1-d/total)
     $('.qs-combo').textContent=combo>1?combo+' 连击':'';$('.qs-coins').textContent=coins?'金币 +'+coins:''
     $('.mq-gate').textContent=phase!=='learn'&&t?.need>1?`连对 ${streak} / ${t.need}`:''
@@ -97,11 +100,13 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   function ask(){
     const t=tasks[at]
     if(!t)return finish()
-    if(t.phase!==phase){phase=t.phase;shout(phases[phase],'phase');recent=[]}
+    if(t.phase!==phase){phase=t.phase;shout(names[phase],'phase');recent=[]}
     // The gate asks the key problem, a variation, then the key problem again.
-    const k=phase==='test'&&streak%2===1?1+Math.floor(Math.random()*3):t.k
-    for(let n=0;n<14;n++){q=build(u,t.m,k);if(!recent.includes(q.q+q.pic+q.ans))break}
-    recent=[...recent,q.q+q.pic+q.ans].slice(-3);entry=q.type==='multi'?[]:'';locked=false
+    // In Chinese it asks the method, then words or the text, then a passage never seen before.
+    const k=phase!=='test'?t.k:zh?[0,1+Math.floor(Math.random()*2),3][streak%3]:streak%2===1?1+Math.floor(Math.random()*3):t.k
+    const face=()=>q.q+q.pic+q.ans
+    for(let n=0;n<40;n++){q=build(u,t.m,k);if(n<26?!used.has(face()):!recent.includes(face()))break}
+    used.add(face());recent=[...recent,face()].slice(-3);entry=q.type==='multi'||q.type==='order'?[]:'';locked=false
     const free=phase==='try'||phase==='grow'||phase==='redo'
     const rule=phase==='test'?`<small class="mq-rule">连续答对 ${t.need} 题才算真会，这里没有提示</small>`:t.need>1?`<small class="mq-rule">同类题连续答对 ${t.need} 题就过</small>`:''
     panel.innerHTML=`${rule}<h3 class="mq-q">${boss?`<small>${esc(list[t.m].title)}</small>`:''}${q.q}</h3>${q.pic?`<div class="mq-board">${q.pic}</div>`:''}<div class="mq-answer">${input()}</div>
@@ -112,6 +117,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     if(q.type==='num')return `<div class="mq-line"><output class="mq-num" aria-label="你的答案">？</output><b>${q.unit||''}</b></div>
       <div class="mq-keys">${[1,2,3,4,5,'del',6,7,8,9,0,'.'].map(v=>btn('key:'+v,v==='del'?'删':v,'ghost',v==='del'?'aria-label="删除"':'')).join('')}</div>${btn('send','出招！','gold')}`
     if(q.type==='multi')return `<div class="mq-chips">${q.options.map((o,i)=>btn('chip:'+i,o,'choice','aria-pressed="false"')).join('')}</div>${btn('send','选好了，出招！','gold')}`
+    if(q.type==='order')return `<div class="mq-slots ${q.poem?'poem':''}" role="status"><i>按顺序点下面的${q.poem?'字':'卡片'}，再点一次可以拿回来</i></div><div class="mq-chips ${q.poem?'poem':'long'}">${q.options.map((o,i)=>btn('chip:'+i,o,'choice','aria-pressed="false"')).join('')}</div>${btn('send','排好了，出招！','gold','disabled')}`
     if(q.type==='tap')return `<p class="mq-tip">在上面的方格纸上点一个交叉点</p>${btn('send','就是这里，出招！','gold','disabled')}`
     return `<div class="qs-options ${q.pics?'pics':''} ${!q.pics&&q.options.every(o=>o.length<9)?'two':''}">${q.options.map((o,i)=>btn('pick:'+i,o,'choice',q.pics?`aria-label="图形 ${i+1}"`:'')).join('')}</div>`
   }
@@ -130,10 +136,11 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     svg.insertAdjacentHTML('beforeend',`<g class="mq-mark"><circle cx="${10+gx*25}" cy="${8+gy*25}" r="9" fill="#ffd23f88" stroke="#e59a00" stroke-width="2.5"/><circle cx="${10+gx*25}" cy="${8+gy*25}" r="3" fill="#e59a00"/></g>`)
     $('[data-qs=send]').disabled=false;Sound.fx('click')
   },opts)
-  const check=()=>q.type==='num'?entry!==''&&Math.abs(Number(entry)-q.ans)<1e-9:q.type==='multi'?entry.map(i=>+q.options[i]).sort((a,b)=>a-b).join()===q.ans:q.type==='pick'?q.options[entry]===q.ans:entry===q.ans
+  const check=()=>q.type==='num'?entry!==''&&Math.abs(Number(entry)-q.ans)<1e-9:q.type==='multi'?entry.map(i=>+q.options[i]).sort((a,b)=>a-b).join()===q.ans:q.type==='pick'?q.options[entry]===q.ans:q.type==='order'?entry.map(i=>q.options[i]).join('|')===q.ans:entry===q.ans
   function why(){
     if(q.type==='num'){const hit=q.traps.find(([v])=>Math.abs(v-Number(entry))<1e-9);if(hit)return hit[1]}
     if(q.type==='multi'){const mine=entry.map(i=>q.options[i]),all=q.ans.split(','),bad=mine.filter(v=>!all.includes(v));return bad.length?bad.join('、')+' 不应该点亮。':'还漏了 '+(all.length-mine.length)+' 个。'}
+    if(q.type==='order'){const all=q.ans.split('|'),n=all.findIndex((v,i)=>q.options[entry[i]]!==v);return `第 ${n+1} 个应该是“${all[n]}”。`}
     return '想一想：'+list[q.m].tip+'。'
   }
   async function submit(){
@@ -170,11 +177,11 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     setTimeout(()=>{
       if(ctl.signal.aborted)return
       layer.hidden=false
-      layer.innerHTML=`<div class="qs-card result win"><h2>${only?'错题练完了':boss?'单元通关！':'这道母题真会了！'}</h2>
+      layer.innerHTML=`<div class="qs-card result win"><h2>${only?'错题练完了':boss?'单元通关！':zh?'这一课真会了！':'这道母题真会了！'}</h2>
         ${r.rating?`<div class="qs-rating" role="img" aria-label="${r.rating} 颗星">${[1,2,3].map(n=>icon('star',n<=r.rating?'lit':'')).join('')}</div>`:''}
         <p>答了 ${asked} 题，答对 <b>${right}</b> 题${hurts?'':'　一次都没错'}</p>
         ${r.coins?`<p>金币 +${r.coins}　经验 +${r.xp}${r.up?'　<b>升级了！</b>':''}</p>`:''}${r.loot?`<p>获得新装备　<b>${esc(Game.gear[r.loot].name)}</b></p>`:''}
-        ${lesson?btn('next',index+1<list.length?'下一道母题':'挑战 BOSS','gold')+btn('again','再练一遍','ghost'):''}${btn('exit','返回地图','ghost')}</div>`
+        ${lesson?btn('next',index+1<list.length?zh?'下一课':'下一道母题':'挑战 BOSS','gold')+btn('again','再练一遍','ghost'):''}${btn('exit','返回地图','ghost')}</div>`
     },reduced?60:900)
   }
   function leave(go){over=true;ctl.abort();panel.onclick=null;Sound.battle(false);go()}
@@ -187,7 +194,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       case 'again':return leave(()=>done(index))
       case 'next':return leave(()=>done(index+1))
       case 'key':return type(v)
-      case 'chip':{const i=Number(v),on=entry.includes(i);if(locked)return;entry=on?entry.filter(n=>n!==i):[...entry,i];el.classList.toggle('lit',!on);el.setAttribute('aria-pressed',String(!on));return Sound.fx('click')}
+      case 'chip':{const i=Number(v),on=entry.includes(i);if(locked)return;entry=on?entry.filter(n=>n!==i):[...entry,i];el.classList.toggle('lit',!on);el.setAttribute('aria-pressed',String(!on));if(q.type==='order'){const need=q.ans.split('|').length;$('.mq-slots').innerHTML=entry.map(n=>q.options[n]).join(q.poem?'':'<i>➜</i>')||'<i>按顺序点下面的卡片</i>';$('[data-qs=send]').disabled=entry.length!==need}return Sound.fx('click')}
       case 'pick':if(locked)return;entry=Number(v);el.classList.add(check()?'right':'wrong');return submit()
       case 'send':return submit()
       case 'on':return ask()
@@ -198,8 +205,8 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   document.addEventListener('keydown',e=>{if(/^[0-9.]$/.test(e.key))type(e.key);else if(e.key==='Backspace')type('del');else if(e.key==='Enter'&&q?.type==='num'&&!locked&&!e.target.closest?.('button')){e.preventDefault();submit()}},opts)
   document.addEventListener('visibilitychange',()=>Sound.battle(!document.hidden&&!over),opts)
   place()
-  if(lesson){phase='learn';hud();explain(panel,build(u,index,0),{end:'学会了，去试试',onEnd:ask,head:prog.clear[index]?btn('skip','已经会了，直接开始','ghost small'):''});root.addEventListener('click',e=>{if(e.target.closest('[data-qs=skip]')){panel.onclick=null;ask()}},opts)}
+  if(lesson){phase='learn';hud();explain(panel,example(u,index),{ask:!list[index].learn,end:'学会了，去试试',onEnd:ask,head:prog.clear[index]?btn('skip','已经会了，直接开始','ghost small'):''});root.addEventListener('click',e=>{if(e.target.closest('[data-qs=skip]')){panel.onclick=null;ask()}},opts)}
   else ask()
 }
-window.Maths=Object.freeze({open,describe,explain,build,plan,parse})
+window.Maths=Object.freeze({open,describe,explain,example,build,plan,parse})
 })()

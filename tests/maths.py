@@ -1,4 +1,4 @@
-"""Plays mathematics in a phone-sized browser. Usage: python tests/math.py UNIT...   Add "wrong" to test mistakes and explanations."""
+"""Plays mathematics (UNIT) or Chinese (cUNIT) in a phone-sized browser. Usage: python tests/maths.py 1 c1 ...   "wrong" / "cwrong" test mistakes and explanations."""
 import sys
 from playwright.sync_api import sync_playwright, expect
 from play import preview, phone, saved, player, click
@@ -12,12 +12,15 @@ if(go('[data-qs=on]'))return 'on'
 const q=window.now;if(!$('.mq-answer')||$('.mq-answer button:disabled:not([data-qs=send])'))return ''
 if(q.type==='num'){for(const c of String(q.ans))go(`[data-qs="key:${c}"]`)}
 else if(q.type==='multi'){const a=q.ans.split(',');q.options.forEach((o,i)=>a.includes(o)&&go(`[data-qs="chip:${i}"]`))}
+else if(q.type==='order'){const used=[];for(const v of q.ans.split('|')){const i=q.options.findIndex((o,n)=>o===v&&!used.includes(n));used.push(i);go(`[data-qs="chip:${i}"]`)}}
 else if(q.type==='pick'){go(`[data-qs="pick:${q.options.indexOf(q.ans)}"]`);return 'ask'}
 else{const s=$('.mq-board svg'),b=s.getBoundingClientRect(),[x,y]=q.ans.split(',').map(Number),z=b.width/320;s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:b.left+(10+x*25)*z,clientY:b.top+(8+y*25)*z}))}
 return go('[data-qs=send]')?'ask':''}"""
 
+def cid(n): return f'tb-2026-5a-{n}' if str(n).startswith('c') else f'sj-2026-5a-m{n}'
+
 def start(p, url, n, reduced=True):
-    p.goto('about:blank'); p.goto(f'{url}#play=sj-2026-5a-m{n}'); expect(p.locator('.mapWrap')).to_be_visible()
+    p.goto('about:blank'); p.goto(f'{url}#play={cid(n)}'); expect(p.locator('.mapWrap')).to_be_visible()
 
 def clear(p):
     log = []
@@ -30,14 +33,14 @@ def clear(p):
 
 def campaign(app, url, n):
     with phone(app, url, WATCH, reduced_motion='reduce') as p:
-        start(p, url, n); size = p.evaluate(f"MathData['sj-2026-5a-m{n}'].length")
+        start(p, url, n); size = p.evaluate(f"MathData['{cid(n)}'].length")
         for i in range(size + 1):
             p.evaluate(f"document.querySelector('[data-act=\"stage:{i}\"]').click()"); click(p, f'quest:{i}'); log = clear(p)
             assert log.count('ask') >= (size + 3 if i == size else 7), log
-            q = player(p)['quest'][f'sj-2026-5a-m{n}']; assert q['clear'][str(i)] == 3 and not q['miss'], q
-            assert p.evaluate("Game.unitClear(JSON.parse(localStorage['startrail.v1']).players[0],COURSES.find(u=>u.id.endsWith('m%d')))" % n) == (i == size), 'unit must finish with the boss only'
+            q = player(p)['quest'][cid(n)]; assert q['clear'][str(i)] == 3 and not q['miss'], q
+            assert p.evaluate("Game.unitClear(JSON.parse(localStorage['startrail.v1']).players[0],COURSES.find(u=>u.id==='%s'))" % cid(n)) == (i == size), 'unit must finish with the boss only'
             p.locator('.qs-layer [data-qs=exit]').click(); expect(p.locator('.mapWrap')).to_be_visible()
-        print(f'PASS math unit {n}: {size} key problems and the boss', flush=True)
+        print(f'PASS unit {n}: {size} lessons and the boss', flush=True)
 
 def wrong(app, url):
     with phone(app, url, WATCH, reduced_motion='reduce') as p:
@@ -75,6 +78,34 @@ def wrong(app, url):
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         print('PASS mistakes: reason, picture explanation, two in a row, final gate of three, saved question, practice', flush=True)
 
+def chinese_wrong(app, url):
+    with phone(app, url, WATCH, reduced_motion='reduce') as p:
+        start(p, url, 'c1'); click(p, 'stage:0'); expect(p.locator('#panel')).to_contain_text('连续答对 3 题才通关'); click(p, 'quest:0')
+        def study():
+            expect(p.locator('.mx-say')).to_be_visible(); n = p.locator('.mx-dots i').count()
+            for _ in range(n): p.locator('[data-mx="1"]').click()
+        assert p.locator('.zh-road').count() == 1; study()
+        ask = lambda: p.wait_for_function("document.querySelector('.mq-answer button:enabled[data-qs^=pick],.mq-answer button:enabled[data-qs^=chip]')")
+        ask(); q1 = p.evaluate('now.q'); p.locator('[data-qs="pick:%d"]' % p.evaluate('now.options.findIndex(o=>o!==now.ans)')).click()
+        expect(p.locator('.mx-why')).to_contain_text('想一想'); study(); expect(p.locator('.mq-gate')).to_have_text('连对 0 / 2'); assert p.evaluate('now.q') != q1
+        # Play until a question asks for an order, and answer it backwards.
+        for _ in range(4000):
+            if p.evaluate("now.type==='order'&&!!document.querySelector('.mq-slots')&&!document.querySelector('.mq-chips button:disabled')"): break
+            r = p.evaluate(STEP)
+            if r == 'end': p.locator('.qs-layer [data-qs=again]').click()
+            p.wait_for_timeout(20)
+        else: raise AssertionError('no order question')
+        assert p.locator('[data-qs=send]').is_disabled(); a = p.evaluate("now.ans.split('|')"); opt = p.evaluate('now.options')
+        for v in a[::-1]: p.locator(f'[data-qs="chip:{opt.index(v)}"]').click()
+        expect(p.locator('.mq-slots')).to_contain_text(a[0]); p.locator('[data-qs=send]').click(); expect(p.locator('.mx-why')).to_contain_text(f'第 1 个应该是“{a[0]}”')
+        miss = player(p)['quest'][cid('c1')]['miss']; assert miss, miss
+        p.locator('[data-qs=exit]').first.click(); click(p, 'mistakes'); p.locator('#panel .row button').first.click(); expect(p.locator('#panel .mx-ask')).to_be_visible(); assert p.locator('#panel .zh-card').count() == 1
+        for _ in range(3): p.locator('#panel [data-mx="1"]').click()
+        click(p, 'redo'); clear(p); p.locator('.qs-layer [data-qs=exit]').click(); assert all(m['fixed'] for m in player(p)['quest'][cid('c1')]['miss'].values())
+        click(p, 'train'); expect(p.locator('#panel')).to_contain_text('课文讲解'); click(p, 'teach:2:train'); expect(p.locator('#panel .mx-say')).to_be_visible(); assert p.locator('#panel .mx-ask').count() == 0
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        print('PASS Chinese mistakes: explanation, two in a row, wrong order, saved question, practice', flush=True)
+
 if __name__ == '__main__':
     with preview() as url, sync_playwright() as app:
-        for a in sys.argv[1:]: wrong(app, url) if a == 'wrong' else campaign(app, url, int(a))
+        for a in sys.argv[1:]: wrong(app, url) if a == 'wrong' else chinese_wrong(app, url) if a == 'cwrong' else campaign(app, url, a)

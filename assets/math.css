@@ -7,8 +7,8 @@
 .mq-panel h3.mq-q{font-size:18px;line-height:1.55;text-align:left;font-weight:500;color:#fff}
 .mq-q small{display:block;font-size:13px;color:#9fd0ff}.mq-q b,.mx b{color:#ffe08a}
 .mq-rule{text-align:center;color:#ffe08a;font-size:13px}
-.mq-pic{display:block;width:100%;max-height:31svh;margin:auto}
-.mq-board .mq-pic{max-height:24svh}
+.mq-pic{display:block;width:100%;max-height:31vh;max-height:31svh;margin:auto}
+.mq-board .mq-pic{max-height:24vh;max-height:24svh}
 .mq-pic text,.mq-mini text{font-family:inherit}
 .mq-line{display:flex;align-items:center;justify-content:center;gap:9px;font-size:17px;margin-bottom:8px}
 .mq-num{min-width:130px;padding:5px 14px;border-radius:9px;background:#fff;color:#17325c;font:bold 25px/1.35 inherit;font-size:25px;font-weight:700;text-align:center}
@@ -37,5 +37,5 @@
 .mq-move{animation:mq-move 2.6s .3s ease-in-out infinite both}.mq-spin{animation:mq-spin 2.6s .3s ease-in-out infinite both}
 @keyframes mq-move{0%,8%{transform:none}65%,100%{transform:translate(var(--dx),var(--dy))}}
 @keyframes mq-spin{0%,8%{transform:none}65%,100%{transform:rotate(var(--a))}}
-@media(max-height:700px){.mq .combat.qs-field{flex-basis:16%;min-height:100px}.mq .qs-hero{width:70px;height:70px}.mq-board .mq-pic{max-height:19svh}.mq-line{margin-bottom:5px}.mq-num{font-size:21px;padding:3px 12px}.mq-panel{gap:6px;padding-top:7px}.mq-panel h3.mq-q{font-size:16.5px}.mq-keys button{min-height:39px}.mq-keys{gap:5px;margin-bottom:6px}.mq-answer>.gold{min-height:46px}.mx-say p{font-size:16.5px}}
+@media(max-height:700px){.mq .combat.qs-field{flex-basis:16%;min-height:100px}.mq .qs-hero{width:70px;height:70px}.mq-board .mq-pic{max-height:19vh;max-height:19svh}.mq-line{margin-bottom:5px}.mq-num{font-size:21px;padding:3px 12px}.mq-panel{gap:6px;padding-top:7px}.mq-panel h3.mq-q{font-size:16.5px}.mq-keys button{min-height:39px}.mq-keys{gap:5px;margin-bottom:6px}.mq-answer>.gold{min-height:46px}.mx-say p{font-size:16.5px}}
 @media(prefers-reduced-motion:reduce){.mq-move{animation:none;transform:translate(var(--dx),var(--dy))}.mq-spin{animation:none;transform:rotate(var(--a))}}

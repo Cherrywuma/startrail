@@ -8,7 +8,7 @@
 .mapWrap.aurora .portals{grid-row:3}
 .mapWrap.aurora .mapfoot{grid-row:4}
 .aurora .au-chart,.aurora .au-arena,.aurora .au-strike{
-  position:absolute;inset:0;z-index:-1;width:100%;height:100%;display:block;pointer-events:none;user-select:none
+  position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;width:100%;height:100%;display:block;pointer-events:none;user-select:none
 }
 .aurora .au-chart{grid-row:2/3;grid-column:1/2}
 .aurora .au-orbit{animation:au-turn 59s linear infinite}
@@ -40,7 +40,7 @@
   box-shadow:0 0 0 3px #893931,inset 0 0 0 3px #953720,inset 0 0 0 4px #ffdb72,0 0 17px #fff593
 }
 .aurora .node .stone:after{
-  content:"";position:absolute;inset:-7px;border:2px solid #e1ffff;border-radius:9px 50% 9px 50%;
+  content:"";position:absolute;top:-7px;right:-7px;bottom:-7px;left:-7px;border:2px solid #e1ffff;border-radius:9px 50% 9px 50%;
   clip-path:polygon(0 0,44% 0,50% 40%,81% 0,100% 0,100% 50%,70% 50%,100% 68%,100% 100%,56% 100%,50% 60%,19% 100%,0 100%,0 60%,30% 50%,0 32%)
 }
 .aurora .node.locked .stone{border-color:#90edff;background:linear-gradient(130deg,#3772a5,#1b326a,#161943);box-shadow:inset 0 0 0 3px #0d1a42,inset 0 0 0 4px #539ada,0 0 0 3px #101448}

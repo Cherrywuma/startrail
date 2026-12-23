@@ -1,11 +1,11 @@
 /* Timed conversation battle. One screen on a phone: field above, words below. */
-.arena.qs{height:100svh;min-height:560px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.arena.qs{height:100vh;height:100svh;min-height:560px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .qs .bar{flex:none;padding-bottom:9px}
 .qs-hearts{display:flex;gap:6px}
 .qs-hearts i{width:21px;height:19px;background:#33415f;clip-path:path("M10.5 18.5C4 13 0 9.500 0 5.500 0 2.200 2.400 0 5.400 0 7.500 0 9.400 1 10.500 3 11.600 1 13.500 0 15.600 0 18.600 0 21 2.200 21 5.500 21 9.500 17 13 10.500 18.500Z")}
 .qs-hearts i.on{background:linear-gradient(#ff9aa8,#f2264f)}
 .qs-progress{position:relative;flex:none;height:24px;background:#061027;overflow:hidden}
-.qs-progress i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#2b86e8,#1553ae);transition:width .35s}
+.qs-progress i{position:absolute;top:0;right:auto;bottom:0;left:0;background:linear-gradient(#2b86e8,#1553ae);transition:width .35s}
 .qs-progress b{position:relative;display:block;text-align:center;font-size:13px;line-height:24px;color:#fff}
 .combat.qs-field{position:relative;flex:1 1 44%;min-height:210px;overflow:hidden;padding:0}
 .qs-foe{position:absolute;right:1%;top:4%;width:42%;height:60%;z-index:3}
@@ -84,7 +84,7 @@
 .qs-fix small{display:block;color:#ffc4cd}.qs-fix b{font-size:18px;color:#fff}.qs-fix p{margin:5px 0 9px;font-size:14px;line-height:1.5;color:#f3dbe4}
 .qs-act{text-align:center}.qs-act p{margin:8px 0 0;font-size:16px;line-height:1.6;color:#d5e8ff}
 .qs-act h3{font-size:22px;color:#ffe08a}
-.qs-layer{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#030a1cd9;overflow-y:auto}
+.qs-layer{position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;display:grid;place-items:center;padding:18px;background:#030a1cd9;overflow-y:auto}
 .qs-layer[hidden]{display:none}
 .qs-card{width:min(100%,400px);padding:24px 20px;border:1px solid #ffe39a;border-radius:12px;background:linear-gradient(#12305f,#0a1a38);text-align:center}
 .qs-card h2{margin:0 0 10px;font-size:26px;color:#ffe4a6}.qs-card p{margin:9px 0;font-size:16px;line-height:1.6}
@@ -93,7 +93,7 @@
 /* Thirteen stops need a taller map that scrolls. */
 .mapWrap.long .land{overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .long .trailwrap{position:relative;height:1230px}
-.long .node b{font-size:14px}.long .node span{max-width:172px}
+.long .node b{font-size:14px}.long .node span{max-width:172px}.long .node small{display:block;white-space:normal;line-height:1.35}
 .long .portals{flex:none}
 .map-note{margin:0;text-align:center;font-size:13px;color:#d5e8ff}
 @keyframes qs-talk{to{transform:translateY(-5px) scale(1.03)}}

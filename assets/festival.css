@@ -1,10 +1,10 @@
 /* Festival workshop. Keep all selectors inside the feature's own scene. */
 .fw{
   --fc:#ffd893;--sea:#85f7de;--glass:linear-gradient(140deg,#1c3961ed,#0b1c38f2);
-  width:min(100%,620px);min-height:100svh;margin:auto;position:relative;isolation:isolate;
+  width:min(100%,620px);min-height:100vh;min-height:100svh;margin:auto;position:relative;isolation:isolate;
   color:#edf7ff;background:#07152c;box-shadow:0 0 40px #0007
 }
-.fw:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+.fw:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;
   background:linear-gradient(#051632b0 8%,#152f5444 24%,#061934a8 48%,#041229 80%),url(map.webp) center 30% / cover no-repeat}
 .fw .bar{padding:var(--safe) 12px 8px;gap:8px;border-color:#6d93c358}
 .fw .bar small{font-size:11px;line-height:1.5}

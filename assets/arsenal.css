@@ -1,12 +1,12 @@
 /* Shared weapon inspection and battle lighting. */
 .ar-room{
-  max-width:640px; min-height:100svh; margin:0 auto; overflow:hidden;
+  max-width:640px; min-height:100vh;min-height:100svh; margin:0 auto; overflow:hidden;
   background:linear-gradient(180deg,#112847,#0a1b36 52%,#08172d);
   box-shadow:0 0 45px #02081787; padding-bottom:calc(18px + var(--foot))
 }
 .ar-room .bar{background:#0c1a32e8;border-bottom-color:#7dadd473}
 .ar-view{
-  height:clamp(218px,min(69vw,33svh),335px); position:relative; overflow:hidden;
+  height:clamp(218px,min(69vw,33vh),335px);height:clamp(218px,min(69vw,33svh),335px); position:relative; overflow:hidden;
   display:flex; align-items:center; justify-content:center; isolation:isolate;
   background:linear-gradient(#0b203aca,#0b1d39dc 45%,#060e25f2),url(map.webp) center 24%/cover
 }
@@ -14,7 +14,7 @@
   content:""; position:absolute; pointer-events:none; z-index:-1
 }
 .ar-view:before{
-  inset:0;opacity:.35;background:radial-gradient(ellipse 57% 45%,var(--arm-deep),transparent),
+  top:0;right:0;bottom:0;left:0;opacity:.35;background:radial-gradient(ellipse 57% 45%,var(--arm-deep),transparent),
   conic-gradient(from -15deg at 67% -13%,transparent 55%,#dbeaff42 56%,transparent 57%,#bfe7ff3d 58%,transparent 61%,#c2d5ff31 64%,transparent 66%)
 }
 .ar-view:after{
@@ -24,10 +24,10 @@
 }
 .ar-light{width:min(49%,240px); aspect-ratio:1; border:1px solid var(--arm); opacity:.35; border-radius:50%; box-shadow:0 0 14px var(--arm-deep),inset 0 0 18px var(--arm-deep)}
 .ar-light:before{
-  inset:5%;border:2px dashed var(--arm);border-radius:50%;
+  top:5%;right:5%;bottom:5%;left:5%;border:2px dashed var(--arm);border-radius:50%;
   outline:1px solid #ffffff75;outline-offset:3px;animation:ar-spin 72s linear infinite
 }
-.ar-light:after{inset:13%;border:1px solid var(--arm);transform:rotate(45deg);box-shadow:0 0 10px var(--arm-deep)}
+.ar-light:after{top:13%;right:13%;bottom:13%;left:13%;border:1px solid var(--arm);transform:rotate(45deg);box-shadow:0 0 10px var(--arm-deep)}
 .ar-art{
   overflow:visible; position:absolute; top:54%;left:50%;translate:-50% -50%;width:92%;height:88%;
   filter:drop-shadow(0 10px 5px #030818c9) drop-shadow(0 0 11px var(--arm-deep)); animation:ar-hover 3.6s ease-in-out infinite alternate
@@ -53,7 +53,7 @@
   content:"";position:absolute;top:-5px;left:50%;width:8px;height:8px;
   background:var(--arm);box-shadow:0 0 8px var(--arm);transform:translateX(-50%) rotate(45deg)
 }
-.ar-tab .ar-mini{height:clamp(44px,6.5svh,66px);width:86%;overflow:visible;margin-bottom:1px}
+.ar-tab .ar-mini{height:clamp(44px,6.5vh,66px);height:clamp(44px,6.5svh,66px);width:86%;overflow:visible;margin-bottom:1px}
 .ar-tab small{font-size:12px;color:#d9e5f5;margin-top:3px}
 .ar-tab .ico{font-size:11px;vertical-align:-2px}
 .portal .ar-mini{overflow:visible}
@@ -87,7 +87,7 @@
 .strike .ar-grip.ar-blade{animation:ar-cleave .55s ease-out}
 .strike .hero:has(.ar-ray),.strike .hero:has(.ar-bow){animation:ar-recoil .35s ease-out}
 .ar-fx~.slash{display:none}
-.ar-fx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.ar-fx{position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;pointer-events:none;overflow:hidden}
 .ar-fx i,.ar-fx b,.ar-fx span{position:absolute;opacity:0}
 .ar-fx.ar-ray i{
   left:39%;top:44%;height:6px;width:39%;background:#fff;transform-origin:left center;rotate:4deg;

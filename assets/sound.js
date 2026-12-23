@@ -4,7 +4,7 @@
 
   const voiceDir = new URL('voice/', document.currentScript?.src || document.baseURI);
   const manifest = document.createElement('script');
-  manifest.src = new URL('index.js?v=math1', voiceDir).href;
+  manifest.src = new URL('index.js?v=chinese1', voiceDir).href;
   document.head.append(manifest);
 
   let ctx, master, music, effects, wave, randomNoise;

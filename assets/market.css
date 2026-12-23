@@ -10,7 +10,7 @@
   font-family:Arial,"Microsoft YaHei","PingFang SC",sans-serif
 }
 .mk-store{
-  max-width:500px;min-height:100svh;margin:auto;padding-bottom:calc(var(--foot) + 12px);
+  max-width:500px;min-height:100vh;min-height:100svh;margin:auto;padding-bottom:calc(var(--foot) + 12px);
   background:radial-gradient(ellipse at 85% 15%,#ff936236,transparent 38%),
     radial-gradient(ellipse at 0 40%,#a95dfa30,transparent 60%),
     linear-gradient(#1e1d44,#181632 60%,#0b1228);isolation:isolate
@@ -27,7 +27,7 @@
   border-top:1px solid #ffe8b85e;color:#fff0c7
 }
 .mk-sign:after{
-  content:"";position:absolute;inset:auto 0 -6px;height:14px;border-block:1px solid #f3b56e;
+  content:"";position:absolute;top:auto;right:0;bottom:-6px;left:0;height:14px;border-block:1px solid #f3b56e;
   background:linear-gradient(#ffffff52,transparent 50%,#37162e5c),repeating-linear-gradient(100deg,#ba5269 0 25px,#ecae73 25px 50px);
   box-shadow:0 4px 9px #0006
 }
@@ -51,7 +51,7 @@
 .mk-item:after{content:"";position:absolute;bottom:-6px;height:7px;left:-3px;right:-3px;border-radius:3px;background:linear-gradient(#ffc489,#713847 60%,#391d32);border-bottom:1px solid #f6ba7952}
 .mk-item>*{pointer-events:none}
 .mk-item:is(:hover,:focus-visible){border-color:#ffdf98}
-.mk-item svg:is(.relic,.picture){width:90%;height:clamp(55px,10svh,94px);filter:drop-shadow(0 4px 5px #160c23aa)}
+.mk-item svg:is(.relic,.picture){width:90%;height:clamp(55px,10vh,94px);height:clamp(55px,10svh,94px);filter:drop-shadow(0 4px 5px #160c23aa)}
 .mk-item em,.mk-item small{position:absolute;top:5px;right:4px;padding:1px 6px;background:#361739e3;border:1px solid #ffde9360;color:#ffe1a0;border-radius:6px;font-size:12px}
 .mk-item small{right:auto;left:4px;color:#fff}
 .mk-item.mk-float{z-index:4;box-shadow:0 0 22px #ffcf6a;cursor:grabbing;scale:.84}

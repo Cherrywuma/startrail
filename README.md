@@ -1,12 +1,26 @@
 # 星痕远征
 
-手机竖屏的学习闯关游戏，有英语和数学。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
+手机竖屏的学习闯关游戏，有语文、数学和英语。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
 
 已开放江苏译林版五年级英语上册（2026 秋新版）全部 8 个单元，共 96 页、104 关。第 7 单元在通过第 6 单元后开放，其余单元可直接进入。
 
 五年级下册尚未开放。国家中小学智慧教育平台上的译林五下仍是旧课标版（截至 2026-12-22），没有找到新版课文的可靠来源，因此没有用旧版顶替。
 
 苏教版五年级数学上册（2026 秋新版）8 个单元和期末复习也已开放，共 48 道母题、57 关，全部可以直接进入。大厅的「去数学」「去英语」可以切换。
+
+统编版五年级语文上册（2026 秋新版）8 个单元和期末复习也已开放，共 37 课、46 关。
+
+## 怎么玩：语文
+
+一关学一课，不限时。
+
+1. 看图学方法：课文脉络图、这一课的阅读方法、易错字的田字格。
+2. 方法试练，再做字词、读懂课文、换一段新文字三种题。
+3. 验收：没有提示，方法、课文或字词、新文字各一题，连续答对 3 道才通关。
+
+- 题型有选择、给情节排顺序、点字默写古诗。
+- 每道题都有三步讲解：想方法、找线索（黄色的词）、讲道理。做错会打开讲解，同类题要连续答对 2 道。
+- 选项长短调过，专挑最长的蒙不过去。
 
 ## 怎么玩：数学
 
@@ -44,6 +58,12 @@
 ## 出声就算过关
 
 网页只在手机本地判断有没有人在说话：比环境声响、有人声的音高、持续足够时间。静音、敲桌子和风扇声不算。**不录音、不保存、不上传，也不判断发音准不准或说的是不是这句话。** 旁边电视或别人的说话声也可能被算作出声，请在安静的地方玩。麦克风不能用时可改成点「我说好了」。
+
+## 语文内容
+
+单元、课题和页码按[国家中小学智慧教育平台](https://basic.smartedu.cn/)上的新版教材。平台公开的样书只到第 44 页，第一、二单元和第三单元的课文对照过样书；**第三单元后面的口语交际、习作、语文园地，以及第四到第八单元没有逐页核对**，请和学校用书对照。第四、六、七、八单元的「日积月累」对照过新闻报道里的书页照片。
+
+题目全部原创。现代课文只转述，不摘录；古诗文是公有领域作品。题目在 `content/chinese-1.js` 到 `chinese-3.js`，一行一道题，格式写在 `content/chinese-kit.js` 开头。语文和数学共用 `assets/math.js` 的战斗。
 
 ## 数学内容
 
@@ -104,11 +124,12 @@ python -m http.server 8765 --bind 127.0.0.1
 测试需要 Node.js 18+、Python 3、Playwright 和 Chromium。
 
 ```powershell
-node --test tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
+node --test tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
 python tests/voice_files.py
 python tests/quest.py 8 0 12
 python tests/rules.py
 python tests/maths.py wrong 1 2 3
+python tests/maths.py cwrong c1 c2 c3
 python tests/modes.py
 ```
 

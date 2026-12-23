@@ -11,7 +11,7 @@ const foes=[['drake','霜鳞海龙','blade'],['mage','暗影法师','cloak'],['g
 window.addUnit=({id,unit,title,realm,theme,tint,term='上册',edition='译林版 · 2026 秋',names,guide,pages,words})=>{
   const reader=[],questions=[],script=[],vocab=[],notes={},battle=[]
   for(const row of pages.trim().split('\n')){
-    const page=reader.at(-1),mark=row[0]
+    const page=reader[reader.length-1],mark=row[0]
     if(/^P\d+\|/.test(row)){
       const [p,part,name,tip]=row.slice(1).split('|')
       reader.push({page:Number(p),part,title:name,tip,lines:[]});script.push('P'+p);continue

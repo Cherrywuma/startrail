@@ -22,10 +22,10 @@
 .rush-hero{height:20%;top:0;left:0;z-index:2;will-change:transform}
 .rush-hero::before{content:"";position:absolute;bottom:1%;left:7%;width:86%;height:16%;border-radius:50%;border:2px solid #abffff;box-shadow:0 0 10px #44caff,inset 0 0 14px #25cfff;background:#097ed782}
 .rush-hero svg{position:relative}
-.rush-zone:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 66%,#209dec44 66.5%,transparent 67%,#0073b629);z-index:-1}
+.rush-zone:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(transparent 66%,#209dec44 66.5%,transparent 67%,#0073b629);z-index:-1}
 .rush-wind{position:absolute;top:20%;height:75%;width:27%;translate:-50%;pointer-events:none;border-inline:1px solid #ffa289;background:repeating-linear-gradient(135deg,#ff364447 0 10px,#f73f3921 10px 20px);box-shadow:inset 0 0 18px #f730528c;animation:rushAlert .28s infinite alternate}
 .rush-wind i{position:absolute;top:var(--drop);left:50%;width:62%;height:65px;translate:-50% -50%;background:linear-gradient(90deg,#ff281e,#ffe7bd 50%,#ff5735 55%,#ff0025);clip-path:polygon(0 0,50% 23%,100% 0,50% 100%)}
-.rush-word{position:absolute;left:50%;translate:-50% 0;min-width:38%;padding:0 18px;min-height:clamp(43px,6.2dvh,60px);font-size:clamp(18px,5vw,24px);font-weight:650;line-height:1;letter-spacing:.4px;z-index:3;will-change:transform;background:linear-gradient(#305786f5,#102952 63%,#133d70);border:1px solid #a6e7ff;border-radius:23px 6px;box-shadow:0 0 0 3px #062450b5,0 0 18px #53befe8a,inset 0 0 10px #76d3ff44;text-shadow:0 1px 5px #071635;touch-action:none}
+.rush-word{position:absolute;left:50%;translate:-50% 0;min-width:38%;padding:0 18px;min-height:clamp(43px,6.2vh,60px);min-height:clamp(43px,6.2dvh,60px);font-size:clamp(18px,5vw,24px);font-weight:650;line-height:1;letter-spacing:.4px;z-index:3;will-change:transform;background:linear-gradient(#305786f5,#102952 63%,#133d70);border:1px solid #a6e7ff;border-radius:23px 6px;box-shadow:0 0 0 3px #062450b5,0 0 18px #53befe8a,inset 0 0 10px #76d3ff44;text-shadow:0 1px 5px #071635;touch-action:none}
 .rush-game[data-phase="audio"] .rush-word{border-color:#8eb6d086;filter:saturate(.55)}
 .rush-game[data-phase="pick"] .rush-word{transition:border-color .16s,filter .16s}
 .rush-game[data-phase="pick"] .rush-word:active{background:#5099d7}
@@ -40,7 +40,7 @@
 .rush-control b{font-size:15px;color:var(--gold)}.rush-control small{margin-top:5px;font-size:12px}
 .rush-stick,.rush-replay{border-radius:50%;background:radial-gradient(#193f74,#041127);border:1px solid #85caff;box-shadow:inset 0 0 12px #438dff82,0 0 9px #42bafb48;flex-shrink:0}
 .rush-stick{width:clamp(78px,22vw,102px);aspect-ratio:1;position:relative;display:grid;place-items:center;cursor:grab;touch-action:none}
-.rush-stick::before{content:"";position:absolute;inset:14%;border:1px dashed #6ba2e2;border-radius:50%}
+.rush-stick::before{content:"";position:absolute;top:14%;right:14%;bottom:14%;left:14%;border:1px dashed #6ba2e2;border-radius:50%}
 .rush-stick i{width:46%;aspect-ratio:1;background:radial-gradient(ellipse at 40% 28%,#bcf6ff,#497eb5 46%,#123260 69%,#4894d3);border-radius:50%;border:1px solid #d4faff;box-shadow:0 3px 8px #030c25}
 .rush-replay{width:66px;height:66px;flex-direction:column;gap:2px;font-size:13px;color:#ffe3a3;border-color:#fbe2aa}.rush-replay .ico{font-size:20px}
 .rush-layer:not([hidden]){position:absolute;inset:calc(50px + var(--safe)) 0 0;z-index:5;background:#020e24aa;backdrop-filter:blur(4px);padding:14px;display:flex;overflow-y:auto;touch-action:pan-y}
