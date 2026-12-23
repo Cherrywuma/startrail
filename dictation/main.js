@@ -4,17 +4,22 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,ms))
 const load=(k,d)=>{try{return JSON.parse(localStorage[k])||d}catch{return d}},store=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage[k]=JSON.stringify(v)}catch{}}
 // 存档：best=每组最好成绩 wrong=每组错题 score=总分 paper=在纸上写；写到一半的存在 dictation.now
-const K='dictation.v1',KN='dictation.now';let S={best:{},wrong:{},score:0,paper:false,orig:{},...load(K,{})};if(S.mine){S.orig.en8??=S.mine;delete S.mine}const save=()=>store(K,S)
+const K='dictation.v1',KN='dictation.now';let S={best:{},wrong:{},score:0,paper:false,orig:{},...load(K,{})};if(S.mine){S.orig.en8??=S.mine;delete S.mine}for(const o of[S.best,S.wrong])for(const k of['p1','p2','pk'])if('zh5'+k in o){o['zh9'+k]??=o['zh5'+k];delete o['zh5'+k]}const save=()=>store(K,S)
+// 人物和战斗里选的是同一个
+const who=load('arena.v1',{}).hero==='fire'?'fire':'moon',hero=()=>`<img class="hero" src="../battle/art/${who}.webp" alt="">`
 const strip=s=>s.replace(/[，。]/g,'')
-function items(sec){return sec.list.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const f=l.split('|').map(x=>x.trim()),k=sec.k
-  if(k==='w')return{i,ans:f[0],py:f[1],line:f[2],box:1,snd:f[0]}
-  if(k==='t')return{i,ans:f[1],q:f[0],from:f[2],box:1,snd:f[0]}
-  if(k==='q')return{i,q:f[0],ans:f[1],en:sec.en}
-  return{i,ans:f[0],q:f[1]||'听声音，写英语',en:1,snd:f[0],zh:f[1],both:f[2]==='2'}})}
-const isEar=(p,s)=>s!=='r'&&!!PACKS.find(x=>x.id===p)?.ear
+function items(sec){if(sec.k==='mix'){let i=0;return[...(S.orig[sec.p]?.trim()?[mineSec(sec.p)]:[]),...PACKS.find(x=>x.id===sec.p).secs].flatMap(s=>items(s).map(x=>({...x,j:x.i,sec:s.id,show:s.show||s.id==='r',i:i++})))}return sec.list.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const f=l.split('|').map(x=>x.trim()),k=sec.k
+  if(k==='w')return{i,k,ans:f[0],py:f[1],line:f[2],box:1,snd:f[0]}
+  if(k==='t')return{i,k,ans:f[1],q:f[0],from:f[2],box:1,snd:f[0]}
+  if(k==='q')return{i,k,q:f[0],ans:f[1],en:sec.en}
+  return{i,k,ans:f[0],q:f[1]||'听声音，写英语',en:1,snd:f[0],zh:f[1],both:f[2]==='2'}})}
+const isEar=(p,s)=>s==='mix'||s!=='r'&&!PACKS.find(x=>x.id===p)?.secs.find(x=>x.id===s)?.show&&!!PACKS.find(x=>x.id===p)?.ear
 // 课本原文由家长自己加，按单元存在本机
 const mineSec=p=>({id:'mine',n:'必默：课本原文重点句',k:'e',own:1,list:S.orig[p]||''})
-const find=(p,s)=>s==='mine'?mineSec(p):PACKS.find(x=>x.id===p)?.secs.find(x=>x.id===s)
+// 整单元综合默写：每次从各组里抽 10 题，错题记回原来那一组
+const mixSec=p=>{const k=PACKS.find(x=>x.id===p);return{id:'mix',n:'整单元综合默写',k:'mix',p}}
+const mixPick=p=>{const L=items(mixSec(p)).filter(x=>!x.show&&!/^(ct|c1|s\d|wr|sq)$/.test(x.sec)),r=a=>a.map(x=>[Math.random()-(((S.wrong[p+x.sec]||[]).includes(x.j))?1:0),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);const w=r(L.filter(x=>x.k==='w'||x.k==='e'&&!/[.?!]$/.test(x.ans))),t=r(L.filter(x=>x.k==='t')),e=r(L.filter(x=>x.k==='e'&&/[.?!]$/.test(x.ans))),q=r(L.filter(x=>x.k==='q'));const own=r(L.filter(x=>x.sec==='mine')).slice(0,4),o=[...own,...t.slice(0,2),...e.filter(x=>x.sec!=='mine').slice(0,4-own.length),...q.slice(0,3)];return[...w.slice(0,10-Math.min(5,o.length)),...o.slice(0,5)].map(x=>x.i)}
+const find=(p,s)=>s==='mix'?mixSec(p):s==='mine'?mineSec(p):PACKS.find(x=>x.id===p)?.secs.find(x=>x.id===s)
 
 // 声音
 const au=new Audio();let tk=0
@@ -22,7 +27,7 @@ function say(it,slow){tk++;au.pause();try{speechSynthesis.cancel()}catch{}
  const f=AUDIO[it.snd];if(f){au.src=f;au.playbackRate=slow?.75:1;au.play().catch(()=>{});return}
  try{const u=new SpeechSynthesisUtterance(it.snd);u.lang='en-US';u.rate=slow?.6:.85;speechSynthesis.speak(u)}catch{}}
 // 只报声音的单元：语文报词、报上句、读题目；英语有时说英文，有时说中文，容易混的两种都说
-function clips(it,J){const k=find(J.p,J.s).k;if(k==='w')return[AUDIO['听写 '+it.ans]||AUDIO[it.ans]];if(k!=='e')return[AUDIO[it.snd||it.q]];const e=AUDIO[it.ans],z=AUDIO['中 '+it.zh];return(it.both?[e,z]:(it.i+(J.turn||0))%2?[z]:[e]).filter(Boolean)}
+function clips(it,J){const k=it.k;if(k==='w')return[AUDIO['听写 '+it.ans]||AUDIO[it.ans]];if(k!=='e')return[AUDIO[it.snd||it.q]];const e=AUDIO[it.ans],z=AUDIO['中 '+it.zh];return(it.both?[e,z]:(it.i+(J.turn||0))%2?[z]:[e]).filter(Boolean)}
 async function play(list,slow){const t=++tk;for(const f of list){if(t!==tk)return;await new Promise(go=>{au.onended=au.onerror=au.onpause=go;au.src=f;au.playbackRate=slow?.75:1;au.play().catch(go)});au.onended=au.onerror=au.onpause=null;await wait(150)}return t===tk}
 let ac;function tone(f,d=.15,type='triangle',v=.13,at=0,to){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
 
@@ -54,7 +59,7 @@ function surface(host,it,ans,onChange){const n=it.box?[...strip(it.ans)].length:
  fit();return fit}
 
 // 首页
-let run=0,openPack=''
+let run=0,openPack=S.open||''
 const quiet=()=>{run++;tk++;au.pause();try{speechSynthesis.cancel()}catch{}window.scrollTo(0,0);app.className=''}
 function home(){quiet();bits=[];const now=load(KN,null),nowSec=now&&find(now.p,now.s)
  const en=p=>p.id.startsWith('en'),orig=p=>en(p)?(S.orig[p.id]?.trim()?row(p.id,mineSec(p.id)):'')+`<button data-add="${p.id}" style="background:#d9f0e4">${S.orig[p.id]?.trim()?'修改课本原文':'必默：加入课本原文重点句'}<span>＋</span></button>`:''
@@ -62,25 +67,24 @@ function home(){quiet();bits=[];const now=load(KN,null),nowSec=now&&find(now.p,n
  app.innerHTML=`<div class="top"><button id="game">‹ 星痕远征</button><b></b><b style="text-align:right">${S.score} 分</b></div><div class="hd"><div><h1>听写<br>默写大会</h1><p>先写，最后一起批改<br>全对就金桂大爆发</p></div>${hero('ink')}</div>
  <div class="card"><div class="sw"><button data-w="0" aria-pressed="${!S.paper}">在屏幕上写</button><button data-w="1" aria-pressed="${!!S.paper}">在纸上写</button></div><small>${S.paper?'屏幕只报题，答案写在本子上，最后对照答案批改。':'用手指或手写笔写。长句子多，也可以改成在纸上写。'}</small></div>
  ${nowSec?`<div class="card"><b>上次写到一半：${esc(nowSec.n)}（第 ${Math.min(now.n+1,now.ids.length)} / ${now.ids.length} 题）</b><div class="sw" style="margin-top:8px"><button class="go" id="res">接着写</button><button id="drop">不要了</button></div></div>`:''}
- ${PACKS.filter(p=>!p.ear).map(p=>`<section class="card"><h2>${esc(p.name)}</h2><small>${esc(p.sub)}</small><div class="li">${orig(p)}${p.secs.map(s=>row(p.id,s)).join('')}</div></section>`).join('')}
- <section class="card"><h2>其他单元</h2><small>只报声音，屏幕上不出文字。英语有时说英文、有时说中文，都要写英文。</small>${PACKS.filter(p=>p.ear).map(p=>`<details data-d="${p.id}" ${openPack===p.id?'open':''}><summary><span><b>${esc(p.name)}</b><br><small>${esc(p.sub)}</small></span></summary><div class="li" style="margin:0 0 10px">${orig(p)}${p.secs.map(s=>row(p.id,s)).join('')}</div></details>`).join('')}</section>`
- $$('[data-d]').forEach(d=>d.ontoggle=()=>{if(d.open)openPack=d.dataset.d;else if(openPack===d.dataset.d)openPack=''})
+ ${[['zh','语文 五年级上册','听写词语、古诗文、重点句子、手法和中心思想、课文主要内容、习作'],['en','英语 五年级上册','有时说英文、有时说中文，都写英文。单词、语法、原文、扩展']].map(([g,n,t])=>`<section class="card"><h2>${n}</h2><small>只报声音，屏幕上不出文字。${t}。</small>${PACKS.filter(p=>p.id.startsWith(g)).sort((a,b)=>a.id<b.id?-1:1).map(p=>`<details data-d="${p.id}" ${openPack===p.id?'open':''}><summary><span><b>${esc(p.name)}</b>${S.best[p.id+'mix']===100?' <small>★ 已觉醒</small>':''}<br><small>${esc(p.sub)}</small></span></summary><div class="li" style="margin:0 0 10px"><button class="go" data-p="${p.id}" data-s="mix" style="background:var(--hot)">整单元综合默写<span>随机 10 题</span></button>${orig(p)}${p.secs.map(s=>row(p.id,s)).join('')}</div></details>`).join('')}</section>`).join('')}`
+ $$('[data-d]').forEach(d=>d.ontoggle=()=>{if(d.open)openPack=d.dataset.d;else if(openPack===d.dataset.d)openPack='';S.open=openPack;save()})
  $('#game').onclick=()=>location.href='../'
  $$('[data-w]').forEach(b=>b.onclick=()=>{S.paper=b.dataset.w==='1';save();const y=scrollY;home();window.scrollTo(0,y)})
  $$('[data-s]').forEach(b=>b.onclick=()=>menu(b.dataset.p,b.dataset.s))
  $$('[data-add]').forEach(b=>b.onclick=()=>edit(b.dataset.add));if(nowSec){$('#res').onclick=()=>write(now);$('#drop').onclick=()=>{store(KN,null);home()}}}
 function edit(p){quiet();app.innerHTML=`<div class="top"><button id="b">‹ 返回</button><b>${esc(PACKS.find(x=>x.id===p).name)} 课本原文</b></div><div class="card"><p>一行一句。想看中文写英文，就在英文后面加一条竖线，再写中文，例如：</p><p style="margin:8px 0;color:#7a4a10">I like it very much.|我非常喜欢它。</p><textarea id="t" aria-label="课文"></textarea><p style="margin:6px 0 10px"><small>只存在这台手机里。这里的句子由手机自带的声音朗读。</small></p><button class="go" id="ok" style="width:100%">保存</button></div>`
  $('#t').value=S.orig[p]||'';$('#b').onclick=home;$('#ok').onclick=()=>{const v=$('#t').value;if(v!==(S.orig[p]||'')){S.orig[p]=v;delete S.wrong[p+'mine'];delete S.best[p+'mine'];const n=load(KN,null);if(n?.s==='mine'&&n.p===p)store(KN,null);save()}home()}}
-function menu(p,s){const sec=find(p,s),all=items(sec).map(x=>x.i),w=(S.wrong[p+s]||[]).filter(i=>i<all.length)
+function menu(p,s){const sec=find(p,s),all=items(sec).map(x=>x.i),mix=s==='mix',w=mix?[]:(S.wrong[p+s]||[]).filter(i=>i<all.length)
  const ear=isEar(p,s)
  const start=ids=>write({p,s,ids,n:0,paper:S.paper,turn:Math.random()*2|0,auto:ear&&S.paper?S.auto??1:0,a:ids.map(()=>({s:[],rows:2}))})
- quiet();app.innerHTML=`<div class="top"><button id="b">‹ 返回</button><b></b></div><div class="card" style="text-align:center;display:grid;gap:10px;justify-items:center">${hero(PACKS.find(x=>x.id===p).who).replace('class="hero','style="height:170px" class="hero')}<h2>${esc(sec.n)}</h2><p>${{w:'听老师报词，写汉字。',t:'听上一句，默写下一句。',q:'看题目，把答案写出来。意思对、要点全就算对。',e:'看中文，写英语。想不起来可以点“听一遍”。'}[sec.k]}</p>${ear?`<p><b>屏幕上不出文字，仔细听。</b>${sec.k==='e'?'说中文或英文，都写英文。':''}</p>`:''}${ear&&S.paper?`<div style="width:100%"><small>自动报听写，时间到就报下一个</small><div class="sw" style="grid-template-columns:repeat(4,1fr);margin-top:4px">${[['0','手动'],['1.5','慢'],['1','中'],['.65','快']].map(([v,t])=>`<button data-au="${v}" style="padding:4px" aria-pressed="${(S.auto??1)===+v}">${t}</button>`).join('')}</div></div>`:''}<div class="li" style="width:100%;margin:0">${w.length?`<button class="go" id="w" style="justify-content:center">只写上次错的 ${w.length} 题</button>`:''}<button class="${w.length?'':'go'}" id="all" style="justify-content:center">全部 ${all.length} 题，按顺序</button><button id="mix" style="justify-content:center">全部打乱</button></div></div>`
+ quiet();app.innerHTML=`<div class="top"><button id="b">‹ 返回</button><b></b></div><div class="card" style="text-align:center;display:grid;gap:10px;justify-items:center">${hero(PACKS.find(x=>x.id===p).who).replace('class="hero','style="height:170px" class="hero')}<h2>${esc(sec.n)}</h2><p>${{w:'听老师报词，写汉字。',t:'听上一句，默写下一句。',q:'看题目，把答案写出来。意思对、要点全就算对。',mix:'词语、句子、知识点混在一起考。上次写错的会先考。',e:'看中文，写英语。想不起来可以点“听一遍”。'}[sec.k]}</p>${ear?`<p><b>屏幕上不出文字，仔细听。</b>${p.startsWith('en')?'说中文或英文，都写英文。':''}</p>`:''}${ear&&S.paper?`<div style="width:100%"><small>自动报听写，时间到就报下一个</small><div class="sw" style="grid-template-columns:repeat(4,1fr);margin-top:4px">${[['0','手动'],['1.5','慢'],['1','中'],['.65','快']].map(([v,t])=>`<button data-au="${v}" style="padding:4px" aria-pressed="${(S.auto??1)===+v}">${t}</button>`).join('')}</div></div>`:''}<div class="li" style="width:100%;margin:0">${w.length?`<button class="go" id="w" style="justify-content:center">只写上次错的 ${w.length} 题</button>`:''}<button class="${w.length?'':'go'}" id="all" style="justify-content:center">${mix?'开始 10 题':`全部 ${all.length} 题，按顺序`}</button>${mix?'':'<button id="mix" style="justify-content:center">全部打乱</button>'}</div></div>`
  $$('[data-au]').forEach(b=>b.onclick=()=>{S.auto=+b.dataset.au;save();menu(p,s)})
- $('#b').onclick=home;$('#all').onclick=()=>start(all);$('#mix').onclick=()=>start(all.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));if(w.length)$('#w').onclick=()=>start(w)}
+ $('#b').onclick=home;$('#all').onclick=()=>start(mix?mixPick(p):all);if(!mix)$('#mix').onclick=()=>start(all.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));if(w.length)$('#w').onclick=()=>start(w)}
 
 // 写
 function write(J){const sec=find(J.p,J.s),list=items(sec);J.ids=J.ids.filter(i=>list[i]);if(!J.ids.length)return home();const keep=()=>store(KN,J)
- function ask(){quiet();if(J.n>=J.ids.length)return judge(J);keep();const it=list[J.ids[J.n]],a=J.a[J.n],k=sec.k,last=J.n===J.ids.length-1,ear=isEar(J.p,J.s),mine=run
+ function ask(){quiet();if(J.n>=J.ids.length)return judge(J);keep();const it=list[J.ids[J.n]],a=J.a[J.n],k=it.k,last=J.n===J.ids.length-1,ear=isEar(J.p,J.s)&&!it.show,mine=run
   let left=0,all=1,hold=false,talk=false
   async function hear(slow){talk=true;$('#ear')?.classList.add('on');const c=clips(it,J);if(!c.length)await new Promise(go=>{say(it,slow);try{const h=setInterval(()=>{if(!speechSynthesis.speaking||run!==mine){clearInterval(h);go()}},300)}catch{go()}});else await play(J.auto&&!slow&&k!=='q'?[...c,...c]:c,slow);if(run===mine){talk=false;$('#ear')?.classList.remove('on')}}
   // 自动报：按要写的字数留时间，时间到就报下一个
@@ -101,7 +105,7 @@ function write(J){const sec=find(J.p,J.s),list=items(sec);J.ids=J.ids.filter(i=>
 const glyph=c=>window.STROKES?.[c]?`<svg viewBox="0 0 1024 1024" role="img" aria-label="${c}"><g transform="translate(0 900) scale(1 -1)" fill="currentColor">${STROKES[c].map(d=>`<path d="${d}"/>`).join('')}</g></svg>`:`<svg viewBox="0 0 100 100"><text x="50" y="80" font-size="84" text-anchor="middle" fill="currentColor">${esc(c)}</text></svg>`
 function judge(J){const sec=find(J.p,J.s),list=items(sec),D=J.ids.map((id,i)=>({it:list[id],a:J.a[i]}));J.ok??=D.map(d=>!J.paper&&!d.a.s.length?false:null);store(KN,J);quiet()
  app.innerHTML=`<div class="top"><button id="b">‹ 回去改</button><b>批改</b></div><div class="hd" style="grid-template-columns:1fr 84px"><div><h2 style="font-size:32px">对照批改</h2><p>${J.paper?'拿出本子，和红色的标准答案对照。':'上面是自己写的，红色是标准答案。'}最好请家长来判。</p></div>${hero('ink').replace('class="hero','style="height:100px;width:84px" class="hero')}</div>
- ${D.map((d,i)=>{const {it}=d,cs=[...strip(it.ans)],col=Math.min(cs.length,it.box&&cs.length>4?4:cs.length);return`<section class="card r" data-i="${i}"><small>${i+1}. ${esc(sec.k==='w'?it.py||'':sec.k==='t'?it.from+' '+it.q:it.q)}</small><div class="ro">${J.paper?'':d.a.s.length?'<div class="g me"></div>':'<p>（没有写）</p>'}${it.box?`<div class="g" style="grid-template-columns:repeat(${col},minmax(0,1fr));max-width:${col*92}px">${cs.map(glyph).join('')}</div>`:`<p class="std">${esc(it.ans)}</p>`}</div><div class="yn"><button class="t">✓ 对</button><button class="f">✗ 错</button></div></section>`}).join('')}<div class="bar"><button class="go" id="fin"></button></div>`
+ ${D.map((d,i)=>{const {it}=d,cs=[...strip(it.ans)],col=Math.min(cs.length,it.box&&cs.length>4?4:cs.length);return`<section class="card r" data-i="${i}"><small>${i+1}. ${esc(it.k==='w'?it.py||'':it.k==='t'?it.from+' '+it.q:it.q)}</small><div class="ro">${J.paper?'':d.a.s.length?'<div class="g me"></div>':'<p>（没有写）</p>'}${it.box?`<div class="g" style="grid-template-columns:repeat(${col},minmax(0,1fr));max-width:${col*92}px">${cs.map(glyph).join('')}</div>`:`<p class="std">${esc(it.ans)}</p>`}</div><div class="yn"><button class="t">✓ 对</button><button class="f">✗ 错</button></div></section>`}).join('')}<div class="bar"><button class="go" id="fin"></button></div>`
  const left=()=>J.ok.filter(x=>x==null).length,upd=()=>{$('#fin').textContent=left()?`还有 ${left()} 题没判`:'揭晓成绩'}
  $$('.r').forEach((e,i)=>{const {it,a}=D[i],me=$('.me',e)
   if(me){const n=it.box?[...strip(it.ans)].length:1,col=it.box?Math.min(n,4):1;me.style.cssText=`grid-template-columns:repeat(${col},minmax(0,1fr));max-width:${it.box?col*92+'px':'none'}`;let rows=1;if(!it.box)for(const s of a.s)for(let j=1;j<s.p.length;j+=2)rows=Math.max(rows,Math.min(a.rows,Math.ceil(s.p[j]/200)))
@@ -109,15 +113,19 @@ function judge(J){const sec=find(J.p,J.s),list=items(sec),D=J.ids.map((id,i)=>({
   const show=()=>{const v=J.ok[i];e.className='card r '+(v==null?'':v?'y':'n');$('.t',e).setAttribute('aria-pressed',v===true);$('.f',e).setAttribute('aria-pressed',v===false)}
   const set=v=>{J.ok[i]=v;show();upd();store(KN,J);v?tone(880,.12):tone(240,.25,'triangle',.14,0,120)};$('.t',e).onclick=()=>set(true);$('.f',e).onclick=()=>set(false);show()})
  upd();$('#b').onclick=()=>{delete J.ok;J.n=J.ids.length-1;write(J)};$('#fin').onclick=()=>{const k=J.ok.findIndex(x=>x==null);k>=0?$$('.r')[k].scrollIntoView({block:'center',behavior:still?'auto':'smooth'}):result(J,sec,D)}}
-async function result(J,sec,D){quiet();const r=run;store(KN,null);const key=J.p+J.s,bad=J.ids.filter((_,i)=>!J.ok[i]),good=J.ids.length-bad.length,all=!bad.length,total=items(sec).length
+async function result(J,sec,D){quiet();const r=run;store(KN,null);const mix=J.s==='mix';if(mix)D.forEach((d,i)=>{const k=J.p+d.it.sec,w=new Set(S.wrong[k]||[]);J.ok[i]?w.delete(d.it.j):w.add(d.it.j);S.wrong[k]=[...w].sort((a,b)=>a-b);if(!w.size)return;if(S.best[k]===100)S.best[k]=99});const key=J.p+J.s,bad=J.ids.filter((_,i)=>!J.ok[i]),good=J.ids.length-bad.length,all=!bad.length,total=items(sec).length
  S.wrong[key]=[...new Set([...(S.wrong[key]||[]).filter(i=>!J.ids.includes(i)),...bad])].sort((a,b)=>a-b);if(!S.wrong[key].length&&(all&&J.ids.length===total||S.best[key]!=null))S.best[key]=100;else if(S.best[key]!==100||bad.length)S.best[key]=Math.min(99,Math.round(good/J.ids.length*100))
+ if(all&&mix)try{const g=JSON.parse(localStorage['arena.v1']||'{}');(g.awake??={})[J.p]=1;localStorage['arena.v1']=JSON.stringify(g)}catch{}
  const pts=all?1000+good*100:good*30;S.score+=pts;save()
- app.className=all?'quake':'';app.innerHTML=`<div class="end">${hero(PACKS.find(x=>x.id===J.p).who)}<h2 class="pop">${all?'金桂大爆发':`写对 ${good} / ${J.ids.length}`}</h2><div class="num" id="n">+${pts}</div>${all?`<p>${good} 题全部写对</p>`:`<div class="card" style="width:100%"><b>这些还要再练</b>${D.filter((_,i)=>!J.ok[i]).map(d=>`<p class="std" style="font-size:18px">${esc(d.it.ans)}</p>`).join('')}</div><button class="go" id="fix">只重写错的</button>`}<button id="hm">回首页</button></div>`
+ app.className=all?'quake':'';app.innerHTML=`<div class="end">${hero(PACKS.find(x=>x.id===J.p).who)}<h2 class="pop">${all?'金桂大爆发':`写对 ${good} / ${J.ids.length}`}</h2><div class="num" id="n">+${pts}</div>${all?`<p>${good} 题全部写对</p>`:`<div class="card" style="width:100%"><b>这些还要再练</b>${D.filter((_,i)=>!J.ok[i]).map(d=>`<p class="std" style="font-size:18px">${esc(d.it.ans)}</p>`).join('')}</div><button class="go" id="fix">只重写错的</button>`}${mix?`<button id="bt" class="${all?'go':''}">${all?'英雄觉醒！回战场':'回战场'}</button>`:''}<button id="hm">默写首页</button></div>`
+ if(mix)$('#bt').onclick=()=>location.href='../battle/#'+J.p
  $('#hm').onclick=home;if(!all)$('#fix').onclick=()=>write({p:J.p,s:J.s,ids:bad,n:0,paper:J.paper,turn:(J.turn||0)+1,auto:J.auto,a:bad.map(()=>({s:[],rows:2}))})
  if(!all)return tone(660,.4)
  au.src='a/all.mp3';au.playbackRate=1;au.play().catch(()=>{});[523,659,784,1047,1319].forEach((f,i)=>tone(f,.7,'triangle',.13,.15+i*.1))
  const t0=performance.now();(function up(n){if(r!==run)return;const k=still?1:Math.max(0,Math.min(1,(n-t0)/1500));$('#n').textContent='+'+Math.round(pts*k);if(k<1)requestAnimationFrame(up)})(t0)
- const ch=D.flatMap(d=>sec.k==='e'||d.it.en?d.it.ans.split(' '):[...strip(d.it.ans)]).slice(0,36)
+ const ch=D.flatMap(d=>d.it.k==='e'||d.it.en?d.it.ans.split(' '):[...strip(d.it.ans)]).slice(0,36)
  for(let i=0;i<9&&r===run;i++){const x=innerWidth*(.15+Math.random()*.7),y=innerHeight*(.15+Math.random()*.5);ring(x,y,i%2?'#ffcf4a':'#fff');burst(x,y,50,13);if(!still)ch.slice(i*4,i*4+4).forEach(t=>bits.push({t,x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*15,vy:-6-Math.random()*8,r:44,a:0,l:1.3,d:.01}));tone(90,.5,'sawtooth',.14,0,30);await wait(300)}}
-home()
+// 从战场过来：地址带 #单元
+const jump=()=>{const p=location.hash.slice(1);if(PACKS.some(x=>x.id===p)){openPack=p;history.replaceState(null,'',location.pathname);menu(p,'mix')}else home()}
+addEventListener('hashchange',()=>{if(location.hash)jump()});jump()
 }
