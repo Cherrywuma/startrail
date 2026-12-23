@@ -11,6 +11,13 @@ const newSeed=()=>Math.floor(Math.random()*4294967296)
 function build(u,m,k,seed=newSeed()){MathKit.seed(seed);return {...MathData[u.id][m].make(k),m,k,seed}}
 const example=(u,i)=>MathData[u.id][i].learn?.()||build(u,i,0)
 const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='order'?q.ans.replaceAll('|',q.poem?'':' → '):q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'||q.pics?'看图':q.ans
+// Review questions carry the lesson they came from.
+const isReview=u=>u.unit===9,source=q=>{const v=q.from&&window.COURSES.find(v=>v.id===q.from.u);return v?`第${'一二三四五六七八'[v.unit-1]}单元 · ${MathData[v.id][q.from.m].title}`:''}
+function weakLessons(u,p){
+  const out=new Set()
+  for(const v of window.COURSES)if(v.subject===u.subject&&!isReview(v)&&MathData[v.id])for(const [key,r] of Object.entries(Game.quest(p,v.id).miss)){const at=parse(key);if(!r.fixed&&at)out.add(v.id+':'+at.m)}
+  return out
+}
 function describe(u,key,rec){
   const at=parse(key),s=at&&MathData[u.id]?.[at.m]
   if(!s)return null
@@ -42,6 +49,11 @@ function explain(box,q,{end='我懂了',onEnd,head='',ask=true}={}){
 function plan(u,index,only,miss){
   const list=MathData[u.id],t=(m,k,phase)=>({m,k,phase,need:1})
   if(only)return only.map(parse).filter(Boolean).map(x=>t(x.m,x.k,'redo'))
+  if(index===list.length&&isReview(u)){
+    // The final paper: every field two or three times, method first, then new shapes of it.
+    const rounds=Math.ceil(12/list.length)
+    return Game.shuffled(Array.from({length:rounds},(_,r)=>list.map((_,m)=>t(m,r?1+Math.floor(Math.random()*3):0,'boss'))).flat())
+  }
   if(index===list.length){
     const weak=Object.keys(miss).filter(x=>!miss[x].fixed).map(parse).filter(x=>x&&list[x.m]).slice(0,3)
     const extra=Game.shuffled(list.map((_,m)=>m)).slice(0,3).map(m=>({m,k:1+Math.floor(Math.random()*3)}))
@@ -52,10 +64,11 @@ function plan(u,index,only,miss){
 function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,theme,save}){
   const list=MathData[u.id],prog=Game.quest(p,u.id),boss=!only&&index===list.length,tasks=plan(u,index,only,prog.miss)
   if(!tasks.length)return exit()
-  const zh=u.subject==='语文',names=zh?chinese:phases
+  const zh=u.subject==='语文',names=isReview(u)?{...(zh?chinese:phases),boss:'全册大考'}:zh?chinese:phases
   const kind=boss?'boss':kinds[(index||0)%4],lesson=!boss&&!only,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const ctl=new AbortController(),opts={signal:ctl.signal},total=tasks.reduce((n,t)=>n+t.need,0)
   let at=0,streak=0,combo=0,hurts=0,asked=0,right=0,coins=0,phase='',q=null,entry='',locked=true,over=false,x=.22,y=.66,drag=null,recent=[],used=new Set(),loot=[]
+  const review=isReview(u),weak=review?weakLessons(u,p):new Set()
   const $=s=>root.querySelector(s),btn=(a,body,cl='blue',attr='')=>`<button type="button" data-qs="${a}" class="${cl}" ${attr}>${body}</button>`
   root.innerHTML=`<div class="arena qs mq${theme}">
     <header class="bar">${btn('exit',icon('back'),'iconbtn','aria-label="返回地图"')}<h2 class="grow">${only?'错题再战':boss?'终章对决':esc(list[index].title)}</h2><b class="mq-gate" role="status"></b></header>
@@ -105,11 +118,13 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     // In Chinese it asks the method, then words or the text, then a passage never seen before.
     const k=phase!=='test'?t.k:zh?[0,1+Math.floor(Math.random()*2),3][streak%3]:streak%2===1?1+Math.floor(Math.random()*3):t.k
     const face=()=>q.q+q.pic+q.ans
-    for(let n=0;n<40;n++){q=build(u,t.m,k);if(n<26?!used.has(face()):!recent.includes(face()))break}
+    // In the review, two questions in three go to lessons that still have open mistakes.
+    const chase=weak.size&&Math.random()<.67?120:0
+    for(let n=-chase;n<40;n++){q=build(u,t.m,k);if(n<0?q.from&&weak.has(q.from.u+':'+q.from.m)&&!used.has(face()):n<26?!used.has(face()):!recent.includes(face()))break}
     used.add(face());recent=[...recent,face()].slice(-3);entry=q.type==='multi'||q.type==='order'?[]:'';locked=false
     const free=phase==='try'||phase==='grow'||phase==='redo'
     const rule=phase==='test'?`<small class="mq-rule">连续答对 ${t.need} 题才算真会，这里没有提示</small>`:t.need>1?`<small class="mq-rule">同类题连续答对 ${t.need} 题就过</small>`:''
-    panel.innerHTML=`${rule}<h3 class="mq-q">${boss?`<small>${esc(list[t.m].title)}</small>`:''}${q.q}</h3>${q.pic?`<div class="mq-board">${q.pic}</div>`:''}<div class="mq-answer">${input()}</div>
+    panel.innerHTML=`${rule}<h3 class="mq-q">${review?`<small>${esc(source(q))}</small>`:boss?`<small>${esc(list[t.m].title)}</small>`:''}${q.q}</h3>${q.pic?`<div class="mq-board">${q.pic}</div>`:''}<div class="mq-answer">${input()}</div>
       ${free?btn('hint','不会？先看讲解','ghost small'):''}`
     panel.scrollTop=0;hud()
   }
@@ -152,6 +167,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       right++;streak++;combo++;Game.questHit(p,combo)
       const passed=streak>=t.need
       if(passed&&phase!=='test'&&t.need===(t.base??t.need)||passed&&t.base)Game.questMiss(p,u.id,key,true)
+      if(passed&&q.from){const book=Game.quest(p,q.from.u).miss,old=id(q.from.m,q.from.k);if(book[old])Game.questMiss(p,q.from.u,old,true)}
       if(passed){at++;streak=0}
       save();shout(passed&&t.phase==='test'?'真会了！':'答对了');hud();await strike()
       if(over)return
@@ -177,7 +193,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     setTimeout(()=>{
       if(ctl.signal.aborted)return
       layer.hidden=false
-      layer.innerHTML=`<div class="qs-card result win"><h2>${only?'错题练完了':boss?'单元通关！':zh?'这一课真会了！':'这道母题真会了！'}</h2>
+      layer.innerHTML=`<div class="qs-card result win"><h2>${only?'错题练完了':boss?review?'全册通关！':'单元通关！':zh?'这一课真会了！':'这道母题真会了！'}</h2>
         ${r.rating?`<div class="qs-rating" role="img" aria-label="${r.rating} 颗星">${[1,2,3].map(n=>icon('star',n<=r.rating?'lit':'')).join('')}</div>`:''}
         <p>答了 ${asked} 题，答对 <b>${right}</b> 题${hurts?'':'　一次都没错'}</p>
         ${r.coins?`<p>金币 +${r.coins}　经验 +${r.xp}${r.up?'　<b>升级了！</b>':''}</p>`:''}${r.loot?`<p>获得新装备　<b>${esc(Game.gear[r.loot].name)}</b></p>`:''}

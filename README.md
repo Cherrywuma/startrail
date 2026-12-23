@@ -6,9 +6,18 @@
 
 五年级下册尚未开放。国家中小学智慧教育平台上的译林五下仍是旧课标版（截至 2026-12-22），没有找到新版课文的可靠来源，因此没有用旧版顶替。
 
-苏教版五年级数学上册（2026 秋新版）8 个单元和期末复习也已开放，共 48 道母题、57 关，全部可以直接进入。大厅的「去数学」「去英语」可以切换。
+苏教版五年级数学上册（2026 秋新版）8 个单元和综合复习也已开放，共 48 道母题、57 关，全部可以直接进入。大厅的「去数学」「去英语」可以切换。
 
-统编版五年级语文上册（2026 秋新版）8 个单元和期末复习也已开放，共 37 课、46 关。
+统编版五年级语文上册（2026 秋新版）8 个单元和综合复习也已开放，共 37 课、46 关。
+
+## 综合复习
+
+语文、数学、英语各有一个综合复习，大厅单元按钮下面的金色按钮直接进入，不用先通关别的单元。
+
+- 语文 4 关、数学 6 关，加一场 12 题以上的全册大考。每道题都标着来自哪个单元、哪一课。
+- 英语 4 关，两个单元一关，加一场八个单元都考到的全册大考。
+- 三科都会先考孩子错过的题。复习时做对了，原单元错题本里的同类题会记为已掌握。
+- 英语复习在 `content/review.js`，不含新句子，全部取自八个单元，所以沿用已有语音。
 
 ## 怎么玩：语文
 
@@ -33,7 +42,7 @@
 - 做错会说明可能错在哪里，再打开这道题的图解。同类题要连续答对 2 道才能往下走。
 - 每道题的数字都是随机生成的，图和讲解跟着数字变，背答案没有用。
 - 做错的原题存进错题本，可以再看讲解、再练。训练场里能随时看全部母题图解。
-- BOSS 关把本单元母题全部考一遍。期末复习从所有母题里随机出题。
+- BOSS 关把本单元母题全部考一遍。
 
 ## 怎么玩：英语
 
@@ -124,12 +133,14 @@ python -m http.server 8765 --bind 127.0.0.1
 测试需要 Node.js 18+、Python 3、Playwright 和 Chromium。
 
 ```powershell
-node --test tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
+node --test tests/review.cjs tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
 python tests/voice_files.py
 python tests/quest.py 8 0 12
 python tests/rules.py
 python tests/maths.py wrong 1 2 3
 python tests/maths.py cwrong c1 c2 c3
+python tests/review.py 0 4
+python tests/review.py home
 python tests/modes.py
 ```
 

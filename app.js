@@ -26,7 +26,7 @@ const ib=(act,id,title)=>btn(act,icon(id),'iconbtn',`aria-label="${title}" title
 const gold=(act,txt)=>btn(act,`<i></i>${txt}<i></i>`,'gold')
 const line=(title,detail,action='',pic='')=>`<div class="row">${pic}<div class="grow"><strong>${title}</strong><small>${detail}</small></div>${action}</div>`
 const gradeName=n=>grades[n-1]+'年级'
-const unitName=(n,subject)=>subject==='英语'?'Unit '+n:subject!=='英语'&&n===9?'期末复习':'第'+(grades[n-1]||['七','八'][n-7]||n)+'单元'
+const unitName=(n,subject)=>n===9?'综合复习':subject==='英语'?'Unit '+n:'第'+(grades[n-1]||['七','八'][n-7]||n)+'单元'
 // Mathematics and Chinese share one battle: learn, practise, and prove it.
 const isMath=v=>!!window.MathData?.[v?.id],isChinese=v=>v?.subject==='语文'
 const findUnit=f=>units.find(u=>u.grade===f.grade&&u.term===(f.term||'上册')&&u.subject===f.subject&&u.unit===f.unit)
@@ -85,6 +85,7 @@ function home(){
   const links=units.filter(v=>v.subject===near&&v.unit<9).slice(0,8).sort((a,b)=>a.unit-b.unit)
   const shortcut=links.map(item=>btn(item===units[0]?'quick':'direct:'+units.indexOf(item),
     unitName(item.unit,item.subject)+icon(G.accessible(p,item,units)?'right':'lock'),'quick jump-unit')).join('')
+  const review=units.find(v=>v.subject===near&&v.unit===9)
   const select=(action,ic,t)=>btn(action,icon(ic)+`<span>${t}</span>`+icon('down'),'filter')
   const tabs=[['home','sword','远征'],['gear','armor','英雄'],['train','book','训练场'],['mistakes','tasks','错题本'],['board','trophy','排行榜']]
   const rail=(a,r,t,alert)=>btn(a,relic(r)+`<span>${t}</span>`+(alert?'<i class="alert"></i>':''),'railbtn')
@@ -102,7 +103,7 @@ function home(){
     ${rail('medals','rank','成就',available(p,'medals'))}
   </aside>
   <section class="gate">
-    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${others.map(s=>btn('near:'+s,'去'+s+icon('right'),'quick swap')).join('')}</div>
+    <div class="chapter">${icon('sparkle')}<b>${u||!links.length?'远征章节':gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+near+'综合复习','quick review'):''}${others.map(s=>btn('near:'+s,'去'+s+icon('right'),'quick swap')).join('')}</div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
     ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' '+lockLabel(u),'closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>
@@ -273,15 +274,15 @@ function map(){
   if(next===undefined)next=n-1
   const points=Array.from({length:n},(_,i)=>[i===n-1?50:i%2?73:25,95-i*89/(n-1)])
   const route=points.map(([x,y],i)=>i?`Q ${points[i-1][0]} ${y} ${x} ${y}`:`M ${x} ${y}`).join(' ')
-  const [a,b]=isMath(u)?[data.stages.filter((_,i)=>q.clear[i]).length,n-1]:said(),maths=isMath(u)
+  const [a,b]=isMath(u)||data.review?[data.stages.filter((_,i)=>q.clear[i]).length,n-1]:said(),maths=isMath(u)
   root.innerHTML=`<div class="mapWrap long${worldClass()}">${world()?.map()||''}
-    <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　${maths?`真会了 ${a} / ${b} ${isChinese(u)?'课':'道母题'}`:`课文 ${a} / ${b} 句`}</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
+    <header class="bar">${ib('home','back','返回大厅')}<div class="grow"><h2>${esc(u.realm)} <em>·</em> ${unitName(u.unit,u.subject)}</h2><small>${esc(u.title)}　${maths?`真会了 ${a} / ${b} ${isChinese(u)?'课':'道母题'}`:data.review?`复习了 ${a} / ${b} 关`:`课文 ${a} / ${b} 句`}</small></div>${soundBtn()}${ib('train','book','训练场')}</header>
     <div class="land"><div class="trailwrap">
     <svg class="route" preserveAspectRatio="none" viewBox="0 0 100 100"><path d="${route}"/><path class="trail" d="${route}"/></svg>
     ${points.map(([x,y],i)=>{
       const s=data.stages[i],open=G.questOpen(p,u,i),stars=q.clear[i]||0,boss=!s
       return btn('stage:'+i,`<div class="stone">${!open?icon('lock'):stars?icon('check'):icon('sword')}</div>
-      <span><b>${boss?'BOSS · 终章对决':esc(s.title)}</b><small>${boss?maths?isChinese(u)?'整单元大考':'全部母题大考':'整单元综合对话':maths?stars?'真会了 '+'★'.repeat(stars):esc(s.tip):'P'+s.page+' · '+(stars?'已通关 '+'★'.repeat(stars):s.lines.length+' 句')}</small></span>`,'node '+(x>60?'left ':'')+(!open?'locked':stars?'done':i===next?'now':'')+(boss?' boss':''),`style="left:${x}%;top:${y}%"`)
+      <span><b>${boss?'BOSS · 终章对决':esc(s.title)}</b><small>${boss?maths?isChinese(u)?'整单元大考':'全部母题大考':data.review?'八个单元一起考':'整单元综合对话':data.review&&!stars?esc(s.page):maths?stars?'真会了 '+'★'.repeat(stars):esc(s.tip):(data.review?esc(s.page):'P'+s.page)+' · '+(stars?'已通关 '+'★'.repeat(stars):s.lines.length+' 句')}</small></span>`,'node '+(x>60?'left ':'')+(!open?'locked':stars?'done':i===next?'now':'')+(boss?' boss':''),`style="left:${x}%;top:${y}%"`)
     }).join('')}</div></div>
     ${activityBar()}
     <div class="mapfoot">${btn('mistakes',relic('tasks')+'错题本','footbtn')}
@@ -322,19 +323,19 @@ function inspect(i){
   const data=questData(),s=data.stages[i]
   if(!G.questOpen(p,u,i))return toast('先通过上一关，再来挑战')
   const q=G.quest(p,u.id)
-  if(isChinese(u))return panel(s?esc(s.title):'BOSS · 单元大考',`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?esc(s.tip):'本单元每一课都会考到'}</h3><p>${s?'先看脉络图学方法，再练字词、读懂课文，最后读一段新文字。':'每一课的方法都要用上，没有提示。'}</p></section></div>
+  if(isChinese(u))return panel(s?esc(s.title):'BOSS · '+(u.unit===9?'全册大考':'单元大考'),`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?esc(s.tip):u.unit===9?'八个单元一起考':'本单元每一课都会考到'}</h3><p>${s?'先看脉络图学方法，再练字词、读懂课文，最后读一段新文字。':'每一课的方法都要用上，没有提示。'}</p></section></div>
     ${line('慢慢想，不限时','先在课文里找线索，再选答案。')}
     ${line('做错了看讲解','找线索，想道理，看懂了再做一道同类题。')}
     ${line(s?'连续答对 3 题才通关':'错过的题要连对 2 次',s?'方法、课文、新文字各一题，没有提示。':'全部做对，才能打败 BOSS。')}
     ${q.clear[i]?`<p>最好成绩　${'★'.repeat(q.clear[i])}</p>`:''}
     ${gold('quest:'+i,'开始战斗')}${s?btn('teach:'+i+':map','只看讲解','ghost fill'):''}`)
-  if(isMath(u))return panel(s?'母题 · '+esc(s.title):'BOSS · 母题大考',`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?esc(s.tip):'本单元母题全部上场'}</h3><p>${s?'先看图学母题，再自己做，然后举一反三。':'每道母题都换了新数字，没有提示。'}</p></section></div>
+  if(isMath(u))return panel(s?'母题 · '+esc(s.title):'BOSS · '+(u.unit===9?'全册大考':'母题大考'),`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?esc(s.tip):u.unit===9?'八个单元一起考':'本单元母题全部上场'}</h3><p>${s?'先看图学母题，再自己做，然后举一反三。':'每道母题都换了新数字，没有提示。'}</p></section></div>
     ${line('慢慢想，不限时','每次的数字都不一样，背答案没有用。')}
     ${line('做错了看讲解','一步一步看图讲，看懂了再做一道同类题。')}
     ${line(s?'连续答对 3 题才通关':'错过的题要连对 2 次',s?'最后的验收没有提示，靠运气过不去。':'全部母题都做对，才能打败 BOSS。')}
     ${q.clear[i]?`<p>最好成绩　${'★'.repeat(q.clear[i])}</p>`:''}
     ${gold('quest:'+i,'开始战斗')}${s?btn('teach:'+i+':map','只看讲解','ghost fill'):''}`)
-  panel(s?'P'+s.page+' · '+esc(s.title):'BOSS · 终章对决',`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?'限时英语对话':'整单元综合对话'}</h3><p>${s?'本关单词　'+s.words.map(esc).join('、'):'听英文选中文，拼中文句子，再看着中文说英文。'}</p></section></div>
+  panel(s?(data.review?s.page:'P'+s.page)+' · '+esc(s.title):'BOSS · 终章对决',`<div class="intro"><div>${Fighters.draw(s?['drake','mage','golem','griffin'][i%4]:'boss')}</div><section><h3>${s?data.review?'两个单元一起复习':'限时英语对话':data.review?'八个单元综合大考':'整单元综合对话'}</h3><p>${s&&data.review?esc(s.tip)+'。错过的单词和句子会先出现。':s?'本关单词　'+s.words.map(esc).join('、'):'听英文选中文，拼中文句子，再看着中文说英文。'}</p></section></div>
     ${line('自动开口','对方说完就轮到你，不用按按钮。单词 5 秒、句子 8 秒内要开口。')}
     ${line('三颗心','没及时说会掉一颗心，掉完就要重来。')}
     ${line('拖动人物','手指按住人物拖着走，躲开红圈，捡能量和金币。')}
@@ -401,6 +402,12 @@ function train(){
       ${line('待练错题　'+mine.length,'做错的题都在这里，可以看讲解再练。',mine.length?btn('redo','马上练','blue'):'',relic('tasks'))}
       ${line('知识手册','本单元要记住的方法',btn('guide','查看','blue'),relic('tasks'))}
       <h3>${isChinese(u)?'课文讲解':'母题图解'}</h3>${list.map((s,i)=>line(esc(s.title)+(won[i]?' <small class="mint">真会了</small>':''),esc(s.tip),btn('teach:'+i+':train','看讲解','blue'))).join('')}`)
+  }
+  if(questData().review){
+    const list=questData().stages,won=G.quest(p,u.id).clear
+    return panel('训练场 · 综合复习',line('复习进度　'+list.filter((_,i)=>won[i]).length+' / '+list.length+' 关','每一关复习两个单元，最后全册大考。',btn('map','去闯关','blue'),relic('book'))+
+      line('复习办法','怎么练最有用',btn('guide','查看','blue'),relic('tasks'))+'<h3>回到单元里练</h3>'+
+      units.filter(v=>v.subject===u.subject&&v.unit<9).sort((a,b)=>a.unit-b.unit).map(v=>line(unitName(v.unit,v.subject)+'　'+esc(v.title),'待练错题 '+openMisses().filter(m=>m.unit===v).length,btn('direct:'+units.indexOf(v),'前往','blue'))).join(''))
   }
   const [a,b]=said(),q=G.quest(p,u.id)
   panel('训练场 · '+unitName(u.unit,u.subject),`${line('课文完成度　'+a+' / '+b+' 句',a===b?'整个单元的句子都亲口说过了。':'每关打两遍，两边的台词都会轮到你。',btn('map','去闯关','blue'),relic('book'))}

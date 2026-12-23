@@ -9,13 +9,13 @@ const kinds=['drake','mage','golem','griffin']
 const phases={warm:'单词热身',grow:'举一反三',talk:'限时对话',trans:'英译中',ult:'必杀一击',redo:'错题再战'}
 
 // ---- building the script of a stage ----
-function lineOf(data,page,i){const s=data.stages.find(s=>s.page===Number(page));return s&&{...s.lines[i],page:s.page,i:Number(i)}}
+function lineOf(data,page,i){const s=(data.pages||data.stages).find(s=>s.page===Number(page));return s&&{...s.lines[i],page:s.page,i:Number(i)}}
 const lid=(k,l)=>k+':'+l.page+':'+l.i
 function sayLine(data,l,cue,phase,level){
   return {kind:'say',phase,id:lid('l',l),said:lid('l',l),text:l.en,zh:l.zh,key:l.key,cue:cue?.en,cueZh:cue?.zh,partner:!!cue,level}
 }
 function pickLine(data,l){
-  const others=shuffled(data.stages.flatMap(s=>s.lines).filter(x=>x.zh!==l.zh)).sort((a,b)=>Math.abs(a.zh.length-l.zh.length)-Math.abs(b.zh.length-l.zh.length)).slice(0,6)
+  const others=shuffled((data.pages||data.stages).flatMap(s=>s.lines).filter(x=>x.zh!==l.zh)).sort((a,b)=>Math.abs(a.zh.length-l.zh.length)-Math.abs(b.zh.length-l.zh.length)).slice(0,6)
   return {kind:'pick',phase:'trans',id:lid('h',l),audio:l.en,prompt:'听一听，是什么意思？',answer:l.zh,options:shuffled([l.zh,...shuffled(others).slice(0,2).map(x=>x.zh)]),tip:l.en,wait:12}
 }
 const tilesLine=l=>({kind:'tiles',phase:'trans',id:lid('t',l),audio:l.en,en:l.en,answer:l.chunks,tip:l.zh,wait:40})
@@ -35,7 +35,7 @@ function quiz(q){
   if(q.type==='order')return {kind:'order',phase:'talk',id:'q:'+q.id,prompt:q.prompt.replace(/^连词成句[，· ]*/,''),answer:q.parts,full:q.answer,tip:q.note,wait:45}
   return {kind:'pick',phase:'talk',id:'q:'+q.id,audio,passage:q.passage,prompt:q.prompt,answer:q.answer,options:shuffled(q.choices),picture:q.picture,tip:q.note,wait:audio?15:25}
 }
-const questions=u=>u.stages.flatMap(s=>[...s.questions,...s.variants||[]]).filter(q=>q.type==='choice'||q.type==='order')
+const questions=u=>(window.QuestData[u.id].review?Object.values(window.QuestData[u.id].questions).flat():u.stages.flatMap(s=>[...s.questions,...s.variants||[]])).filter(q=>q.type==='choice'||q.type==='order')
 
 function buildPage(u,data,i,plays){
   const s=data.stages[i],lines=s.lines.map((l,n)=>({...l,page:s.page,i:n})),steps=[]
@@ -65,6 +65,34 @@ function buildBoss(u,data,plays,miss){
     ...take(3).map(tilesLine),
     ...take(5).map((l,n)=>({...sayLine(data,l,null,'ult',1),last:n===4}))]
 }
+// Review of all units: what went wrong before comes first, then what has not been said yet, then the rest.
+function buildReview(u,data,index,plays,p){
+  const boss=index===data.stages.length,from=boss?[1,2,3,4,5,6,7,8]:data.stages[index].units,said=Game.quest(p,u.id).said
+  const weak=new Set()
+  for(const s of data.pages)for(const [id,m] of Object.entries(Game.quest(p,s.uid).miss))if(!m.fixed)weak.add(id)
+  const rank=(list,score)=>shuffled(list).map(x=>[score(x),x]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])
+  const word=w=>['w','c','p','s','m'].some(k=>weak.has(k+':'+w))?2:said['s:'+w]?0:1
+  const used=new Set(),sentence=l=>['l','h','t'].some(k=>weak.has(lid(k,l)))?2:said[lid('l',l)]?0:1
+  const words=from.map(n=>rank(data.words(n),word)),lines=from.map(n=>rank(data.pages.filter(s=>s.unit===n).flatMap(s=>s.lines.map((l,i)=>({...l,page:s.page,i}))),sentence))
+  const line=n=>{const l=lines[n].find(l=>!used.has(lid('l',l)));used.add(lid('l',l));return l}
+  const all=from.map((_,n)=>n),swap=w=>({...growth(data,w,'swap'),said:'s:'+w})
+  // Two exchanges from one page of a unit. The other side of the page speaks next time.
+  const talk=n=>{
+    const l=lines[n].find(l=>l.i>0&&!used.has(lid('l',l))),s=data.pages.find(s=>s.page===l.page),room=s.lines.length-4
+    const spots=[l.i-1,l.i-3].filter(at=>at>=0&&at<=room),at=spots.length?shuffled(spots)[0]:Math.max(0,room)
+    return [1,3].map(k=>{const x={...s.lines[at+k],page:s.page,i:at+k};used.add(lid('l',x));return sayLine(data,x,s.lines[at+k-1],'talk',1)})
+  }
+  const quizzes=n=>shuffled(data.questions[from[n]].filter(q=>q.type==='choice'||q.type==='order')).sort((a,b)=>weak.has('q:'+b.id)-weak.has('q:'+a.id)).slice(0,1).map(quiz)
+  const half=boss?all.filter(n=>n%2===plays%2):all,rest=boss?all.filter(n=>!half.includes(n)):all
+  const talks=half.flatMap(n=>[...talk(n),...quizzes(n)]),ult=boss?all.map(line):[0,1,0,1].map(line)
+  return [
+    ...(boss?rest:[0,0,1,1]).map((n,i)=>pickWord(data,words[n][boss?0:i%2])),
+    ...(boss?half:[0,0,1,1]).map((n,i)=>swap(words[n][boss?1:2+i%2])),
+    ...talks,
+    ...rest.map(n=>pickLine(data,line(n))),
+    ...[...rest,...boss?[]:rest].map(n=>tilesLine(line(n))),
+    ...ult.map((l,n)=>({...sayLine(data,l,null,'ult',1),last:n===ult.length-1}))]
+}
 // A saved mistake turns back into the same kind of question.
 function stepFor(u,data,id){
   const [k,a,b]=id.split(':'),rest=id.slice(2)
@@ -90,8 +118,10 @@ function describe(u,id){
 function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,theme,save,toast,tap}){
   const data=window.QuestData[u.id],prog=Game.quest(p,u.id),boss=!only&&index===data.stages.length
   const plays=prog.plays[index]||0
-  const steps=only?only.map(id=>stepFor(u,data,id)).filter(Boolean).map(s=>({...s,phase:'redo'})):boss?buildBoss(u,data,plays,prog.miss):buildPage(u,data,index,plays)
+  const steps=only?only.map(id=>stepFor(u,data,id)).filter(Boolean).map(s=>({...s,phase:'redo'})):data.review?buildReview(u,data,index,plays,p):boss?buildBoss(u,data,plays,prog.miss):buildPage(u,data,index,plays)
   if(!steps.length)return exit()
+  // A review keeps mistakes in the unit they come from.
+  const book=id=>data.home?.(id)||u.id
   const kind=boss?'boss':kinds[(index||0)%kinds.length]
   const name=only?'错题再战':boss?'终章对决':data.stages[index].title
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -229,11 +259,11 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     if(first)right++
     energy=Math.min(ENERGY,energy+1)
     Game.questHit(p,combo)
-    if(first)Game.questMiss(p,u.id,step.id,true)
+    if(first)Game.questMiss(p,book(step.id),step.id,true)
     if(step.said)prog.said[step.said]=1
     save()
   }
-  function fail(step){Game.questMiss(p,u.id,step.id,false);save()}
+  function fail(step){Game.questMiss(p,book(step.id),step.id,false);save()}
 
   // ---- speaking ----
   const mask=t=>{const [a,...b]=t.split(' ');return a+(b.length?' '+b.map(w=>'_'.repeat(Math.min(6,Math.max(2,w.replace(/\W/g,'').length)))).join(' '):'')}
@@ -424,13 +454,13 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     if(ctl.signal.aborted)return
     const count=data.stages.reduce((n,s)=>n+s.lines.length,0),said=Object.keys(prog.said).length
     layer.hidden=false
-    layer.innerHTML=`<div class="qs-card result ${r.win?'win':''}"><h2>${r.practice?r.win?'错题练完了':'再练一次':r.win?boss?'单元通关！':'闯关成功！':'挑战失败'}</h2>
+    layer.innerHTML=`<div class="qs-card result ${r.win?'win':''}"><h2>${r.practice?r.win?'错题练完了':'再练一次':r.win?boss?data.review?'全册通关！':'单元通关！':'闯关成功！':'挑战失败'}</h2>
       ${r.win&&r.rating?`<div class="qs-rating" role="img" aria-label="${r.rating} 颗星">${[1,2,3].map(n=>icon('star',n<=r.rating?'lit':'')).join('')}</div>`:''}
       <p>一次就做对 <b>${r.right} / ${r.total}</b>${r.hurts?'　掉了 '+r.hurts+' 颗心':r.win&&!r.practice?'　一颗心都没掉':''}</p>
       ${r.coins?`<p>金币 +${r.coins}　经验 +${r.xp}${r.up?'　<b>升级了！</b>':''}</p>`:''}
       ${r.loot?`<p>获得新装备　<b>${esc(Game.gear[r.loot].name)}</b></p>`:''}
       ${!r.win&&!heard&&!r.practice?'<p class="amber">这一局没有听到声音，不扣段位星。请检查麦克风权限，或把手机靠近一点。</p>':''}
-      <p>课文完成度　${said} / ${count} 句</p>
+      ${data.review?'':`<p>课文完成度　${said} / ${count} 句</p>`}
       ${r.win&&!r.practice&&!boss?button('next','下一关','gold'):button('again',r.win?'再来一次':'马上重来','gold')}
       ${r.win&&!r.practice&&!boss?button('again','再练这一关','ghost'):''}${button('exit','返回地图','ghost')}</div>`
   }
@@ -466,5 +496,5 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause('刚才离开了游戏，进度还在。')},opts)
   place();at=0;phase='';hud();last=performance.now();raf=requestAnimationFrame(loop);run()
 }
-window.Quest=Object.freeze({open,describe,stepFor,buildPage,buildBoss,phases})
+window.Quest=Object.freeze({open,describe,stepFor,buildPage,buildBoss,buildReview,phases})
 })()

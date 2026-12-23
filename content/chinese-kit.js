@@ -85,7 +85,7 @@ function learn(s){
     ...(s.poem?[['把诗大声读两遍。后面要按顺序点字默写。',card([...new Set(s.poem.map(r=>r.split(':')[0]))].map(n=>`<div><small>${n}</small>${s.poem.filter(r=>r.startsWith(n+':')).flatMap(r=>r.split(':').slice(1,3)).filter((x,i,l)=>l.indexOf(x)===i).map(x=>`<p>${x}</p>`).join('')}</div>`).join(''),'zh-poem all')]]:[]),
     ...(chars.length?[['这几个字容易读错，跟着念：'+chars.map(c=>c[0]).join('、')+'。',card(chars.map(([,c,p])=>tian(c,p)).join(''),'zh-chars')]]:[])]}
 }
-const review=(from,kinds)=>({make:k=>{const s=P(from());return s.make(kinds[k])}})
+const review=(from,kinds)=>({make:k=>{const s=P(from());return {...s.make(kinds[k]),from:{...s.at,k:kinds[k]}}}})
 window.ChineseKit=Object.freeze({road,nodes,near,split,join,review,lines})
 window.addChinese=({unit,title,realm,theme,tint,guide,list})=>{
   const id='tb-2026-5a-c'+unit

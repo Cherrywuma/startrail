@@ -160,8 +160,9 @@ guide:[['从前面看','每一列看最高有几层。'],['从上面看','有方
 list:[{page:112,title:'从前面看',tip:'每列看最高几层',make:looking('front')},{page:'八单元',title:'从上面看',tip:'有方块就画一格',make:looking('top')},{page:'八单元',title:'从右面看',tip:'左边是前排',make:looking('right')},{page:'八单元',title:'数小正方体',tip:'一叠一叠数',make:count}]})
 
 // ---- review: six fields of the last chapter, drawn from every unit ----
-const from=(n,...at)=>at.map(i=>window.MathData['sj-2026-5a-m'+n][i].make),any=list=>k=>P(list)(k)
-window.addMath({unit:9,title:'期末复习',realm:'星辰王座',tint:'sunset',
-guide:[['复习办法','每一关都从学过的母题里随机出题。做错了先看讲解，再重做。']],
+// Every question remembers which key problem it came from.
+const from=(n,...at)=>at.map(m=>({u:'sj-2026-5a-m'+n,m})),any=list=>k=>{const f=P(list);return {...window.MathData[f.u][f.m].make(k),from:{...f,k}}}
+window.addMath({unit:9,title:'综合复习',realm:'星辰王座',tint:'sunset',
+guide:[['复习办法','每一关都从学过的母题里出题，以前错过的会先考。做错了先看讲解，再重做。']],
 list:[{page:119,title:'数与运算',tip:'小数乘除、因数倍数',make:any([...from(4,0,1,2,3),...from(6,0,1,2,3,4,5,6)])},{page:'复习',title:'数量关系',tip:'先想关系，再列式',make:any([...from(4,4),...from(7,0,1,2),...from(3,6)])},{page:'复习',title:'图形的认识与测量',tip:'想一想公式怎么来',make:any([...from(3,0,1,2,3,4,5),...from(7,3),...from(8,0,1,2,3)])},{page:'复习',title:'图形的位置与运动',tip:'盯住一个点',make:any(from(1,0,1,2,3,4,5,6))},{page:'复习',title:'数据的整理与表达',tip:'先看图例和单位',make:any(from(2,0,1,2,3))},{page:'复习',title:'可能性',tip:'多的更容易出现',make:any(from(5,0,1,2,3))}]})
 })()

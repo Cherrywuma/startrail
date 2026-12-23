@@ -5,7 +5,7 @@ const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
 for(const [,f] of page.matchAll(/src="((?:content\/|engine)[^"?]*)/g))(0,eval)(fs.readFileSync(path.join(__dirname,'..',f),'utf8'))
 const first={1:8,3:32,4:44,5:58},size={1:21,3:12,4:18,5:16}
 test('the whole first volume is there once and the old units keep their places',()=>{
-  assert.deepEqual(COURSES.filter(u=>u.term==='上册'&&u.subject==='英语').map(u=>u.unit).sort(),[1,2,3,4,5,6,7,8])
+  assert.deepEqual(COURSES.filter(u=>u.term==='上册'&&u.subject==='英语').map(u=>u.unit).sort(),[1,2,3,4,5,6,7,8,9])
   assert.deepEqual(COURSES.slice(0,4).map(u=>u.id),['yl-2026-5a-8','yl-2026-5a-6','yl-2026-5a-7','yl-2026-5a-2'])
   assert.equal(new Set(COURSES.map(u=>u.id)).size,COURSES.length)
 })

@@ -106,6 +106,25 @@ def chinese_wrong(app, url):
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         print('PASS Chinese mistakes: explanation, two in a row, wrong order, saved question, practice', flush=True)
 
+def review_wrong(app, url):
+    # A mistake made in unit 3 comes back in the review and is settled there.
+    with phone(app, url, WATCH, reduced_motion='reduce') as p:
+        for unit, lesson, stage in (('3', 1, 2), ('c2', 1, 2)):
+            uid, rid = cid(unit), cid('c9' if unit[0] == 'c' else '9')
+            start(p, url, rid[-2:] if unit[0] == 'c' else '9')
+            p.evaluate("([u,r,m,n])=>{const s=JSON.parse(localStorage.getItem('startrail.v1'));for(const p of s.players){for(let k=0;k<4;k++)Game.questMiss(p,u,'m'+m+'k'+k,false);const q=Game.quest(p,r);for(let i=0;i<n;i++)q.clear[i]=3}localStorage.setItem('startrail.v1',JSON.stringify(s))}", [uid, rid, lesson, stage])
+            p.goto('about:blank'); p.goto(f'{url}#play={rid}'); p.wait_for_selector('.mapWrap')
+            click(p, f'stage:{stage}'); click(p, f'quest:{stage}'); seen = set()
+            for _ in range(4000):
+                src = p.evaluate("()=>window.now?.from&&document.querySelector('.mq-q')?now.from.u+':'+now.from.m:''")
+                if src: seen.add(src)
+                if p.evaluate(STEP) == 'end': break
+                p.wait_for_timeout(15)
+            fixed = [m['fixed'] for m in player(p)['quest'][uid]['miss'].values()]
+            assert f'{uid}:{lesson}' in seen and any(fixed), (seen, fixed)
+            p.locator('.qs-layer [data-qs=exit]').click()
+    print('PASS review: old mistakes come first and are settled in their own unit', flush=True)
+
 if __name__ == '__main__':
     with preview() as url, sync_playwright() as app:
-        for a in sys.argv[1:]: wrong(app, url) if a == 'wrong' else chinese_wrong(app, url) if a == 'cwrong' else campaign(app, url, a)
+        for a in sys.argv[1:]: wrong(app, url) if a == 'wrong' else chinese_wrong(app, url) if a == 'cwrong' else review_wrong(app, url) if a == 'rwrong' else campaign(app, url, a)

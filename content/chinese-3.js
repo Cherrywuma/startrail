@@ -159,11 +159,11 @@ add({unit:8,title:'读书明智',realm:'万卷书阁',theme:'sky',tint:'jade',gu
 刀不磨要生锈，人不学要落后。@这句话和哪句诗的道理最近？|为有源头活水来|夜半钟声到客船|草色遥看近却无|家祭无忘告乃翁|*不学*要*落后*|都在说要*不断学习*，才能保持清明和进步。
 《海底两万里》《昆虫记》《稻草人》《飞向太空港》@想找写小虫子的书，选哪一本？|《昆虫记》|《海底两万里》|《稻草人》|《飞向太空港》|写*小虫子*|先看清要求，再对书名里的关键词：*昆虫*。`}]})
 
-// 期末复习：从八个单元里随机抽题。
-const K=window.ChineseKit,all=()=>Object.keys(MathData).filter(id=>id.startsWith('tb-')&&!id.endsWith('c9')).flatMap(id=>MathData[id])
+// 综合复习：从八个单元里抽题，每题记住自己来自哪一课。
+const K=window.ChineseKit,all=()=>Object.keys(MathData).filter(id=>id.startsWith('tb-')&&!id.endsWith('c9')).flatMap(id=>MathData[id].map((s,m)=>({...s,at:{u:id,m}})))
 const words=()=>all().filter(s=>s.py&&s.xz),poems=()=>all().filter(s=>s.poem)
-const deck=(from,key)=>()=>{const s=MathKit.P(from()),x=MathKit.P(s.pools[key]);return x[0](s,x[1])}
-add({unit:9,title:'期末复习',realm:'星河总考',theme:'aurora',tint:'',guide:[
+const deck=(from,key)=>()=>{const s=MathKit.P(from()),x=MathKit.P(s.pools[key]);return {...x[0](s,x[1]),from:{...s.at,k:key==='words'||key==='poems'?1:0}}}
+add({unit:9,title:'综合复习',realm:'星河总考',theme:'aurora',tint:'',guide:[
   ['字音字形','先把整个词读出来，再看字的偏旁和意思。'],
   ['古诗','先背熟，再想画面，最后联系当时的事体会感情。'],
   ['读文章','先看题目要什么，再回文中找线索，最后用自己的话说。']],list:[
