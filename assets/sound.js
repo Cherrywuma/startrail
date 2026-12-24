@@ -428,7 +428,8 @@
   }
 
   // Speech is a yes or no: is somebody speaking now? Sound is measured on this
-  // device only. Nothing is recorded, transcribed or sent.
+  // device only. Nothing is transcribed or sent. Only the speaking task records, so a
+  // parent can play it back once. That recording stays in memory and goes with the page.
   let micContext, micStream, analyser, samples, meter, noise = .004, lost = false, opening = 0, calls = 0;
   const insecure = '请从 HTTPS 网页打开，才能使用麦克风。';
   const denied = '麦克风没有打开。请在浏览器设置里允许本站使用麦克风。';
@@ -466,6 +467,31 @@
     // Learn the room while nobody has been asked to speak and no clip is playing.
     meter = setInterval(() => { if (!session) { const {rms} = measure(); if (rms) noise += (rms - noise) * (rms < noise ? .3 : .04); } }, 60);
     return true;
+  }
+
+  let recorder = null;
+  function startRec() {
+    recorder = null;
+    if (!micReady() || typeof MediaRecorder !== 'function') return false;
+    try {
+      const kind = ['audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)), parts = [];
+      const r = new MediaRecorder(micStream, kind ? {mimeType: kind, audioBitsPerSecond: 48000} : undefined);
+      r.ondataavailable = e => { if (e.data?.size) parts.push(e.data); };
+      r.start();
+      recorder = {r, parts};
+      return true;
+    } catch { return false; }
+  }
+  // Resolves a Blob, or null when this phone cannot record.
+  function stopRec() {
+    const job = recorder;
+    recorder = null;
+    if (!job || job.r.state === 'inactive') return Promise.resolve(null);
+    return new Promise(done => {
+      const end = () => done(job.parts.length ? new Blob(job.parts, {type: job.r.mimeType || 'audio/mp4'}) : null);
+      job.r.onstop = end; setTimeout(end, 1500);
+      try { job.r.stop(); } catch { end(); }
+    });
   }
 
   function closeMic() {
@@ -566,6 +592,6 @@
   window.addEventListener('pagehide', () => { stopVoice(); closeMic(); });
   window.Sound = Object.freeze({
     unlock, setEnabled, battle, fx, say, stopVoice,
-    openMic, closeMic, micReady, canListen, hearVoice, recognize, needFor
+    openMic, closeMic, startRec, stopRec, micReady, canListen, hearVoice, recognize, needFor
   });
 })();

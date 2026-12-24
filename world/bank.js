@@ -30,7 +30,8 @@ export function mathItem(u,li,k,seed,force){const s=seed??Math.floor(Math.random
  ch.pic=q.pics||ch.L?.some(o=>/<svg/.test(o.h));const t=q.type==='num'?q.ans+U:q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'?'图上标出的点':q.ans
  return{id:`m${u}:${li}:${k?'v':0}`,kind:'math',k:'m',auto:1,u,li,mk:k,seed:s,w:ch.w,t,ans:q.ans,ch,q:q.type==='tap'?q.q.replace(/<b>点一点<\/b>/,'<b>在图上点一点</b>'):q.q,pic:q.pic,steps:q.steps,cat:les.title,les:les.title,nt:q.type==='num'}}
 // 同一课换一组新数字，免得背答案
-export const again=x=>x.kind==='math'?mathItem(x.u,x.li,x.mk)||x:x.kind==='cq'?itemC(x.id)||x:x
+// re：当场重做的题，不计入正确率
+export const again=x=>{const y=x.kind==='math'?mathItem(x.u,x.li,x.mk):x.kind==='cq'?itemC(x.id):null;return y?{...y,re:1}:x}
 // 数字题也变成四选一（快练、对决用）
 export const toPick=x=>x?.ch?.w==='num'?mathItem(x.u,x.li,x.mk,x.seed,'pick')||x:x
 export const lessons=u=>window.MathData[MID(u)]

@@ -1,6 +1,6 @@
 // 数学选择题：期末卷常考的概念辨析。数字每次随机，讲解由同一组数字算出来。
 // 接在原来每个单元的课后面，出题、判分、讲解都走 bank.js 的同一条路
-const K=window.MathKit,{R,P,mix,pic,T,L,G,C,B,grid,X,Y,pick,table,gcd,N,ink,blue,red,green,gold}=K
+const K=window.MathKit,{R,P,mix,pic,T,L,G,C,B,grid,X,Y,pick,table,gcd,N,ink,blue,red,gold}=K
 const lcm=(a,b)=>a*b/gcd(a,b)
 // 题目 答案 错项 讲解 图
 const Q=(q,ans,bad,why,p)=>({...pick(ans,...bad.filter(b=>String(b)!==String(ans))),q,pic:p,steps:(Array.isArray(why)?why:[why]).map(w=>[w])})

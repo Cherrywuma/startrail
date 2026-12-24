@@ -72,5 +72,5 @@ export function itemC(id,seed){const e=find(id);if(!e)return null;const s=seed??
  return{id,kind:'cq',k:'c',auto:1,pid:e.pid,sid:'#'+e.c,seed:s,gen:e.gen,rd:e.rd,cat:e.cat,w:'pick',q,ps:e.ps,why:why.replace(/([^。！？.!?”])$/,'$1。'),t:L.find(x=>x.ok).h,ch:{w:'pick',L},c}}
 // 填空：答案要一块一块按顺序点。同样的字块互换不算错
 function fillC(e,s,r){let o;if(e.gen)o=FG[e.gen].mk(e.pid,r);else{const f=e.raw.split('|');if(e.pid[0]==='z')o={q:f[0],ans:[...f[1]],T:tiles([...f[1]],[...f[2]],r),why:f[3]};else o={q:f[0],ans:[...f[1]],T:letters(f[1],r),why:f[2],en:1}}
- const sep=o.sep||'';return{id:e.id,kind:'cq',k:'f',auto:1,pid:e.pid,sid:'#f',seed:s,gen:e.gen,cat:e.cat,w:'tile',q:o.q,t:o.ans.join(sep),why:o.why.replace(/([^。！？.!?”])$/,'$1。'),ch:{w:'tile',T:o.T,n:o.ans.length,sep,en:o.en},c:o.c,au:o.au}}
+ const sep=o.sep||'';return{id:e.id,kind:'cq',k:'f',auto:1,pid:e.pid,sid:'#f',seed:s,gen:e.gen,cat:e.cat,w:'tile',q:o.q.replace(/＿+/g,m=>`<span class="nw">${m}</span>`),t:o.ans.join(sep),why:o.why.replace(/([^。！？.!?”])$/,'$1。'),ch:{w:'tile',T:o.T,n:o.ans.length,sep,en:o.en},c:o.c,au:o.au}}
 function sayC(e){const [q,a,b,c,p,t]=e.raw.split('|');return{id:e.id,kind:'say',k:'s',pid:e.pid,sid:'#!',seed:0,cat:e.cat,q,plan:[a,b,c],pts:p.split('；'),t,en:e.pid[0]==='e'}}

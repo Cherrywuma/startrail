@@ -1,5 +1,5 @@
 // 能力档案：五种本领各对应一件神器；每天做了多少、哪种题错得多、每道错题错过几次，都记在这里
-import {save,keep,load,store,pack,bankC,refOf} from './bank.js'
+import {save,keep,load,store,pack,refOf} from './bank.js'
 export const SK={
 c:{n:'选择',w:'eye',wn:'星瞳长枪',d:'一枪贯穿一整排敌人',tip:'看清题目，排除错的'},
 f:{n:'填空',w:'xbow',wn:'补天玲珑弩',d:'三支水晶箭，自己找敌人',tip:'把空的地方补完整'},
@@ -16,7 +16,7 @@ export const tier=k=>S(k).t,tierW=id=>{const k=ofW(id);return k?tier(k):0}
 export const acc=k=>{const r=S(k).r;return r?[...r].filter(c=>c==='1').length/r.length:0}
 export function state(k){const s=S(k),t=s.t,a=acc(k);if(t>3)return{t,a,n:s.n,left:0};const need=NEED[k][t],w=k==='s'?6:Math.min(10,need);return{t,a,n:s.n,left:Math.max(0,need-s.n),need,want:ACC[t],from:t?NEED[k][t-1]:0,few:s.r.length<w}}
 // 这一档还差什么，用大白话说
-export function hint(k){const s=state(k);if(s.t>3)return'已经是最高一档';const p=Math.round(s.want*100),o=TIER[s.t+1].n;return(s.left?`再练 ${s.left} ${k==='s'?'次':'题'}`:'题数够了')+(s.a>=s.want&&!s.few?`，保持正确率 ${p}% 以上，就升${o}`:`，最近正确率到 ${p}%，就升${o}`)}
+export function hint(k){const s=state(k);if(s.t>3)return'已经是最高一档';const p=Math.round(s.want*100),o=TIER[s.t+1].n;return(s.left?`再练 ${s.left} ${k==='s'?'次':'题'}`:'题数够了')+(s.n&&s.a>=s.want?`，保持正确率 ${p}% 以上，就升${o}`:`，最近正确率到 ${p}%，就升${o}`)}
 const up=[];export const upgrades=()=>up.splice(0)
 function check(k){const s=S(k);for(let q=state(k);s.t<4&&!q.left&&!q.few&&q.a>=q.want;q=state(k)){s.t++;up.push([k,s.t])}}
 export const skOf=x=>x.k==='s'?'s':x.k==='f'||x.ch?.w==='num'?'f':x.auto?'c':x.k==='w'||x.k==='e'&&/^w\d?$/.test(x.sid)?'w':'r'
@@ -27,11 +27,12 @@ const add=(o,k,ok,d=1)=>{const a=o[k]??=[0,0];a[0]+=d;a[1]+=ok}
 // ───── 错题 ─────
 // save.err[编号]={n 错过几次, r 后来连着对几次, d 最近一次错, ref 还原题目用, a 孩子的答案, m 表达缺了什么, k 本领, h 家长讲过的日期}
 export const bare=x=>x.kind==='say'||x.auto?refOf(x):0
-if(!save.err){save.err={};for(const [id,w]of Object.entries(save.wrong||{})){const m=id.match(/^m(\d):(\d+):/);save.err[id]={n:1,r:0,d:'',ref:m?[+m[1],+m[2],w.k||0,w.s]:[id,w.s],k:m?'c':'c'}}
- for(const [k,L]of Object.entries(load('dictation.v1',{}).wrong||{})){const p=window.PACKS.find(p=>k.startsWith(p.id));if(!p)continue;for(const i of L){const x=pack(p.id).find(x=>x.pid+x.sid===k&&x.i===i);if(x)save.err[x.id]={n:1,r:0,d:'',ref:0,k:skOf(x)}}}keep()}
+if(!save.err){save.err={};for(const [id,w]of Object.entries(save.wrong||{})){const m=id.match(/^m(\d):(\d+):/);save.err[id]={n:1,r:0,d:'',ref:m?[+m[1],+m[2],w.k||0,w.s]:[id,w.s],k:'c'}}sync('')}
+// 在“听写默写”那一页写错的，也收进来
+export function sync(d=day()){let c=0;for(const [k,L]of Object.entries(load('dictation.v1',{}).wrong||{})){const p=window.PACKS.find(p=>k.startsWith(p.id));if(!p)continue;for(const i of L){const x=pack(p.id).find(x=>x.pid+x.sid===k&&x.i===i),e=x&&save.err[x.id];if(!x)continue;if(!e)save.err[x.id]={n:1,r:0,d,ref:0,k:skOf(x)};else if(e.r>0)Object.assign(e,{n:e.n+1,r:0,d,h:0});else continue;c++}}if(c||!d)keep()}
 // 写错的字留个底（最近四十个），家长能看到错在哪一笔
 const INK='world.ink';export const inkOf=id=>load(INK,{})[id]
-function putInk(id,ink){const o=load(INK,{});delete o[id];o[id]=ink.map(q=>[q.c,...q.p.map(v=>Math.round(v*1000)/1000)]);const k=Object.keys(o);for(const i of k.slice(0,Math.max(0,k.length-40)))delete o[i];store(INK,o)}
+function putInk(id,ink){const o=load(INK,{});delete o[id];o[id]=ink.map(q=>[q.c,...q.p.map(v=>Math.round(v))]);const k=Object.keys(o);for(const i of k.slice(0,Math.max(0,k.length-40)))delete o[i];store(INK,o)}
 // 每道题这一局第一次作答时记一笔；重做不重复记
 export function rec(x,ok,o={}){const k=skOf(x),s=S(k),D=save.days[day()]??={n:0,ok:0,s:{},b:{}},v=ok?1:0;s.n++;s.r=(s.r+(o.marks?o.marks.map(m=>m?'1':'0').join(''):v)).slice(-WIN);D.n++;D.ok+=v;add(D.s,k,v);add(D.b,subOf(x),v);add(save.cat,unitKey(x)+'|'+x.cat.replace(/^选择·/,''),v);const ks=Object.keys(save.days).sort();for(const d of ks.slice(0,Math.max(0,ks.length-90)))delete save.days[d]
  if(o.marks)['wz','sx','ly'].forEach((q,i)=>add(save.sayc??={},q,o.marks[i]?1:0));miss(x,ok,o);check(k);keep()}
