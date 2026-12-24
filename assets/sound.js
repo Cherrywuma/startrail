@@ -486,9 +486,11 @@
   function stopRec() {
     const job = recorder;
     recorder = null;
-    if (!job || job.r.state === 'inactive') return Promise.resolve(null);
+    if (!job) return Promise.resolve(null);
     return new Promise(done => {
       const end = () => done(job.parts.length ? new Blob(job.parts, {type: job.r.mimeType || 'audio/mp4'}) : null);
+      // The phone may have cut the microphone off already. Keep what it caught.
+      if (job.r.state === 'inactive') return end();
       job.r.onstop = end; setTimeout(end, 1500);
       try { job.r.stop(); } catch { end(); }
     });

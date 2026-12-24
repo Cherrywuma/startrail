@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 .gal .wd{grid-column:1/-1;text-align:left}.gal .std{font-size:16px;padding:5px 8px;border-width:2px}.gal .l>div{display:grid;gap:3px}
 @media(orientation:landscape){#pan{left:auto;right:0;top:0;width:min(440px,56vw);max-height:none;border-top:0;border-left:2px solid var(--c)}#pan .pad{max-width:300px}.arms{justify-content:center}.am{bottom:calc(190px + env(safe-area-inset-bottom))}}
 @media(max-width:350px){.arms small{font-size:10px}}
-#pan .row,#pan .in>.yn:last-child{position:sticky;bottom:0;z-index:2;padding:6px 0 2px;background:linear-gradient(#0a123000,#0a1230 30%)}#pan .more{order:9}
+#pan .row,#pan .in>.yn:last-child,#pan .in>.yn.pin{position:sticky;bottom:0;z-index:2;padding:6px 0 2px;background:linear-gradient(#0a123000,#0a1230 30%)}#pan .more{order:9}
 /* 大厅 */
 button.lk{filter:grayscale(.85) brightness(.6)}#dust{display:block;font-style:normal;font-size:14px;font-weight:800;color:#ffe9b0;text-shadow:0 1px 4px #000;margin-top:4px}#dust{transform-origin:0 50%;text-align:left}#dust.up{animation:du .7s}@keyframes du{40%{scale:1.5;color:#fff}}.hpb{display:flex;flex-direction:column}.hpb #dust{order:3}.hpb #wd{order:2}
 .ears{display:flex;justify-content:center;gap:16px;padding:10px 0}.ears i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:900;background:#14235c;border:2px solid #6f93dc}.ears .on{background:radial-gradient(#fff,var(--c));color:#0a1230;animation:ul .5s infinite alternate}
@@ -108,3 +108,5 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-
 .arms .sq.on{border-color:#fff;background:linear-gradient(#ffffff66,color-mix(in srgb,var(--t) 55%,#0a1230));box-shadow:0 0 16px var(--t)}.arms .sq.on svg{fill:#fff}
 .er .sv svg{width:110px;height:auto;background:#fff;border-radius:6px;vertical-align:middle}.er .sv{text-decoration:none}.er .ef .dim{white-space:nowrap}@media print{#prt .po{display:inline-block;width:38mm;margin-right:4mm}#prt .po svg{display:inline-block;width:30mm;vertical-align:middle}}
 @media(orientation:landscape){#pan.full{left:0;width:auto;border:0}}
+#pan .in>.gold{position:sticky;bottom:0;z-index:2}#pan .in>.gold:disabled{filter:none;background:#5f6472;color:#c9cedb;box-shadow:none}
+#pan .yn.pin button{min-height:50px;font-size:19px}@media(orientation:landscape){#pan .yn.pin button,#pan .in>.gold{min-height:44px;padding:6px 12px}}

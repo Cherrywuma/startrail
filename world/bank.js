@@ -19,16 +19,16 @@ const cache={};export function pack(pid){if(cache[pid])return cache[pid];const p
 // 数学：每课一种题，k=0 母题，1–3 变式
 const FIN={zh:[1,2,3,4,5,6,7,8,9],en:[1,2,3,4,5,6,7,8]},ALL=[1,2,3,4,5,6,7,8]
 const MID=u=>'sj-2026-5a-m'+u
-// 数学都由程序判对错。ch.w：pick 选一个  multi 选几个  tap 在图上点  num 按数字
+// 数学都由程序判对错。ch.w：pick 选一个  multi 选几个  tap 在图上点  num 按数字。选项也跟着 seed 走，接着玩的时候才会和原来一模一样
 const dec=v=>(String(v).split('.')[1]||'').length,fix=(v,d)=>+(+v).toFixed(Math.max(d,0))
-function options(q){const A=+q.ans,d=dec(A),o=new Map,put=(v,w)=>{v=+(+v).toFixed(4);if(v>0&&Math.abs(v-A)>1e-9&&!o.has(v)&&o.size<3&&dec(v)<=Math.max(d,1)+1&&v<A*60+60)o.set(v,w||'')};for(const [v,w]of mixUp(q.traps||[]))put(v,w)
- const mid=[];for(const st of q.steps||[])for(const m of String(st[0]).replace(/<[^>]+>/g,'').matchAll(/= ?(\d+(?:\.\d+)?)/g))mid.push(+m[1]);for(const v of mixUp(mid))put(v);const int=Number.isInteger(A);for(const v of mixUp(int?A<13?[A+1,A-1,A+2,A*2]:[A*2,A/2,A+10,A-10,A+1]:[A*10,A/10,fix(A+10**-d,d),fix(A+1,d),fix(A-10**-d,d)]))if(!int||Number.isInteger(v))put(v);for(let n=2;o.size<3&&n<9;n++)put(A+n);return[[A,''],...o]}
+function options(q){const A=+q.ans,d=dec(A),o=new Map,put=(v,w)=>{v=+(+v).toFixed(4);if(v>0&&Math.abs(v-A)>1e-9&&!o.has(v)&&o.size<3&&dec(v)<=Math.max(d,1)+1&&v<A*60+60)o.set(v,w||'')};for(const [v,w]of window.MathKit.mix(q.traps||[]))put(v,w)
+ const mid=[];for(const st of q.steps||[])for(const m of String(st[0]).replace(/<[^>]+>/g,'').matchAll(/= ?(\d+(?:\.\d+)?)/g))mid.push(+m[1]);for(const v of window.MathKit.mix(mid))put(v);const int=Number.isInteger(A);for(const v of window.MathKit.mix(int?A<13?[A+1,A-1,A+2,A*2]:[A*2,A/2,A+10,A-10,A+1]:[A*10,A/10,fix(A+10**-d,d),fix(A+1,d),fix(A-10**-d,d)]))if(!int||Number.isInteger(v))put(v);for(let n=2;o.size<3&&n<9;n++)put(A+n);return[[A,''],...o]}
 export function mathItem(u,li,k,seed,force){const s=seed??Math.floor(Math.random()*4294967296);window.MathKit.seed(s);const les=window.MathData[MID(u)][li],q=les.make(k);if(!q||!['num','pick','multi','tap'].includes(q.type))return null
  const U=q.unit?' '+q.unit:'',simple=q.type==='num'&&k<2&&Number.isInteger(+q.ans)&&q.ans<1000,w=force||(q.type==='num'?simple&&s%10<5?'num':'pick':q.type);let ch
- if(q.type==='num')ch=w==='num'?{w,unit:q.unit||'',traps:q.traps}:{w:'pick',L:mixUp(options(q)).map(([v,t])=>({h:v+U,ok:v===+q.ans,why:t}))}
- else if(q.type==='pick')ch={w,L:mixUp(q.options).map(o=>({h:o,ok:o===q.ans,why:''}))};else if(q.type==='multi')ch={w,L:q.options.map(o=>({h:o,ok:q.ans.split(',').includes(o)}))};else ch={w}
+ if(q.type==='num')ch=w==='num'?{w,unit:q.unit||'',traps:q.traps}:{w:'pick',L:window.MathKit.mix(options(q)).map(([v,t])=>({h:v+U,ok:v===+q.ans,why:t}))}
+ else if(q.type==='pick')ch={w,L:window.MathKit.mix(q.options).map(o=>({h:o,ok:o===q.ans,why:''}))};else if(q.type==='multi')ch={w,L:q.options.map(o=>({h:o,ok:q.ans.split(',').includes(o)}))};else ch={w}
  ch.pic=q.pics||ch.L?.some(o=>/<svg/.test(o.h));const t=q.type==='num'?q.ans+U:q.type==='multi'?q.ans.replaceAll(',','、'):q.type==='tap'?'图上标出的点':q.ans
- return{id:`m${u}:${li}:${k?'v':0}`,kind:'math',k:'m',auto:1,u,li,mk:k,seed:s,w:ch.w,t,ans:q.ans,ch,q:q.type==='tap'?q.q.replace(/<b>点一点<\/b>/,'<b>在图上点一点</b>'):q.q,pic:q.pic,steps:q.steps,cat:les.title,les:les.title,nt:q.type==='num'}}
+ return{id:`m${u}:${li}:${k?'v':0}`,kind:'math',fc:force,k:'m',auto:1,u,li,mk:k,seed:s,w:ch.w,t,ans:q.ans,ch,q:q.type==='tap'?q.q.replace(/<b>点一点<\/b>/,'<b>在图上点一点</b>'):q.q,pic:q.pic,steps:q.steps,cat:les.title,les:les.title,nt:q.type==='num'}}
 // 同一课换一组新数字，免得背答案
 // re：当场重做的题，不计入正确率
 export const again=x=>{const y=x.kind==='math'?mathItem(x.u,x.li,x.mk):x.kind==='cq'?itemC(x.id):null;return y?{...y,re:1}:x}
@@ -93,8 +93,8 @@ export function paper(sub){const o=[];if(sub==='math'){for(let n=0;n<25;n++){con
  const spec=sub==='zh'?[['W',10,2],['T',5,4],['Q',3,5]]:[['W',10,2],['GOS',5,4]],seen=new Set;for(const [k,n,pt]of spec){const by=mixUp(FIN[sub]).map(u=>mixUp(pack(sub+u).filter(x=>k.includes(kindOf(x))&&(x.k!=='q'||x.t.length<70)))).filter(a=>a.length);for(let i=0,c=0;c<n&&i<400;i++){const a=by[i%by.length],x=a.shift();if(x&&!seen.has(x.t)){seen.add(x.t);o.push({...x,pt});c++}}}
  const {L,R}=sub==='zh'?paperC(sub,12,3):paperC(sub,16,4),pc=x=>({...x,pt:3});return deal8([...o,...L.map(pc)],R.map(pc))}
 export const unitOf=x=>x.kind==='math'?x.u:+x.pid.replace(/\D/g,'')
-// 存档：自动判的题记 [单元,课,变式,种子] 或 [编号,种子]，手写题只记编号
-export const refOf=x=>x.kind==='math'?[x.u,x.li,x.mk,x.seed]:x.kind==='cq'||x.kind==='say'?[x.id,x.seed]:0
+// 存档：自动判的题记 [单元,课,变式,种子,指定的题型] 或 [编号,种子]，手写题只记编号
+export const refOf=x=>x.kind==='math'?[x.u,x.li,x.mk,x.seed,...x.fc?[x.fc]:[]]:x.kind==='cq'||x.kind==='say'?[x.id,x.seed]:0
 export const fromRef=r=>r.length===2?itemC(...r):lessons(r[0])?.[r[1]]?mathItem(...r):null
 export const refs=p=>p.map(a=>a.map(x=>[refOf(x)||x.id,x.pt]))
 export const unref=p=>p.map(a=>a.map(([r,pt])=>{const x=Array.isArray(r)?fromRef(r):pack(r.match(/^(zh|en)\d/)[0]).find(x=>x.id===r);return x&&{...x,pt}}).filter(Boolean))
