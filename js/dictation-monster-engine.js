@@ -7,7 +7,7 @@
   const getKey = (grade, name) => `${STORAGE_PREFIX}g${grade}_${name}`;
 
   const state = {
-    grade: Number(localStorage.getItem(STORAGE_PREFIX + 'active_grade')) || 5,
+    grade: 5,
     timerId: null,
     remaining: 0,
     isSpeaking: false,
@@ -19,16 +19,23 @@
     try { return JSON.parse(localStorage.getItem(getKey(grade, 'monsters')) || '{}'); }
     catch { return {}; }
   }
-  function saveMonsters(map, grade = state.grade) {
-    localStorage.setItem(getKey(grade, 'monsters'), JSON.stringify(map));
-    refreshGlobalDebuff();
-  }
   function loadArchive(grade = state.grade) {
     try { return JSON.parse(localStorage.getItem(getKey(grade, 'archive')) || '[]'); }
     catch { return []; }
   }
-  function saveArchive(list, grade = state.grade) {
-    localStorage.setItem(getKey(grade, 'archive'), JSON.stringify(list));
+  // Keep the previous marks intact when a photo exceeds the storage quota.
+  function saveResults(monsters, archive) {
+    const key = getKey(state.grade, 'monsters');
+    const previous = localStorage.getItem(key);
+    localStorage.setItem(key, JSON.stringify(monsters));
+    try {
+      localStorage.setItem(getKey(state.grade, 'archive'), JSON.stringify(archive));
+    } catch (err) {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+      throw err;
+    }
+    refreshGlobalDebuff();
   }
 
   // --- Monster Persona & Evolution ---
@@ -86,31 +93,49 @@
   }
 
   // --- Speech Helper ---
-  function speakText(text, lang = 'zh-CN', onEnd) {
-    if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
-    window.speechSynthesis.cancel();
+  let currentSpeech, speechTimeout;
+  function stopSpeech() {
+    clearTimeout(speechTimeout);
+    currentSpeech = null;
+    state.isSpeaking = false;
+    window.speechSynthesis?.cancel();
+  }
+  function speakText(text, lang = 'zh-CN') {
+    stopSpeech();
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     const u = new SpeechSynthesisUtterance(text);
+    currentSpeech = u;
     u.lang = lang;
     u.rate = lang === 'en-US' ? 0.85 : 0.9;
     state.isSpeaking = true;
-    u.onend = () => { state.isSpeaking = false; if (onEnd) onEnd(); };
-    u.onerror = () => { state.isSpeaking = false; if (onEnd) onEnd(); };
-    window.speechSynthesis.speak(u);
+    u.onend = u.onerror = () => {
+      if (currentSpeech !== u) return;
+      clearTimeout(speechTimeout);
+      currentSpeech = null;
+      state.isSpeaking = false;
+    };
+    // A mobile speech engine may drop both completion callbacks.
+    speechTimeout = setTimeout(stopSpeech, 15000);
+    try { window.speechSynthesis.speak(u); } catch { stopSpeech(); }
   }
 
   // --- Image Compression for Local Storage ---
   function compressImage(file, maxW = 640, quality = 0.65) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
+      reader.onerror = reader.onabort = reject;
       reader.onload = (e) => {
         const img = new Image();
+        img.onerror = reject;
         img.onload = () => {
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          try {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) { reject(err); }
         };
         img.src = e.target.result;
       };
@@ -130,7 +155,7 @@
   }
   function closeModal() {
     clearInterval(state.timerId);
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    stopSpeech();
     const old = document.getElementById('st-active-modal');
     if (old) old.remove();
   }
@@ -144,7 +169,7 @@
           <div style="font-weight:700">${u.title}</div>
           <div style="font-size:12px;color:var(--st-muted)">共 ${u.items.length} 题 · 动态倒计时 · 纸笔默写拍照通关</div>
         </div>
-        <button class="st-btn gold" data-start-unit="${idx}">挑战 Boss</button>
+        <button class="st-btn st-gold" data-start-unit="${idx}">挑战 Boss</button>
       </div>
     `).join('');
 
@@ -304,7 +329,7 @@
           📷 拍下默写纸面
           <input type="file" accept="image/*" capture="environment" id="st-photo-input" style="display:none">
         </label>
-        <span style="font-size:12px;color:var(--st-muted);margin-left:8px">照片将自动压缩存入家长永久档案</span>
+        <span style="font-size:12px;color:var(--st-muted);margin-left:8px">有错题时保存照片，档案保留最近 120 条错题</span>
       </div>
       <img id="st-photo-img" class="st-photo-preview" style="display:none" alt="默写照片">
       <div class="st-grade-list">${rows}</div>
@@ -317,11 +342,24 @@
     modal.querySelector('#st-photo-input').onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const dataUrl = await compressImage(file);
-      state.session.photoDataUrl = dataUrl;
+      const submit = modal.querySelector('#st-submit-grade');
+      const input = e.target;
       const img = modal.querySelector('#st-photo-img');
-      img.src = dataUrl;
-      img.style.display = 'block';
+      input.disabled = submit.disabled = true;
+      state.session.photoDataUrl = '';
+      img.style.display = 'none';
+      try {
+        const dataUrl = await compressImage(file);
+        if (!modal.isConnected) return;
+        state.session.photoDataUrl = dataUrl;
+        img.src = dataUrl;
+        img.style.display = 'block';
+      } catch {
+        if (modal.isConnected) alert('照片读取失败，请重新选择照片。');
+      } finally {
+        input.value = '';
+        input.disabled = submit.disabled = false;
+      }
     };
 
     modal.querySelectorAll('.st-grade-item').forEach(row => {
@@ -358,11 +396,12 @@
       if (!isOk) {
         wrongCount++;
         const totalMisses = (existing ? existing.totalMisses : 0) + 1;
-        const meta = getMonsterMeta(unit.subject, totalMisses);
+        const subject = isCleanup ? it.subject : unit.subject;
+        const unitTitle = isCleanup ? it.unitTitle : unit.title;
+        const meta = getMonsterMeta(subject, totalMisses);
         monsters[it.id] = {
           id: it.id,
-          unitTitle: unit.title,
-          subject: unit.subject,
+          unitTitle, subject,
           prompt: it.prompt,
           speak: it.speak,
           answer: it.answer,
@@ -378,9 +417,8 @@
         };
         // Permanent parent archive entry (never deleted)
         archive.unshift({
-          date: nowStr,
-          unitTitle: unit.title,
-          subject: unit.subject,
+          id: it.id, date: nowStr,
+          unitTitle, subject,
           answer: it.answer,
           totalMisses,
           status: 'active',
@@ -392,7 +430,8 @@
         if (existing.hp === 0) {
           // Mark matching archive records as cleared (but NEVER delete!)
           archive.forEach(r => {
-            if (r.answer === it.answer && r.status === 'active') {
+            const matches = r.id ? r.id === it.id : r.answer === it.answer && r.subject === existing.subject;
+            if (matches && r.status === 'active') {
               r.status = 'cleared';
               r.clearedAt = nowStr;
             }
@@ -401,8 +440,18 @@
       }
     });
 
-    saveMonsters(monsters, state.grade);
-    saveArchive(archive.slice(0, 120), state.grade);
+    const recent = archive.slice(0, 120);
+    try {
+      saveResults(monsters, recent);
+    } catch {
+      if (!photoDataUrl || !wrongCount || !confirm('保存失败。是否只保存批改结果，不保存这次的照片？')) {
+        alert('本次批改尚未保存，请检查浏览器存储空间后重试。');
+        return;
+      }
+      recent.slice(0, wrongCount).forEach(row => { row.photo = ''; });
+      try { saveResults(monsters, recent); }
+      catch { alert('本次批改尚未保存，请检查浏览器存储空间后重试。'); return; }
+    }
 
     const activeLeft = Object.values(monsters).filter(m => m.hp > 0).length;
     openModal(`
@@ -466,9 +515,12 @@
     if (fightBtn) {
       fightBtn.onclick = () => startDictationSession({
         unitId: 'cleanup',
-        subject: active[0].subject,
         title: `${state.grade}年级 · 错题怪清剿战`,
-        items: active
+        items: active.map(m => {
+          // Recover the source even for records mislabelled by an older cleanup.
+          const unit = window.StarTrailDictationBank.units[state.grade].find(u => u.items.some(q => q.id === m.id));
+          return unit ? { ...m, ...unit.items.find(q => q.id === m.id), subject: unit.subject, unitTitle: unit.title } : m;
+        })
       }, true);
     }
   }
@@ -496,7 +548,7 @@
 
     const modal = openModal(`
       <div class="st-modal-header">
-        <div class="st-modal-title">🗂️ 家长永久捉妖档案</div>
+        <div class="st-modal-title">🗂️ 家长错题档案</div>
         <button class="st-close-btn" id="st-close">×</button>
       </div>
       <div class="st-tabs">
@@ -520,7 +572,7 @@
   // --- Grade Switcher & Non-Invasive Dock Mount ---
   function switchGrade(g) {
     state.grade = g;
-    localStorage.setItem(STORAGE_PREFIX + 'active_grade', String(g));
+
     document.querySelectorAll('#st-upgrade-dock [data-grade]').forEach(b => {
       b.classList.toggle('active', Number(b.dataset.grade) === g);
     });
@@ -529,16 +581,18 @@
     window.dispatchEvent(new CustomEvent('startrail:grade-change', { detail: { grade: g } }));
   }
 
-  function mountUI() {
-    if (document.getElementById('st-upgrade-dock')) return;
-
-    const banner = document.createElement('div');
-    banner.id = 'st-debuff-banner';
-    banner.onclick = openWantedBoard;
-    document.body.appendChild(banner);
-
-    const dock = document.createElement('div');
-    dock.id = 'st-upgrade-dock';
+  function openMenu(grade = state.grade) {
+    const modal = openModal(`
+      <div class="st-modal-header">
+        <div class="st-modal-title">终极默写 · 错题怪</div>
+        <button class="st-close-btn" id="st-close" aria-label="关闭">×</button>
+      </div>
+      <div id="st-upgrade-dock"></div>
+      <button id="st-debuff-banner"></button>
+    `);
+    modal.querySelector('#st-close').onclick = closeModal;
+    modal.querySelector('#st-debuff-banner').onclick = openWantedBoard;
+    const dock = modal.querySelector('#st-upgrade-dock');
     dock.innerHTML = `
       <button class="st-pill ${state.grade === 5 ? 'active' : ''}" data-grade="5">五年级</button>
       <button class="st-pill ${state.grade === 2 ? 'active' : ''}" data-grade="2">二年级</button>
@@ -546,7 +600,7 @@
       <button class="st-pill wanted" id="st-btn-wanted">📜 通缉令</button>
       <button class="st-pill parent" id="st-btn-parent">🗂️ 家长档案</button>
     `;
-    document.body.appendChild(dock);
+    switchGrade(grade);
 
     dock.querySelectorAll('[data-grade]').forEach(b => {
       b.onclick = () => switchGrade(Number(b.dataset.grade));
@@ -555,16 +609,10 @@
     dock.querySelector('#st-btn-wanted').onclick = openWantedBoard;
     dock.querySelector('#st-btn-parent').onclick = () => openParentArchive(state.grade);
 
-    refreshGlobalDebuff();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountUI);
-  } else {
-    mountUI();
   }
 
   window.StarTrailUpgrade = Object.freeze({
+    openMenu,
     switchGrade,
     openDictationSelector,
     openWantedBoard,

@@ -22,12 +22,8 @@ body.st-has-monsters::before {
   transition: opacity 0.6s ease;
 }
 
-/* Floating Non-Invasive Control Bar */
+/* Keep dictation controls inside the menu, clear of gameplay and navigation. */
 #st-upgrade-dock {
-  position: fixed;
-  bottom: 14px;
-  right: 14px;
-  z-index: 9500;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -35,7 +31,7 @@ body.st-has-monsters::before {
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(10px);
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: 14px;
   border: 1px solid var(--st-border);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -62,10 +58,6 @@ body.st-has-monsters::before {
 
 /* Global Debuff Corner Badge */
 #st-debuff-banner {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 9500;
   background: rgba(127, 29, 29, 0.92);
   color: #fef2f2;
   padding: 8px 14px;
@@ -183,7 +175,7 @@ body.st-has-monsters::before {
 .st-btn.primary { background: linear-gradient(135deg, #2563eb, #0284c7); }
 .st-btn.success { background: linear-gradient(135deg, #16a34a, #15803d); }
 .st-btn.danger { background: linear-gradient(135deg, #dc2626, #b91c1c); }
-.st-btn.gold { background: linear-gradient(135deg, #d97706, #eab308); color: #1e293b; }
+.st-btn.st-gold { background: linear-gradient(135deg, #d97706, #eab308); color: #1e293b; }
 
 /* Collapsible Secret Handwriting Canvas */
 .st-handwrite-wrap {
@@ -291,4 +283,20 @@ body.st-has-monsters::before {
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
+}
+
+.lobby:has([data-act="dictate"]) { min-height: calc(700px + var(--safe, 0px) + var(--foot, 0px)); }
+@media (min-width: 781px) {
+  .lobby:has([data-act="dictate"]) { min-height: 795px; }
+}
+.lobby .chapter.dictate:has([data-act="dictate"]) .quick { font-size: clamp(12px, 3.6vw, 15px); padding-inline: 2px; }
+.st-modal button, #st-debuff-banner { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+#st-debuff-banner { margin-top: 12px; width: 100%; }
+.st-grade-item, .st-modal-header, .st-tabs { flex-wrap: wrap; gap: 8px; }
+.st-grade-item > div, .st-archive-row > div { min-width: 0; overflow-wrap: anywhere; }
+.st-judge-btns { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .st-modal { padding: 14px; }
+  .st-grade-item { align-items: flex-start; flex-direction: column; }
+  .st-modal-title { flex: 1; min-width: 0; }
 }

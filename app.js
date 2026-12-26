@@ -118,6 +118,10 @@ function home(){
   <section class="gate">
     <div class="chapter">${icon('sparkle')}<b>${u||!links.length?(junior?'二上 · '+near:'远征章节'):gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+(old?'五下':junior?'二上':'')+near+'综合复习','quick review'):''}${u||junior?'</div><div class="swaps">':''}${swaps}</div>
     ${activities}
+    <div class="chapter dictate">
+      <button class="quick review" onclick="location.href='./startrail_grade2_3d.html'">二年级 3D 学园</button>
+      ${btn('dictate','终极默写 · 错题怪','quick review')}
+    </div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
     ${missing?btn('unit','即将开放','closed'):u&&!open?btn('locked',icon('lock')+' '+lockLabel(u),'closed'):gold('start',(u&&completed?'继续远征':'开始远征'))}
   </section>
@@ -462,6 +466,7 @@ function act(action,el){
   switch(a){
     case 'close':return close()
     case 'home':return home()
+    case 'dictate':return window.StarTrailUpgrade.openMenu(f.grade===2?2:5)
     case 'players':return players()
     case 'player':tickStudy();db.active=i;p=db.players[i];save();return home()
     case 'minutes':

@@ -33,7 +33,7 @@
             { id: 'g2u1-3', type: 'word2', prompt: 'bàng wǎn（太阳快落山的时候）', speak: '傍晚', answer: '傍晚' },
             { id: 'g2u1-4', type: 'idiom4', prompt: 'sì hǎi wéi jiā（植物种子到处安家）', speak: '四海为家', answer: '四海为家' },
             { id: 'g2u1-5', type: 'poem1', prompt: '《梅花》上句：墙角数枝梅，________。', speak: '墙角数枝梅，请默写下一句', answer: '凌寒独自开' },
-            { id: 'g2u1-6', type: 'poem2', prompt: '《梅花》后两句（遥知……）', speak: '请默写《梅花》后两句，遥知不是雪，为有暗香来', answer: '遥知不是雪，为有暗香来' }
+            { id: 'g2u1-6', type: 'poem2', prompt: '《梅花》后两句（遥知……）', speak: '请默写《梅花》后两句', answer: '遥知不是雪，为有暗香来' }
           ]
         },
         {
@@ -57,7 +57,7 @@
             { id: 'g5c1-1', type: 'cn_word', prompt: 'fēn fù（长辈交代事情）', speak: '吩咐', answer: '吩咐' },
             { id: 'g5c1-2', type: 'cn_word', prompt: 'jīn bì huī huáng（形容建筑物华丽）', speak: '金碧辉煌', answer: '金碧辉煌' },
             { id: 'g5c1-3', type: 'cn_quote', prompt: '《示儿》名句：王师北定中原日，________。', speak: '王师北定中原日，请默写下一句', answer: '家祭无忘告乃翁' },
-            { id: 'g5c1-4', type: 'cn_full', prompt: '《蝉》后两句（居高……）', speak: '请默写《蝉》后两句，居高声自远，非是藉秋风', answer: '居高声自远，非是藉秋风' }
+            { id: 'g5c1-4', type: 'cn_full', prompt: '《蝉》后两句（居高……）', speak: '请默写《蝉》后两句', answer: '居高声自远，非是藉秋风' }
           ]
         },
         {
