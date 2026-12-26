@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星痕远征 · 二年级 3D 奇幻学园</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fallback for Three.js if cdnjs fails -->
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+        :root {
+            --font-main: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-main);
+            background: linear-gradient(180deg, #a8d8ff 0%, #ffe6d5 100%);
+        }
+
+        /* 3D 画布全屏背景 */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* 省电 2D 模式背景 */
+        #eco-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            display: none;
+            transition: background 0.6s ease;
+        }
+        .eco-chinese {
+            background: radial-gradient(circle at 50% 25%, #fff5eb 0%, #ffd8c2 45%, #a8d8ff 100%);
+        }
+        .eco-math {
+            background: radial-gradient(circle at 50% 25%, #e6fff7 0%, #b5f0ff 45%, #8ec5fc 100%);
+        }
+
+        /* UI 覆盖层 */
+        #ui-layer {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            pointer-events: none;
+        }
+
+        .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* 玻璃拟态卡片 */
+        .glass-card {
+            background: rgba(255, 252, 245, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 30px rgba(31, 41, 55, 0.12);
+        }
+
+        .glass-hud {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 游戏感立体按钮 */
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+        }
+
+        .btn-option {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 3px 0 #e2e8f0;
+        }
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 0 #cbd5e1;
+        }
+        .btn-option:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+
+        /* 滚动条美化 */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.5);
+            border-radius: 999px;
+        }
+
+        /* 动画 */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes starBounce {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            70% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .star-pop {
+            animation: starBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D WebGL 画布 -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- 省电 2D 模式背景 -->
+    <div id="eco-bg" class="eco-chinese flex flex-col items-center justify-start pt-24">
+        <div class="text-6xl animate-float" id="eco-mascot">🧑‍🚀✨</div>
+        <div class="mt-2 px-4 py-1 rounded-full bg-white/70 text-slate-600 text-xs font-bold shadow-sm">
+            省电 2D 模式运行中 · 可随时切回 3D
+        </div>
+    </div>
+
+    <!-- 主 UI 覆盖层 -->
+    <div id="ui-layer">
+        <!-- 顶部导航栏 (HUD) -->
+        <header class="w-full px-3 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 pointer-auto">
+            <!-- 左侧：标题与年级切换 -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="glass-hud rounded-2xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xl">🌟</span>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-black text-slate-800 leading-tight">星痕远征</h1>
+                        <p class="text-[10px] sm:text-xs font-bold text-amber-600 leading-tight">二年级 3D 奇幻学园</p>
+                    </div>
+                </div>
+
+                <!-- 年级/版本入口切换 -->
+                <div class="glass-hud rounded-2xl p-1 flex items-center gap-1 text-xs font-bold">
+                    <button class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-sm">
+                        二年级 3D
+                    </button>
+                    <button onclick="showVersionModal('g5')" class="px-2.5 py-1 rounded-xl text-slate-600 hover:bg-white/80 transition flex items-center gap-1" title="五年级 3D 标准版独立保留">
+                        <span>五年级</span>
+                        <span class="hidden sm:inline text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md">3D标准版</span>
+                    </button>
+                    <button onclick="showVersionModal('legacy')" class="px-2 py-1 rounded-xl text-slate-500 hover:bg-white/80 transition hidden md:flex items-center gap-1" title="经典 2D 旧版保留入口">
+                        <span>经典2D</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧：星星数、错题本、功能开关 -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- 总星星 -->
+                <div class="glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-1 text-xs sm:text-sm font-black text-amber-600">
+                    <span>⭐</span>
+                    <span id="hud-stars">0</span>
+                </div>
+
+                <!-- 错题本按钮 -->
+                <button onclick="openMistakeModal()" class="glass-hud btn-3d rounded-2xl px-2.5 py-1.5 flex items-center gap-1 text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50">
+                    <span>📓</span>
+                    <span class="hidden sm:inline">错题本</span>
+                    <span id="hud-mistakes" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+
+                <!-- 语音朗读开关 -->
+                <button id="btn-tts" onclick="toggleTTS()" class="glass-hud btn-3d rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-sky-700" title="语音朗读开关">
+                    🗣️ <span class="hidden md:inline">朗读开</span>
+                </button>
+
+                <!-- 音效开关 -->
+                <button id="btn-sfx" onclick="toggleSFX()" class="glass-hud btn-3d rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-emerald-700" title="音效开关">
+                    🔊
+                </button>
+
+                <!-- 3D / 省电2D 切换 -->
+                <button id="btn-3d" onclick="toggle3DMode()" class="glass-hud btn-3d rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-purple-700" title="切换 3D 与省电 2D 模式">
+                    🧊 3D
+                </button>
+            </div>
+        </header>
+
+        <!-- 中间留白区：让 3D 角色和浮岛清晰展示（可拖动旋转视角） -->
+        <div id="scene-spacer" class="flex-1 relative flex items-start justify-center pt-1 pointer-events-none">
+            <!-- 3D 交互提示气泡 -->
+            <div id="scene-badge" class="glass-hud rounded-full px-3 py-1 text-xs font-bold text-slate-700 flex items-center gap-1.5 opacity-90 transition-all">
+                <span id="scene-world-icon">🌸</span>
+                <span id="scene-world-name">语文世界 · 晨光书韵浮岛</span>
+                <span class="text-slate-400 hidden sm:inline">| 拖动可旋转视角</span>
+            </div>
+        </div>
+
+        <!-- 底部主交互区 -->
+        <main id="main-panel" class="w-full max-w-4xl mx-auto px-3 pb-3 sm:pb-5 pointer-auto">
+            <!-- 视图 1：首页（科目与单元选择） -->
+            <section id="view-home" class="glass-card rounded-3xl p-4 sm:p-5 animate-pop">
+                <!-- 科目切换 Tabs -->
+                <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                    <div class="flex bg-slate-200/70 p-1 rounded-2xl gap-1">
+                        <button id="tab-chinese" onclick="switchSubject('chinese')" class="px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all bg-gradient-to-r from-rose-400 to-orange-400 text-white shadow-md">
+                            📖 二年级语文
+                        </button>
+                        <button id="tab-math" onclick="switchSubject('math')" class="px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all text-slate-600 hover:text-slate-800">
+                            🔢 二年级数学
+                        </button>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 flex items-center gap-2">
+                        <span>🏆 最高连击：<strong id="home-max-combo" class="text-amber-600">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- 单元列表网格 -->
+                <div id="unit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[42vh] overflow-y-auto custom-scroll pr-1">
+                    <!-- 由 JS 动态渲染 4 个单元 -->
+                </div>
+            </section>
+
+            <!-- 视图 2：单元复习卡片 -->
+            <section id="view-review" class="hidden glass-card rounded-3xl p-4 sm:p-5 animate-pop">
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="goHome()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
+                        ← 返回单元
+                    </button>
+                    <div class="text-center">
+                        <span id="review-unit-title" class="text-sm sm:text-base font-black text-slate-800">单元复习</span>
+                        <span id="review-counter" class="ml-2 text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">1 / 3</span>
+                    </div>
+                    <button onclick="speakCurrentReview()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-xs sm:text-sm font-bold">
+                        🔊 朗读
+                    </button>
+                </div>
+
+                <!-- 复习卡片内容 -->
+                <div class="bg-gradient-to-br from-amber-50 to-white border-2 border-amber-200/80 rounded-2xl p-4 sm:p-5 mb-4 min-h-[150px] flex flex-col justify-center">
+                    <div id="review-card-tag" class="inline-block self-start text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-white mb-2">
+                        重点知识
+                    </div>
+                    <h3 id="review-card-title" class="text-lg sm:text-xl font-black text-slate-800 mb-2">标题</h3>
+                    <p id="review-card-body" class="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line font-medium">内容</p>
+                </div>
+
+                <!-- 卡片切换与去闯关 -->
+                <div class="flex items-center justify-between gap-2">
+                    <button id="btn-review-prev" onclick="changeReviewCard(-1)" class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-200 text-slate-700 font-bold text-sm">
+                        上一张
+                    </button>
+                    <button onclick="startQuizFromReview()" class="btn-3d flex-1 max-w-xs py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black text-sm sm:text-base">
+                        ⚔️ 复习好了，去 3D 闯关！
+                    </button>
+                    <button id="btn-review-next" onclick="changeReviewCard(1)" class="btn-3d px-4 py-2.5 rounded-2xl bg-amber-400 text-white font-bold text-sm">
+                        下一张
+                    </button>
+                </div>
+            </section>
+
+            <!-- 视图 3：3D 闯关答题 -->
+            <section id="view-quiz" class="hidden glass-card rounded-3xl p-4 sm:p-5 animate-pop">
+                <!-- 顶部进度与连击 -->
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <button onclick="goHome()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                        ✕ 退出
+                    </button>
+                    <div class="flex-1 mx-2">
+                        <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                            <span id="quiz-unit-name">单元名称</span>
+                            <span id="quiz-progress-text">1 / 7</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-300" style="width: 14%"></div>
+                        </div>
+                    </div>
+                    <div id="quiz-combo-badge" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700 text-xs font-black">
+                        🔥 0连击
+                    </div>
+                </div>
+
+                <!-- 题目区域 -->
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <h2 id="quiz-question" class="text-base sm:text-lg font-black text-slate-800 leading-snug">
+                        题目加载中...
+                    </h2>
+                    <button onclick="speakCurrentQuestion()" class="shrink-0 w-9 h-9 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 flex items-center justify-center text-base" title="朗读题目">
+                        🔊
+                    </button>
+                </div>
+
+                <!-- 选项网格 (4选1) -->
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                    <!-- 动态生成 -->
+                </div>
+
+                <!-- 答题反馈与知识小贴士 -->
+                <div id="quiz-feedback" class="hidden rounded-2xl p-3 mb-1 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="text-xs sm:text-sm">
+                        <div id="feedback-status" class="font-black mb-0.5">回答正确！</div>
+                        <div id="feedback-tip" class="text-slate-700 font-medium">知识小贴士...</div>
+                    </div>
+                    <button id="btn-next-q" onclick="nextQuestion()" class="btn-3d shrink-0 px-5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-white font-black text-sm">
+                        下一题 →
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 弹窗 1：错题复习本 -->
+    <div id="modal-mistakes" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl w-full max-w-lg max-h-[80vh] flex flex-col p-5 animate-pop">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <span>📓</span> 二年级错题复习本
+                </h3>
+                <button onclick="closeModal('modal-mistakes')" class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 font-bold">✕</button>
+            </div>
+            <div id="mistake-list" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-1 mb-4">
+                <!-- 动态渲染 -->
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-practice-mistakes" onclick="startMistakePractice()" class="btn-3d flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-rose-400 to-orange-400 text-white font-black text-sm">
+                    ⚔️ 重新挑战全部错题
+                </button>
+                <button onclick="closeModal('modal-mistakes')" class="px-4 py-2.5 rounded-2xl bg-slate-200 text-slate-700 font-bold text-sm">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 2：单元通关结算 -->
+    <div id="modal-result" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl w-full max-w-md p-6 text-center animate-pop">
+            <div class="text-5xl mb-2">🎉</div>
+            <h3 id="result-title" class="text-2xl font-black text-slate-800 mb-1">闯关成功！</h3>
+            <p id="result-subtitle" class="text-sm font-bold text-slate-500 mb-4">你真棒，星光小探险家！</p>
+
+            <!-- 星星评价 -->
+            <div id="result-stars" class="flex justify-center gap-3 text-4xl mb-4">
+                <!-- 动态星星 -->
+            </div>
+
+            <div class="bg-amber-50 rounded-2xl p-3 mb-5 grid grid-cols-2 gap-2 text-sm font-bold text-slate-700">
+                <div>答对题数：<span id="result-correct" class="text-emerald-600 text-lg">0/7</span></div>
+                <div>最高连击：<span id="result-combo" class="text-amber-600 text-lg">0</span></div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeModal('modal-result'); goHome();" class="btn-3d flex-1 py-2.5 rounded-2xl bg-slate-200 text-slate-700 font-bold text-sm">
+                    返回选关
+                </button>
+                <button onclick="retryCurrentQuiz()" class="btn-3d flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm">
+                    再玩一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 3：年级/版本独立保留提示 -->
+    <div id="modal-version" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl w-full max-w-md p-5 animate-pop">
+            <div class="flex items-center justify-between mb-2">
+                <h3 id="ver-title" class="text-lg font-black text-slate-800">版本说明</h3>
+                <button onclick="closeModal('modal-version')" class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 font-bold">✕</button>
+            </div>
+            <p id="ver-desc" class="text-sm text-slate-600 leading-relaxed mb-4"></p>
+            <button onclick="closeModal('modal-version')" class="btn-3d w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-400 to-purple-500 text-white font-black text-sm">
+                我知道啦
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. 课程数据配置 (二年级语文 4 单元 + 二年级数学 4 单元 = 56 道精选题目)
+           ===================================================================== */
+        const CURRICULUM = {
+            chinese: {
+                name: '二年级语文',
+                worldName: '语文世界 · 晨光书韵浮岛',
+                worldIcon: '🌸',
+                units: [
+                    {
+                        id: 'cn_u1',
+                        title: '单元一：古诗与自然风光',
+                        desc: '《登鹳雀楼》《望庐山瀑布》《村居》《咏柳》',
+                        icon: '📜',
+                        reviews: [
+                            { tag: '古诗名句', title: '《登鹳雀楼》· 唐 王之涣', body: '白日依山尽，黄河入海流。\n欲穷千里目，更上一层楼。\n💡 道理：站得高，才能看得远！' },
+                            { tag: '古诗名句', title: '《望庐山瀑布》· 唐 李白', body: '日照香炉生紫烟，遥看瀑布挂前川。\n飞流直下三千尺，疑是银河落九天。\n💡 运用了夸张和比喻，写出瀑布的雄伟气势。' },
+                            { tag: '春日古诗', title: '《村居》与《咏柳》', body: '《村居》（清·高鼎）：草长莺飞二月天，拂堤杨柳醉春烟。儿童散学归来早，忙趁东风放纸鸢。\n《咏柳》（唐·贺知章）：不知细叶谁裁出，二月春风似剪刀。' }
+                        ],
+                        questions: [
+                            { id: 'cn1_1', q: '“欲穷千里目”的下一句是哪一句？', opts: ['更上一层楼', '黄河入海流', '疑是银河落九天', '二月春风似剪刀'], ans: 0, tip: '《登鹳雀楼》：欲穷千里目，更上一层楼。' },
+                            { id: 'cn1_2', q: '《望庐山瀑布》的作者是唐代哪位大诗人？', opts: ['杜甫', '李白', '王之涣', '贺知章'], ans: 1, tip: '李白被称为“诗仙”，写下了雄伟的《望庐山瀑布》。' },
+                            { id: 'cn1_3', q: '“儿童散学归来早，忙趁东风放纸鸢”中的“纸鸢”指的是什么？', opts: ['小鸟', '纸飞机', '风筝', '灯笼'], ans: 2, tip: '古代把风筝叫做“纸鸢”，春天最适合放风筝啦！' },
+                            { id: 'cn1_4', q: '“不知细叶谁裁出，二月春风似剪刀”赞美的是哪种树木？', opts: ['松树', '枫树', '柳树', '梅树'], ans: 2, tip: '这句诗出自贺知章的《咏柳》，把春风比作灵巧的剪刀。' },
+                            { id: 'cn1_5', q: '“飞流直下三千尺”中的“三千尺”表达了瀑布怎样的特点？', opts: ['正好有三千尺高', '非常高、非常壮观', '水流很慢', '水很清澈'], ans: 1, tip: '“三千尺”是夸张的写法，形容庐山瀑布非常高大壮观。' },
+                            { id: 'cn1_6', q: '“白日依山尽”中的“白日”指的是什么时候的太阳？', opts: ['早晨初升的太阳', '中午的烈日', '傍晚快落山的太阳', '月亮'], ans: 2, tip: '“依山尽”是指太阳靠着山慢慢落下去，所以是傍晚的太阳。' },
+                            { id: 'cn1_7', q: '《村居》这首诗描写的是哪个季节的景色？', opts: ['春天', '夏天', '秋天', '冬天'], ans: 0, tip: '“草长莺飞二月天”描写的是农历二月早春的美景。' }
+                        ]
+                    },
+                    {
+                        id: 'cn_u2',
+                        title: '单元二：字词与偏旁部首',
+                        desc: '多音字辨析、形近字闯关、偏旁含义',
+                        icon: '🔤',
+                        reviews: [
+                            { tag: '多音字', title: '常见多音字记一记', body: '好：hǎo（好事） / hào（好客）\n种：zhǒng（种子） / zhòng（种树）\n发：fā（发现） / fà（头发）\n乐：lè（快乐） / yuè（音乐）' },
+                            { tag: '形近字', title: '“青”字家族好朋友', body: '☀️ 晴（日字旁）：晴天\n👀 睛（目字旁）：眼睛\n💧 清（三点水）：清水\n❤️ 情（竖心旁）：心情' },
+                            { tag: '偏旁规律', title: '看偏旁猜意思', body: '木字旁（林、树）多与树木有关；\n三点水（江、河）多与水有关；\n提手旁（打、拍）多与手的动作有关。' }
+                        ],
+                        questions: [
+                            { id: 'cn2_1', q: '“热情好客”中的“好”字应该读作什么？', opts: ['hǎo', 'hào', 'hāo', 'háo'], ans: 1, tip: '表示“喜爱、喜欢”时读四声 hào，如好客、爱好。' },
+                            { id: 'cn2_2', q: '选字填空：今天天气真（  ）朗，我们去公园玩吧！', opts: ['睛', '清', '晴', '情'], ans: 2, tip: '“晴”有日字旁，和太阳、天气有关，所以是“晴朗”。' },
+                            { id: 'cn2_3', q: '“春天来了，大家一起去（  ）树。”括号里“种”的正确读音是？', opts: ['zhǒng', 'zhòng', 'zǒng', 'zòng'], ans: 1, tip: '表示种植动作时读四声 zhòng，表示种子时读三声 zhǒng。' },
+                            { id: 'cn2_4', q: '下面哪个字的偏旁与“水”有关？', opts: ['拍', '烤', '海', '桃'], ans: 2, tip: '“海”是三点水（氵），和江、河、湖一样都与水有关。' },
+                            { id: 'cn2_5', q: '“我非常喜欢听音（  ）。”这里“乐”的读音是？', opts: ['lè', 'yuè', 'luò', 'yào'], ans: 1, tip: '“音乐”中的“乐”读 yuè，“快乐”中的“乐”读 lè。' },
+                            { id: 'cn2_6', q: '选字填空：小溪里的水真（  ）澈呀！', opts: ['请', '情', '晴', '清'], ans: 3, tip: '“清”是三点水，用来形容水很干净、清澈。' },
+                            { id: 'cn2_7', q: '“妈妈的头（  ）又黑又长。”这里“发”的读音是？', opts: ['fā', 'fà', 'fá', 'fǎ'], ans: 1, tip: '“头发”中的“发”读四声 fà（有时轻声），“发现”读一声 fā。' }
+                        ]
+                    },
+                    {
+                        id: 'cn_u3',
+                        title: '单元三：近反义词与量词叠词',
+                        desc: '量词搭配、近反义词、AABB 与 ABAC 叠词',
+                        icon: '🎀',
+                        reviews: [
+                            { tag: '量词歌', title: '《场景歌》经典量词', body: '一丛翠竹、一方鱼塘、一道小溪、一座石桥、一艘军舰、一面队旗。' },
+                            { tag: '近反义词', title: '常用近义词与反义词', body: '近义词：美丽—漂亮、开心—快乐、仔细—认真。\n反义词：寒冷—温暖、宽阔—狭窄、表扬—批评。' },
+                            { tag: '叠词魔法', title: 'AABB 与 ABAC 词语', body: 'AABB：高高兴兴、明明白白、干干净净。\nABAC：自由自在、百发百中、无边无际。' }
+                        ],
+                        questions: [
+                            { id: 'cn3_1', q: '填上最恰当的量词：一（  ）鱼塘。', opts: ['方', '艘', '条', '座'], ans: 0, tip: '《场景歌》中说“一方鱼塘，一块稻田”，鱼塘常用“方”。' },
+                            { id: 'cn3_2', q: '“温暖”的反义词是哪一个？', opts: ['暖和', '寒冷', '炎热', '温和'], ans: 1, tip: '“温暖”表示暖和，它的反义词是“寒冷”。' },
+                            { id: 'cn3_3', q: '下面哪个词语是 AABB 式的叠词？', opts: ['自由自在', '亮晶晶', '高高兴兴', '雪白雪白'], ans: 2, tip: '“高高兴兴”前两个字相同，后两个字相同，属于 AABB 式。' },
+                            { id: 'cn3_4', q: '填上最恰当的量词：一（  ）翠竹。', opts: ['把', '丛', '面', '孔'], ans: 1, tip: '竹子常常一簇簇生长，所以说“一丛翠竹”。' },
+                            { id: 'cn3_5', q: '“仔细”的近义词是哪一个？', opts: ['马虎', '认真', '粗心', '着急'], ans: 1, tip: '“仔细”和“认真”都表示做事很细心。' },
+                            { id: 'cn3_6', q: '下面哪个词语和“自由自在”结构相同（ABAC式）？', opts: ['红彤彤', '平平安安', '无边无际', '商量商量'], ans: 2, tip: '“无边无际”第一和第三个字都是“无”，属于 ABAC 式。' },
+                            { id: 'cn3_7', q: '“表扬”的反义词是？', opts: ['夸奖', '赞美', '批评', '鼓励'], ans: 2, tip: '做得好受到表扬，做错了可能会受到批评。' }
+                        ]
+                    },
+                    {
+                        id: 'cn_u4',
+                        title: '单元四：句子与标点魔法',
+                        desc: '把字句与被字句、比喻句、标点符号',
+                        icon: '✨',
+                        reviews: [
+                            { tag: '句式转换', title: '“把”字句与“被”字句', body: '把字句：谁 + 把 + 什么 + 怎么样。\n被字句：什么 + 被 + 谁 + 怎么样。\n例：风把树叶吹落了 ↔ 树叶被风吹落了。' },
+                            { tag: '修辞手法', title: '认识比喻句', body: '把一种事物比作另一种相似的事物，常用“像、好像、仿佛”。\n例：弯弯的月亮像小船。' },
+                            { tag: '标点符号', title: '句号、问号、感叹号', body: '。陈述一件事用句号；\n？提出问题用问号；\n！表达强烈感情（赞叹、惊讶）用感叹号。' }
+                        ],
+                        questions: [
+                            { id: 'cn4_1', q: '把“小猫吃掉了小鱼”改成“被”字句，正确的是？', opts: ['小猫被小鱼吃掉了。', '小鱼被小猫吃掉了。', '小鱼把小猫吃掉了。', '小猫把小鱼吃掉了。'], ans: 1, tip: '“被”字句中，承受动作的“小鱼”要放在最前面。' },
+                            { id: 'cn4_2', q: '下面哪一句是比喻句？', opts: ['他长得像他爸爸。', '天上的白云好像一群绵羊。', '我好像在哪里见过你。', '今天好像要下雨了。'], ans: 1, tip: '把“白云”比作“绵羊”，是两种不同事物的相似比喻。' },
+                            { id: 'cn4_3', q: '“公园里的花儿真美呀（  ）”括号里最适合填什么标点？', opts: ['？', '。', '！', '，'], ans: 2, tip: '句中有“真……呀”，表达了强烈的赞美之情，要用感叹号！' },
+                            { id: 'cn4_4', q: '“请问去图书馆怎么走（  ）”括号里应该填什么标点？', opts: ['！', '。', '？', '、'], ans: 2, tip: '这是一个向别人提出疑问的句子，句末要用问号？' },
+                            { id: 'cn4_5', q: '把“雨点打湿了衣服”改成“把”字句，正确的是？', opts: ['衣服把雨点打湿了。', '雨点把衣服打湿了。', '衣服被雨点打湿了。', '雨点被衣服打湿了。'], ans: 1, tip: '发出动作的“雨点”在前，加上“把”字：雨点把衣服打湿了。' },
+                            { id: 'cn4_6', q: '“秋天到了，树叶像蝴蝶一样飘落下来。”这句话把什么比作蝴蝶？', opts: ['秋天', '大风', '树叶', '天空'], ans: 2, tip: '飘落下来的树叶轻盈的样子，被比作了美丽的蝴蝶。' },
+                            { id: 'cn4_7', q: '“小明每天按时完成作业（  ）”句末应该用什么标点？', opts: ['。', '？', '！', '，'], ans: 0, tip: '这是一个平平静静陈述事实的句子，用句号。' }
+                        ]
+                    }
+                ]
+            },
+            math: {
+                name: '二年级数学',
+                worldName: '数学世界 · 积木星光工坊',
+                worldIcon: '🧊',
+                units: [
+                    {
+                        id: 'ma_u1',
+                        title: '单元一：表内乘法大冒险',
+                        desc: '2~9 乘法口诀、乘法含义、生活应用',
+                        icon: '✖️',
+                        reviews: [
+                            { tag: '乘法含义', title: '求几个相同加数的和', body: '4 + 4 + 4 = 12，可以写成 4 × 3 = 12 或 3 × 4 = 12。\n读作：3 乘 4 等于 12。' },
+                            { tag: '易错口诀', title: '大数乘法口诀重点记', body: '六七四十二、七八五十六、七九六十三、八九七十二、九九八十一。' },
+                            { tag: '小技巧', title: '看清“和”与“积”', body: '2个5相加是 5+5=10（或2×5=10）；\n2个5相乘是 5×5=25，千万别看错哦！' }
+                        ],
+                        questions: [
+                            { id: 'ma1_1', q: '计算：7 × 8 = （  ）', opts: ['54', '56', '64', '48'], ans: 1, tip: '乘法口诀：七八五十六！' },
+                            { id: 'ma1_2', q: '把 6 + 6 + 6 + 6 改写成乘法算式，正确的是？', opts: ['6 × 4', '6 + 4', '4 × 4', '6 × 6'], ans: 0, tip: '4 个 6 相加，可以写成 6 × 4 或 4 × 6。' },
+                            { id: 'ma1_3', q: '一只青蛙 4 条腿，9 只青蛙一共有多少条腿？', opts: ['13 条', '32 条', '36 条', '40 条'], ans: 2, tip: '4 × 9 = 36（条），口诀：四九三十六。' },
+                            { id: 'ma1_4', q: '下面哪句口诀只能写出一道乘法算式？', opts: ['三五十五', '六八四十八', '七七四十九', '二九十八'], ans: 2, tip: '“七七四十九”两个乘数都是 7，只能写出 7 × 7 = 49。' },
+                            { id: 'ma1_5', q: '计算：9 × 6 = （  ）', opts: ['45', '54', '63', '56'], ans: 1, tip: '乘法口诀：六九五十四！' },
+                            { id: 'ma1_6', q: '2 个 8 相乘的积是多少？', opts: ['10', '16', '64', '18'], ans: 2, tip: '注意是“相乘”不是“相加”哦！8 × 8 = 64。' },
+                            { id: 'ma1_7', q: '每盒彩笔有 5 支，买 6 盒送 2 支，一共得到多少支彩笔？', opts: ['30 支', '32 支', '28 支', '13 支'], ans: 1, tip: '先算 6 盒：5 × 6 = 30（支），再加上送的 2 支：30 + 2 = 32（支）。' }
+                        ]
+                    },
+                    {
+                        id: 'ma_u2',
+                        title: '单元二：100以内加减与混合运算',
+                        desc: '进位加、退位减、小括号运算顺序',
+                        icon: '➕',
+                        reviews: [
+                            { tag: '竖式法则', title: '进位加与退位减', body: '相同数位要对齐，从个位算起。\n加法：个位满十向十位进 1；\n减法：个位不够减，向十位借 1 当 10。' },
+                            { tag: '运算顺序', title: '小括号优先！', body: '算式里有小括号 ( ) 时，要先算小括号里面的！\n没有小括号时，先算乘法，再算加减法。' },
+                            { tag: '验算习惯', title: '做完检查不丢分', body: '减法可以用“差 + 减数 = 被减数”来验算哦！' }
+                        ],
+                        questions: [
+                            { id: 'ma2_1', q: '计算：38 + 27 = （  ）', opts: ['55', '65', '64', '54'], ans: 1, tip: '个位 8+7=15 写 5 进 1，十位 3+2+1=6，结果是 65。' },
+                            { id: 'ma2_2', q: '计算：72 - 39 = （  ）', opts: ['43', '33', '47', '37'], ans: 1, tip: '个位 2 减 9 不够减，向十位借 1，12-9=3，十位 6-3=3，结果是 33。' },
+                            { id: 'ma2_3', q: '计算：50 - (14 + 16) = （  ）', opts: ['20', '52', '30', '24'], ans: 0, tip: '先算小括号里：14 + 16 = 30，再算 50 - 30 = 20。' },
+                            { id: 'ma2_4', q: '计算：4 + 5 × 6 = （  ）', opts: ['54', '34', '30', '29'], ans: 1, tip: '先算乘法 5 × 6 = 30，再算加法 4 + 30 = 34。' },
+                            { id: 'ma2_5', q: '公交车上原有 45 人，下去 18 人，又上来 12 人，现在车上有多少人？', opts: ['39 人', '27 人', '51 人', '33 人'], ans: 0, tip: '45 - 18 = 27（人），27 + 12 = 39（人）。' },
+                            { id: 'ma2_6', q: '比 64 少 19 的数是多少？', opts: ['83', '45', '55', '44'], ans: 1, tip: '求比一个数少几用减法：64 - 19 = 45。' },
+                            { id: 'ma2_7', q: '计算：100 - 25 - 35 = （  ）', opts: ['40', '50', '30', '45'], ans: 0, tip: '可以先算 25+35=60，再用 100-60=40，这样算更快！' }
+                        ]
+                    },
+                    {
+                        id: 'ma_u3',
+                        title: '单元三：长度单位与认识时间',
+                        desc: '厘米与米换算、估测、钟面时刻计算',
+                        icon: '⏰',
+                        reviews: [
+                            { tag: '长度单位', title: '厘米 (cm) 与 米 (m)', body: '1 米 = 100 厘米。\n食指宽大约 1 厘米，张开双臂大约 1 米。\n量短物体用厘米，量长物体用米。' },
+                            { tag: '认识时间', title: '时针与分针的秘密', body: '1 时 = 60 分，半小时 = 30 分。\n分针走 1 小格是 1 分，走 1 大格是 5 分。' },
+                            { tag: '读时间', title: '电子表格式', body: '如 8 时 5 分，写作 8:05（分钟不到 10 要补 0）。' }
+                        ],
+                        questions: [
+                            { id: 'ma3_1', q: '1 米等于多少厘米？', opts: ['10 厘米', '60 厘米', '100 厘米', '1000 厘米'], ans: 2, tip: '记住进率：1 米 = 100 厘米。' },
+                            { id: 'ma3_2', q: '教室的门大约高 2（  ）。', opts: ['厘米', '米', '分', '时'], ans: 1, tip: '教室门很高，大约是 2 米（200 厘米）。' },
+                            { id: 'ma3_3', q: '钟面上分针从 12 走到 6，一共走了多少分钟？', opts: ['6 分钟', '30 分钟', '60 分钟', '15 分钟'], ans: 1, tip: '分针走 1 大格是 5 分，走到 6 是 6 大格：5 × 6 = 30 分钟。' },
+                            { id: 'ma3_4', q: '一支新铅笔的长度大约是 18（  ）。', opts: ['米', '厘米', '小时', '千克'], ans: 1, tip: '铅笔比较短，用厘米作单位，大约 18 厘米。' },
+                            { id: 'ma3_5', q: '现在是 8:20，再过 25 分钟是几时几分？', opts: ['8:45', '8:50', '9:05', '8:35'], ans: 0, tip: '分钟相加：20 + 25 = 45，所以是 8:45。' },
+                            { id: 'ma3_6', q: '一根绳子长 1 米，剪去 30 厘米后，还剩多少厘米？', opts: ['70 厘米', '60 厘米', '80 厘米', '29 厘米'], ans: 0, tip: '先把 1 米换成 100 厘米，100 - 30 = 70（厘米）。' },
+                            { id: 'ma3_7', q: '1 小时和 60 分钟相比，谁的时间长？', opts: ['1 小时更长', '60 分钟更长', '一样长', '无法比较'], ans: 2, tip: '1 时 = 60 分，它们表示的时间完全一样长！' }
+                        ]
+                    },
+                    {
+                        id: 'ma_u4',
+                        title: '单元四：角的初步认识与观察物体',
+                        desc: '直角/锐角/钝角、3D 立体图形三视图观察',
+                        icon: '📐',
+                        reviews: [
+                            { tag: '认识角', title: '角由 1 个顶点和 2 条直边组成', body: '角的大小与两边的长短无关，只与两边张开的大小有关！' },
+                            { tag: '角的分类', title: '锐角、直角、钝角', body: '🔺 锐角：比直角小\n🟩 直角：像三角尺上最大的角\n📐 钝角：比直角大' },
+                            { tag: '观察物体', title: '从不同方向看 3D 积木', body: '看上方 3D 展示台！正方体从正面、侧面、上面看都是正方形；球体从任何方向看都是圆形。' }
+                        ],
+                        questions: [
+                            { id: 'ma4_1', q: '一个角有几个顶点和几条边？', opts: ['1个顶点，2条边', '2个顶点，1条边', '2个顶点，2条边', '1个顶点，1条边'], ans: 0, tip: '角由 1 个顶点和 2 条直直的边组成。' },
+                            { id: 'ma4_2', q: '比直角小的角叫做什么角？', opts: ['钝角', '锐角', '平角', '直角'], ans: 1, tip: '锐角尖尖的，比直角小；钝角胖胖的，比直角大。' },
+                            { id: 'ma4_3', q: '数学书封面的四个角都是什么角？', opts: ['锐角', '钝角', '直角', '都不是'], ans: 2, tip: '长方形和正方形的 4 个角都是直角。' },
+                            { id: 'ma4_4', q: '把一个角的两条边画长一些，这个角的大小会怎样？', opts: ['变大', '变小', '不变', '变成直角'], ans: 2, tip: '角的大小只与两边张开的程度有关，与边的长短无关！' },
+                            { id: 'ma4_5', q: '观察上方 3D 展示台中的正方体，从正面、侧面和上面看到的都是？', opts: ['圆形', '三角形', '正方形', '长方形'], ans: 2, tip: '正方体的 6 个面都是完全一样的正方形！' },
+                            { id: 'ma4_6', q: '一个圆柱体竖直放在桌上，从正上方往下看，看到的形状是？', opts: ['长方形', '圆形', '三角形', '正方形'], ans: 1, tip: '圆柱的顶面和底面都是圆形，所以从上面看是圆形。' },
+                            { id: 'ma4_7', q: '红领巾上有 1 个钝角和 2 个什么角？', opts: ['直角', '钝角', '锐角', '平角'], ans: 2, tip: '红领巾是一个大三角形，最下面是个钝角，左右两个尖尖的是锐角。' }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        /* =====================================================================
+           2. 本地存储管理 (独立 Key: startrail.g2.v1，绝不冲突五年级/旧版)
+           ===================================================================== */
+        const STORAGE_KEY = 'startrail.g2.v1';
+        let userData = {
+            stars: {},       // { cn_u1: 3, ... }
+            maxCombo: 0,
+            mistakes: [],    // 错题 ID 列表
+            ecoMode: false,
+            ttsEnabled: true,
+            sfxEnabled: true
+        };
+
+        function loadUserData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    userData = { ...userData, ...parsed };
+                }
+            } catch (e) {
+                console.warn('读取存档失败，使用默认存档', e);
+            }
+        }
+
+        function saveUserData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
+            } catch (e) {
+                console.warn('保存存档失败', e);
+            }
+        }
+
+        /* =====================================================================
+           3. Web Audio API 温和音效合成器 (零外部音频文件)
+           ===================================================================== */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSFX(type) {
+            if (!userData.sfxEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'correct') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        gain.gain.setValueAtTime(0.14, now + idx * 0.07);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.07);
+                        osc.stop(now + idx * 0.07 + 0.26);
+                    });
+                } else if (type === 'wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(220, now + 0.18);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } else if (type === 'victory') {
+                    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        gain.gain.setValueAtTime(0.15, now + idx * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.09);
+                        osc.stop(now + idx * 0.09 + 0.42);
+                    });
+                }
+            } catch (e) { /* 忽略音频异常 */ }
+        }
+
+        /* =====================================================================
+           4. 语音朗读 (Web Speech API zh-CN)
+           ===================================================================== */
+        function speakText(text) {
+            if (!userData.ttsEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'zh-CN';
+                utter.rate = 0.95;
+                utter.pitch = 1.08;
+                window.speechSynthesis.speak(utter);
+            } catch (e) { /* 忽略朗读异常 */ }
+        }
+
+        /* =====================================================================
+           5. Three.js 3D 奇幻世界引擎 (语文浮岛 + 数学工坊 + Q版小探险家)
+           ===================================================================== */
+        let scene, camera, renderer;
+        let chineseWorldGroup, mathWorldGroup, heroGroup, petGroup, geoShowcaseGroup;
+        let sakuraPetals = [], rotatingGears = [], floatingProps = [];
+        let burstParticles = [];
+        let isDragging = false, prevPointer = { x: 0, y: 0 };
+        let targetCamAngle = 0, currentCamAngle = 0;
+        let heroAnim = { state: 'idle', timer: 0, baseX: 0 };
+        let animFrameId = null;
+
+        function init3D() {
+            if (typeof THREE === 'undefined') {
+                console.warn('Three.js 未加载，自动切换省电 2D 模式');
+                userData.ecoMode = true;
+                applyEcoModeUI();
+                return;
+            }
+
+            const canvas = document.getElementById('bg-canvas');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 4.2, 11.5);
+            camera.lookAt(0, 0.8, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+
+            // 温暖明亮的光照
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffd1a9, 0.95);
+            hemiLight.position.set(0, 15, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.85);
+            dirLight.position.set(6, 12, 8);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // 构建两大世界、主角与数学展示台
+            buildChineseWorld();
+            buildMathWorld();
+            buildHeroAndPet();
+            buildGeoShowcase();
+
+            // 默认显示语文世界
+            set3DWorld('chinese');
+
+            // 交互视角旋转 (鼠标 + 触控)
+            const onDown = (x, y) => { isDragging = true; prevPointer = { x, y }; };
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                const dx = x - prevPointer.x;
+                targetCamAngle -= dx * 0.006;
+                targetCamAngle = Math.max(-0.9, Math.min(0.9, targetCamAngle));
+                prevPointer = { x, y };
+            };
+            const onUp = () => { isDragging = false; };
+
+            canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onUp);
+
+            canvas.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', onUp);
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- 语文世界：晨光书韵浮岛 ---
+        function buildChineseWorld() {
+            chineseWorldGroup = new THREE.Group();
+
+            // 浮岛底座 (低多边形草地+岩石)
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x7ed957, flatShading: true });
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0xc29b61, flatShading: true });
+
+            const topIsland = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.2, 0.7, 9), grassMat);
+            topIsland.position.y = -0.35;
+            chineseWorldGroup.add(topIsland);
+
+            const bottomRock = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.8, 9), rockMat);
+            bottomRock.rotation.x = Math.PI;
+            bottomRock.position.y = -2.1;
+            chineseWorldGroup.add(bottomRock);
+
+            // 樱花树 (左后方)
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, flatShading: true });
+            const sakuraMat = new THREE.MeshStandardMaterial({ color: 0xffa6c9, flatShading: true });
+            const treeGroup = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.8, 6), trunkMat);
+            trunk.position.y = 0.9;
+            treeGroup.add(trunk);
+            const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), sakuraMat);
+            crown1.position.set(0, 2.1, 0);
+            treeGroup.add(crown1);
+            const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), sakuraMat);
+            crown2.position.set(0.7, 1.8, 0.3);
+            treeGroup.add(crown2);
+            treeGroup.position.set(-2.6, 0, -1.6);
+            chineseWorldGroup.add(treeGroup);
+
+            // 古风书亭 (右后方)
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0xb5651d, flatShading: true });
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true });
+            const pavilion = new THREE.Group();
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 6), woodMat);
+                pillar.position.set(Math.cos(angle) * 0.75, 0.75, Math.sin(angle) * 0.75);
+                pavilion.add(pillar);
+            }
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.9, 6), roofMat);
+            roof.position.y = 1.9;
+            pavilion.add(roof);
+            pavilion.position.set(2.5, 0, -1.5);
+            chineseWorldGroup.add(pavilion);
+
+            // 发光红金灯笼
+            const lanternMat = new THREE.MeshStandardMaterial({ color: 0xff595e, emissive: 0xff924c, emissiveIntensity: 0.45, flatShading: true });
+            [-1.3, 1.4].forEach((xPos, idx) => {
+                const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), lanternMat);
+                lantern.position.set(xPos, 2.2 + idx * 0.3, -0.8);
+                chineseWorldGroup.add(lantern);
+                floatingProps.push({ mesh: lantern, baseY: lantern.position.y, phase: idx * 2 });
+            });
+
+            // 漂浮打开的书卷
+            const pageMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, flatShading: true });
+            const bookGroup = new THREE.Group();
+            const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.85), pageMat);
+            leftPage.position.x = -0.32;
+            leftPage.rotation.z = 0.25;
+            const rightPage = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.85), pageMat);
+            rightPage.position.x = 0.32;
+            rightPage.rotation.z = -0.25;
+            bookGroup.add(leftPage, rightPage);
+            bookGroup.position.set(-1.9, 1.4, 0.8);
+            chineseWorldGroup.add(bookGroup);
+            floatingProps.push({ mesh: bookGroup, baseY: 1.4, phase: 1.2, spin: true });
+
+            // 飘落的樱花花瓣
+            const petalGeo = new THREE.PlaneGeometry(0.16, 0.16);
+            const petalMat = new THREE.MeshBasicMaterial({ color: 0xffb7d5, side: THREE.DoubleSide });
+            for (let i = 0; i < 24; i++) {
+                const petal = new THREE.Mesh(petalGeo, petalMat);
+                petal.position.set((Math.random() - 0.5) * 9, Math.random() * 5 + 0.5, (Math.random() - 0.5) * 7);
+                petal.userData = { speedY: 0.008 + Math.random() * 0.01, drift: Math.random() * Math.PI * 2 };
+                chineseWorldGroup.add(petal);
+                sakuraPetals.push(petal);
+            }
+
+            scene.add(chineseWorldGroup);
+        }
+
+        // --- 数学世界：积木星光工坊 ---
+        function buildMathWorld() {
+            mathWorldGroup = new THREE.Group();
+
+            // 几何浮岛底座 (薄荷绿+天蓝)
+            const topMat = new THREE.MeshStandardMaterial({ color: 0x56cfe1, flatShading: true });
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x5e60ce, flatShading: true });
+
+            const islandTop = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.3, 0.7, 6), topMat);
+            islandTop.position.y = -0.35;
+            mathWorldGroup.add(islandTop);
+
+            const islandBottom = new THREE.Mesh(new THREE.ConeGeometry(4.3, 2.6, 6), baseMat);
+            islandBottom.rotation.x = Math.PI;
+            islandBottom.position.y = -2.0;
+            mathWorldGroup.add(islandBottom);
+
+            // 彩色堆叠积木塔 (左侧)
+            const blockColors = [0xffbe0b, 0xfb5607, 0xff006e, 0x3a86ff];
+            for (let i = 0; i < 4; i++) {
+                const mat = new THREE.MeshStandardMaterial({ color: blockColors[i], flatShading: true });
+                const size = 1.0 - i * 0.16;
+                const block = new THREE.Mesh(new THREE.BoxGeometry(size, 0.5, size), mat);
+                block.position.set(-2.5, 0.25 + i * 0.5, -1.4);
+                block.rotation.y = i * 0.35;
+                mathWorldGroup.add(block);
+            }
+
+            // 旋转低多边形齿轮 (右后方)
+            const gearMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.2, roughness: 0.4, flatShading: true });
+            const gear = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.22, 6, 8), gearMat);
+            gear.position.set(2.5, 1.5, -1.6);
+            mathWorldGroup.add(gear);
+            rotatingGears.push(gear);
+
+            // 漂浮的 3D 几何体 (金字塔、球体)
+            const pyr = new THREE.Mesh(
+                new THREE.ConeGeometry(0.55, 0.9, 4),
+                new THREE.MeshStandardMaterial({ color: 0x06d6a0, flatShading: true })
+            );
+            pyr.position.set(2.1, 1.8, 0.6);
+            mathWorldGroup.add(pyr);
+            floatingProps.push({ mesh: pyr, baseY: 1.8, phase: 0.5, spin: true });
+
+            const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.45, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.4, flatShading: true })
+            );
+            crystal.position.set(-1.8, 2.2, 0.5);
+            mathWorldGroup.add(crystal);
+            floatingProps.push({ mesh: crystal, baseY: 2.2, phase: 2.4, spin: true });
+
+            scene.add(mathWorldGroup);
+        }
+
+        // --- 二年级专属 Q 版角色：星光小探险家 + 团子精灵 ---
+        function buildHeroAndPet() {
+            heroGroup = new THREE.Group();
+
+            // 身体 (圆润小外套)
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, flatShading: true });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.72, 10), bodyMat);
+            body.position.y = 0.52;
+            heroGroup.add(body);
+
+            // 头部 (Q版大头)
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe0bd, flatShading: true });
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), skinMat);
+            head.position.y = 1.18;
+            heroGroup.add(head);
+
+            // 微笑大眼睛
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+            leftEye.position.set(-0.15, 1.22, 0.39);
+            const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+            rightEye.position.set(0.15, 1.22, 0.39);
+            heroGroup.add(leftEye, rightEye);
+
+            // 尖尖的星光帽
+            const hatMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, flatShading: true });
+            const hat = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.72, 8), hatMat);
+            hat.position.y = 1.78;
+            hat.rotation.z = -0.1;
+            heroGroup.add(hat);
+
+            // 帽顶小星星球
+            const starTip = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.12, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.6 })
+            );
+            starTip.position.set(0.06, 2.15, 0);
+            heroGroup.add(starTip);
+
+            // 小书包
+            const bagMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, flatShading: true });
+            const bag = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.25), bagMat);
+            bag.position.set(0, 0.6, -0.36);
+            heroGroup.add(bag);
+
+            // 短短的手臂与脚
+            const armGeo = new THREE.CapsuleGeometry ? new THREE.SphereGeometry(0.12, 8, 8) : new THREE.SphereGeometry(0.12, 8, 8);
+            const leftArm = new THREE.Mesh(armGeo, bodyMat);
+            leftArm.position.set(-0.44, 0.65, 0);
+            const rightArm = new THREE.Mesh(armGeo, bodyMat);
+            rightArm.position.set(0.44, 0.65, 0);
+            heroGroup.add(leftArm, rightArm);
+
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: true });
+            const leftFoot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), shoeMat);
+            leftFoot.position.set(-0.18, 0.14, 0.05);
+            const rightFoot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), shoeMat);
+            rightFoot.position.set(0.18, 0.14, 0.05);
+            heroGroup.add(leftFoot, rightFoot);
+
+            heroGroup.position.set(0, 0, 0.4);
+            scene.add(heroGroup);
+
+            // 团子精灵 (Star Puff)
+            petGroup = new THREE.Group();
+            const puffMat = new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xfde047, emissiveIntensity: 0.35, flatShading: true });
+            const puffBody = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), puffMat);
+            petGroup.add(puffBody);
+            const pEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeMat);
+            pEyeL.position.set(-0.08, 0.03, 0.23);
+            const pEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeMat);
+            pEyeR.position.set(0.08, 0.03, 0.23);
+            petGroup.add(pEyeL, pEyeR);
+            petGroup.position.set(1.2, 1.5, 0.8);
+            scene.add(petGroup);
+        }
+
+        // --- 数学单元四专属：3D 几何体观察台 ---
+        function buildGeoShowcase() {
+            geoShowcaseGroup = new THREE.Group();
+            const cube = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.95, 0.95),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true })
+            );
+            cube.position.set(-0.7, 0.5, 0);
+            const cyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 1.0, 16),
+                new THREE.MeshStandardMaterial({ color: 0xf472b6, flatShading: true })
+            );
+            cyl.position.set(0.7, 0.5, 0);
+            geoShowcaseGroup.add(cube, cyl);
+            geoShowcaseGroup.position.set(0, 1.9, -1.2);
+            geoShowcaseGroup.visible = false;
+            scene.add(geoShowcaseGroup);
+        }
+
+        function set3DWorld(subject) {
+            if (!chineseWorldGroup || !mathWorldGroup) return;
+            const isCn = subject === 'chinese';
+            chineseWorldGroup.visible = isCn;
+            mathWorldGroup.visible = !isCn;
+            document.body.style.background = isCn
+                ? 'linear-gradient(180deg, #a8d8ff 0%, #ffe6d5 100%)'
+                : 'linear-gradient(180deg, #9be7ff 0%, #d8f8e1 100%)';
+
+            const ecoBg = document.getElementById('eco-bg');
+            ecoBg.className = isCn
+                ? 'eco-chinese flex flex-col items-center justify-start pt-24'
+                : 'eco-math flex flex-col items-center justify-start pt-24';
+        }
+
+        function triggerHeroAnim(type) {
+            heroAnim.state = type;
+            heroAnim.timer = 0;
+            if (!scene || userData.ecoMode) return;
+
+            // 生成 3D 粒子特效
+            const isGood = type === 'celebrate';
+            const color = isGood ? 0xfbbf24 : 0xffffff;
+            const count = isGood ? 18 : 10;
+            for (let i = 0; i < count; i++) {
+                const p = new THREE.Mesh(
+                    isGood ? new THREE.OctahedronGeometry(0.11, 0) : new THREE.SphereGeometry(0.1, 6, 6),
+                    new THREE.MeshBasicMaterial({ color })
+                );
+                p.position.set(heroGroup.position.x, heroGroup.position.y + 1.2, heroGroup.position.z);
+                p.userData = {
+                    vx: (Math.random() - 0.5) * 0.12,
+                    vy: 0.06 + Math.random() * 0.1,
+                    vz: (Math.random() - 0.5) * 0.12,
+                    life: 1.0
+                };
+                scene.add(p);
+                burstParticles.push(p);
+            }
+        }
+
+        function animate3D() {
+            animFrameId = requestAnimationFrame(animate3D);
+            if (userData.ecoMode || !renderer || !scene) return;
+
+            const t = performance.now() * 0.001;
+
+            // 相机平滑旋转
+            currentCamAngle += (targetCamAngle - currentCamAngle) * 0.08;
+            const radius = 11.5;
+            camera.position.x = Math.sin(currentCamAngle) * radius;
+            camera.position.z = Math.cos(currentCamAngle) * radius;
+            camera.lookAt(0, 0.85, 0);
+
+            // 樱花飘落
+            if (chineseWorldGroup.visible) {
+                sakuraPetals.forEach(p => {
+                    p.position.y -= p.userData.speedY;
+                    p.position.x += Math.sin(t + p.userData.drift) * 0.006;
+                    p.rotation.x += 0.02;
+                    p.rotation.y += 0.02;
+                    if (p.position.y < -0.5) p.position.y = 5.5;
+                });
+            }
+
+            // 数学齿轮旋转
+            if (mathWorldGroup.visible) {
+                rotatingGears.forEach(g => { g.rotation.z += 0.015; });
+            }
+
+            // 漂浮道具
+            floatingProps.forEach(item => {
+                item.mesh.position.y = item.baseY + Math.sin(t * 2 + item.phase) * 0.18;
+                if (item.spin) item.mesh.rotation.y += 0.015;
+            });
+
+            // 数学单元4几何展示台旋转
+            if (geoShowcaseGroup.visible) {
+                geoShowcaseGroup.rotation.y += 0.012;
+            }
+
+            // 主角动画状态机
+            heroAnim.timer += 0.04;
+            if (heroAnim.state === 'celebrate') {
+                const p = Math.min(heroAnim.timer / 1.5, 1);
+                heroGroup.position.y = Math.sin(p * Math.PI) * 1.3;
+                heroGroup.rotation.y = p * Math.PI * 2;
+                if (p >= 1) { heroAnim.state = 'idle'; heroGroup.rotation.y = 0; }
+            } else if (heroAnim.state === 'encourage') {
+                const p = Math.min(heroAnim.timer / 1.0, 1);
+                heroGroup.rotation.z = Math.sin(p * Math.PI * 4) * 0.18;
+                if (p >= 1) { heroAnim.state = 'idle'; heroGroup.rotation.z = 0; }
+            } else if (heroAnim.state === 'hop') {
+                const p = Math.min(heroAnim.timer / 0.8, 1);
+                heroGroup.position.y = Math.sin(p * Math.PI) * 0.55;
+                if (p >= 1) { heroAnim.state = 'idle'; }
+            } else {
+                heroGroup.position.y = Math.sin(t * 2.5) * 0.08;
+                heroGroup.rotation.y = Math.sin(t * 0.8) * 0.12;
+            }
+
+            // 团子精灵环绕飞行
+            petGroup.position.x = heroGroup.position.x + Math.cos(t * 1.8) * 1.25;
+            petGroup.position.z = heroGroup.position.z + Math.sin(t * 1.8) * 1.1;
+            petGroup.position.y = 1.45 + Math.sin(t * 3.5) * 0.2;
+
+            // 爆发粒子更新
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const p = burstParticles[i];
+                p.position.x += p.userData.vx;
+                p.position.y += p.userData.vy;
+                p.position.z += p.userData.vz;
+                p.userData.vy -= 0.003;
+                p.userData.life -= 0.025;
+                p.scale.setScalar(Math.max(0.01, p.userData.life));
+                if (p.userData.life <= 0) {
+                    scene.remove(p);
+                    burstParticles.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        /* =====================================================================
+           6. 游戏核心交互与状态管理
+           ===================================================================== */
+        let currentSubject = 'chinese';
+        let currentUnit = null;
+        let reviewIndex = 0;
+        let quizList = [];
+        let quizIndex = 0;
+        let quizCorrectCount = 0;
+        let currentCombo = 0;
+        let maxRunCombo = 0;
+        let isMistakeMode = false;
+
+        function updateHUD() {
+            const totalStars = Object.values(userData.stars).reduce((a, b) => a + b, 0);
+            document.getElementById('hud-stars').textContent = totalStars;
+            document.getElementById('hud-mistakes').textContent = userData.mistakes.length;
+            document.getElementById('home-max-combo').textContent = userData.maxCombo;
+
+            document.getElementById('btn-tts').innerHTML = userData.ttsEnabled
+                ? '🗣️ <span class="hidden md:inline">朗读开</span>'
+                : '🔇 <span class="hidden md:inline">朗读关</span>';
+            document.getElementById('btn-sfx').textContent = userData.sfxEnabled ? '🔊' : '🔈';
+            document.getElementById('btn-3d').textContent = userData.ecoMode ? '🍃 2D' : '🧊 3D';
+        }
+
+        function applyEcoModeUI() {
+            document.getElementById('bg-canvas').style.display = userData.ecoMode ? 'none' : 'block';
+            document.getElementById('eco-bg').style.display = userData.ecoMode ? 'flex' : 'none';
+            updateHUD();
+        }
+
+        function toggle3DMode() {
+            playSFX('click');
+            userData.ecoMode = !userData.ecoMode;
+            saveUserData();
+            applyEcoModeUI();
+        }
+
+        function toggleTTS() {
+            playSFX('click');
+            userData.ttsEnabled = !userData.ttsEnabled;
+            if (!userData.ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+            saveUserData();
+            updateHUD();
+        }
+
+        function toggleSFX() {
+            userData.sfxEnabled = !userData.sfxEnabled;
+            if (userData.sfxEnabled) playSFX('click');
+            saveUserData();
+            updateHUD();
+        }
+
+        function switchSubject(subj) {
+            playSFX('click');
+            currentSubject = subj;
+            set3DWorld(subj);
+
+            const data = CURRICULUM[subj];
+            document.getElementById('scene-world-icon').textContent = data.worldIcon;
+            document.getElementById('scene-world-name').textContent = data.worldName;
+
+            const tabCn = document.getElementById('tab-chinese');
+            const tabMa = document.getElementById('tab-math');
+            if (subj === 'chinese') {
+                tabCn.className = 'px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all bg-gradient-to-r from-rose-400 to-orange-400 text-white shadow-md';
+                tabMa.className = 'px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all text-slate-600 hover:text-slate-800';
+            } else {
+                tabMa.className = 'px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all bg-gradient-to-r from-sky-400 to-indigo-500 text-white shadow-md';
+                tabCn.className = 'px-4 sm:px-6 py-2 rounded-xl text-sm sm:text-base font-black transition-all text-slate-600 hover:text-slate-800';
+            }
+
+            renderUnits();
+        }
+
+        function renderUnits() {
+            const grid = document.getElementById('unit-grid');
+            const units = CURRICULUM[currentSubject].units;
+            grid.innerHTML = '';
+
+            units.forEach(u => {
+                const earned = userData.stars[u.id] || 0;
+                const starsHtml = [1, 2, 3].map(i => `<span class="${i <= earned ? 'text-amber-400' : 'text-slate-300'}">★</span>`).join('');
+
+                const card = document.createElement('div');
+                card.className = 'bg-white/90 rounded-2xl p-3.5 border-2 border-slate-100 hover:border-amber-300 transition flex flex-col justify-between gap-2.5 shadow-sm';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-2xl shrink-0">${u.icon}</div>
+                            <div>
+                                <h3 class="text-sm sm:text-base font-black text-slate-800 leading-tight">${u.title}</h3>
+                                <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${u.desc}</p>
+                            </div>
+                        </div>
+                        <div class="text-base tracking-tighter shrink-0">${starsHtml}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openReview('${u.id}')" class="btn-3d flex-1 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs sm:text-sm font-black">
+                            📖 复习卡片
+                        </button>
+                        <button onclick="startQuiz('${u.id}')" class="btn-3d flex-1 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs sm:text-sm font-black">
+                            ⚔️ 3D 闯关
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function showView(viewId) {
+            ['view-home', 'view-review', 'view-quiz'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id !== viewId);
+            });
+            if (geoShowcaseGroup) {
+                geoShowcaseGroup.visible = (viewId !== 'view-home' && currentUnit && currentUnit.id === 'ma_u4');
+            }
+        }
+
+        function goHome() {
+            playSFX('click');
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            showView('view-home');
+            renderUnits();
+            updateHUD();
+        }
+
+        function findUnitById(uid) {
+            for (const s of ['chinese', 'math']) {
+                const found = CURRICULUM[s].units.find(u => u.id === uid);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        // --- 复习卡片逻辑 ---
+        function openReview(unitId) {
+            playSFX('click');
+            currentUnit = findUnitById(unitId);
+            if (!currentUnit) return;
+            reviewIndex = 0;
+            showView('view-review');
+            renderReviewCard();
+        }
+
+        function renderReviewCard() {
+            const cards = currentUnit.reviews;
+            const c = cards[reviewIndex];
+            document.getElementById('review-unit-title').textContent = currentUnit.title;
+            document.getElementById('review-counter').textContent = `${reviewIndex + 1} / ${cards.length}`;
+            document.getElementById('review-card-tag').textContent = c.tag;
+            document.getElementById('review-card-title').textContent = c.title;
+            document.getElementById('review-card-body').textContent = c.body;
+
+            document.getElementById('btn-review-prev').disabled = reviewIndex === 0;
+            document.getElementById('btn-review-prev').style.opacity = reviewIndex === 0 ? '0.45' : '1';
+            document.getElementById('btn-review-next').disabled = reviewIndex === cards.length - 1;
+            document.getElementById('btn-review-next').style.opacity = reviewIndex === cards.length - 1 ? '0.45' : '1';
+        }
+
+        function changeReviewCard(delta) {
+            playSFX('click');
+            const next = reviewIndex + delta;
+            if (next >= 0 && next < currentUnit.reviews.length) {
+                reviewIndex = next;
+                renderReviewCard();
+            }
+        }
+
+        function speakCurrentReview() {
+            const c = currentUnit.reviews[reviewIndex];
+            speakText(`${c.title}。${c.body}`);
+        }
+
+        function startQuizFromReview() {
+            if (currentUnit) startQuiz(currentUnit.id);
+        }
+
+        // --- 3D 闯关答题逻辑 ---
+        function startQuiz(unitId) {
+            playSFX('click');
+            isMistakeMode = false;
+            currentUnit = findUnitById(unitId);
+            if (!currentUnit) return;
+            quizList = [...currentUnit.questions];
+            quizIndex = 0;
+            quizCorrectCount = 0;
+            currentCombo = 0;
+            maxRunCombo = 0;
+
+            showView('view-quiz');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizList[quizIndex];
+            document.getElementById('quiz-unit-name').textContent = isMistakeMode ? '📓 错题挑战模式' : currentUnit.title;
+            document.getElementById('quiz-progress-text').textContent = `${quizIndex + 1} / ${quizList.length}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((quizIndex + 1) / quizList.length) * 100}%`;
+            document.getElementById('quiz-combo-badge').textContent = `🔥 ${currentCombo}连击`;
+            document.getElementById('quiz-question').textContent = q.q;
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+
+            const optBox = document.getElementById('quiz-options');
+            optBox.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+            q.opts.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option w-full text-left px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 font-bold text-slate-700 text-sm sm:text-base flex items-center gap-2.5';
+                btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-black shrink-0">${letters[idx]}</span><span>${optText}</span>`;
+                btn.onclick = () => selectAnswer(idx, btn);
+                optBox.appendChild(btn);
+            });
+
+            triggerHeroAnim('hop');
+            speakText(q.q);
+        }
+
+        function speakCurrentQuestion() {
+            if (quizList[quizIndex]) speakText(quizList[quizIndex].q);
+        }
+
+        function selectAnswer(choiceIdx, clickedBtn) {
+            const q = quizList[quizIndex];
+            const buttons = document.querySelectorAll('#quiz-options button');
+            buttons.forEach(b => b.disabled = true);
+
+            const isRight = choiceIdx === q.ans;
+            const feedback = document.getElementById('quiz-feedback');
+            const statusEl = document.getElementById('feedback-status');
+            const tipEl = document.getElementById('feedback-tip');
+
+            if (isRight) {
+                playSFX('correct');
+                clickedBtn.classList.replace('border-slate-200', 'border-emerald-500');
+                clickedBtn.classList.add('bg-emerald-50', 'text-emerald-800');
+                quizCorrectCount++;
+                currentCombo++;
+                if (currentCombo > maxRunCombo) maxRunCombo = currentCombo;
+                if (currentCombo > userData.maxCombo) userData.maxCombo = currentCombo;
+
+                // 答对后从错题本移除
+                userData.mistakes = userData.mistakes.filter(id => id !== q.id);
+
+                feedback.className = 'rounded-2xl p-3 mb-1 border-2 bg-emerald-50 border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-pop';
+                statusEl.textContent = '✨ 太棒了，回答正确！';
+                statusEl.className = 'font-black mb-0.5 text-emerald-700';
+                triggerHeroAnim('celebrate');
+            } else {
+                playSFX('wrong');
+                clickedBtn.classList.replace('border-slate-200', 'border-rose-400');
+                clickedBtn.classList.add('bg-rose-50', 'text-rose-700');
+                // 高亮正确答案
+                buttons[q.ans].classList.replace('border-slate-200', 'border-emerald-500');
+                buttons[q.ans].classList.add('bg-emerald-50', 'text-emerald-800');
+
+                currentCombo = 0;
+                if (!userData.mistakes.includes(q.id)) {
+                    userData.mistakes.push(q.id);
+                }
+
+                feedback.className = 'rounded-2xl p-3 mb-1 border-2 bg-amber-50 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-pop';
+                statusEl.textContent = '💪 差一点点，看看小贴士吧！';
+                statusEl.className = 'font-black mb-0.5 text-amber-700';
+                triggerHeroAnim('encourage');
+            }
+
+            tipEl.textContent = `💡 知识小贴士：${q.tip}`;
+            document.getElementById('btn-next-q').textContent = quizIndex === quizList.length - 1 ? '查看成绩 🏆' : '下一题 →';
+            document.getElementById('quiz-combo-badge').textContent = `🔥 ${currentCombo}连击`;
+
+            saveUserData();
+            updateHUD();
+        }
+
+        function nextQuestion() {
+            playSFX('click');
+            if (quizIndex < quizList.length - 1) {
+                quizIndex++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            playSFX('victory');
+            const total = quizList.length;
+            const rate = quizCorrectCount / total;
+            const stars = rate >= 0.9 ? 3 : (rate >= 0.6 ? 2 : (quizCorrectCount > 0 ? 1 : 0));
+
+            if (!isMistakeMode && currentUnit) {
+                const prev = userData.stars[currentUnit.id] || 0;
+                if (stars > prev) userData.stars[currentUnit.id] = stars;
+                saveUserData();
+            }
+            updateHUD();
+
+            document.getElementById('result-title').textContent = stars === 3 ? '满分三星大通关！' : (stars >= 2 ? '闯关成功！' : '继续加油哦！');
+            document.getElementById('result-subtitle').textContent = isMistakeMode ? '错题消灭得真棒！' : `${currentUnit.title} 挑战完成`;
+            document.getElementById('result-correct').textContent = `${quizCorrectCount} / ${total}`;
+            document.getElementById('result-combo').textContent = maxRunCombo;
+
+            const starsBox = document.getElementById('result-stars');
+            starsBox.innerHTML = '';
+            for (let i = 1; i <= 3; i++) {
+                const span = document.createElement('span');
+                span.textContent = i <= stars ? '⭐' : '☆';
+                span.className = i <= stars ? 'star-pop inline-block' : 'text-slate-300 inline-block';
+                span.style.animationDelay = `${i * 0.12}s`;
+                starsBox.appendChild(span);
+            }
+
+            document.getElementById('modal-result').classList.remove('hidden');
+        }
+
+        function retryCurrentQuiz() {
+            closeModal('modal-result');
+            if (isMistakeMode) {
+                startMistakePractice();
+            } else if (currentUnit) {
+                startQuiz(currentUnit.id);
+            }
+        }
+
+        // --- 错题复习本弹窗 ---
+        function getAllQuestionsMap() {
+            const map = {};
+            ['chinese', 'math'].forEach(s => {
+                CURRICULUM[s].units.forEach(u => {
+                    u.questions.forEach(q => { map[q.id] = { ...q, unitTitle: u.title }; });
+                });
+            });
+            return map;
+        }
+
+        function openMistakeModal() {
+            playSFX('click');
+            const listEl = document.getElementById('mistake-list');
+            const qMap = getAllQuestionsMap();
+            listEl.innerHTML = '';
+
+            if (userData.mistakes.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">🎉 太棒了！目前没有错题记录哦！</div>`;
+                document.getElementById('btn-practice-mistakes').classList.add('hidden');
+            } else {
+                document.getElementById('btn-practice-mistakes').classList.remove('hidden');
+                userData.mistakes.forEach(id => {
+                    const q = qMap[id];
+                    if (!q) return;
+                    const div = document.createElement('div');
+                    div.className = 'bg-white rounded-2xl p-3 border border-rose-100 shadow-sm';
+                    div.innerHTML = `
+                        <div class="text-[11px] font-bold text-rose-500 mb-1">${q.unitTitle}</div>
+                        <div class="text-sm font-black text-slate-800 mb-1">${q.q}</div>
+                        <div class="text-xs font-bold text-emerald-600">正确答案：${q.opts[q.ans]}</div>
+                        <div class="text-xs text-slate-500 mt-1">💡 ${q.tip}</div>
+                    `;
+                    listEl.appendChild(div);
+                });
+            }
+            document.getElementById('modal-mistakes').classList.remove('hidden');
+        }
+
+        function startMistakePractice() {
+            closeModal('modal-mistakes');
+            const qMap = getAllQuestionsMap();
+            const list = userData.mistakes.map(id => qMap[id]).filter(Boolean);
+            if (list.length === 0) return;
+
+            isMistakeMode = true;
+            currentUnit = null;
+            quizList = list;
+            quizIndex = 0;
+            quizCorrectCount = 0;
+            currentCombo = 0;
+            maxRunCombo = 0;
+            showView('view-quiz');
+            renderQuestion();
+        }
+
+        // --- 版本保留说明弹窗 ---
+        function showVersionModal(type) {
+            playSFX('click');
+            const title = document.getElementById('ver-title');
+            const desc = document.getElementById('ver-desc');
+            if (type === 'g5') {
+                title.textContent = '🌟 五年级 3D 标准版（独立保留）';
+                desc.textContent = '您的五年级 3D 标准版已完整保留在独立路径中，本二年级 3D 奇幻学园使用专属存档键（startrail.g2.v1），绝不会覆盖或影响五年级的数据与内容。部署时只需将本文件与五年级页面放在同一仓库即可互通切换！';
+            } else {
+                title.textContent = '🕹️ 经典 2D 旧版（独立保留）';
+                desc.textContent = '原有的经典 2D 版本同样完整保留，不会被覆盖。如果当前设备较老，您也可以直接点击右上角的“🧊 3D”按钮，随时一键切换至省电 2D 模式！';
+            }
+            document.getElementById('modal-version').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        /* =====================================================================
+           7. 启动入口 (严格在 window.onload 后启动 3D 动画循环)
+           ===================================================================== */
+        window.onload = function () {
+            loadUserData();
+            init3D();
+            applyEcoModeUI();
+            switchSubject('chinese');
+            updateHUD();
+            animate3D();
+        };
+    </script>
+</body>
+</html>
