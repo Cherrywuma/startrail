@@ -155,6 +155,8 @@
             animation: starBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
     </style>
+<link rel="stylesheet" href="./entrance.css?v=1">
+<script src="./entrance.js?v=1"></script>
 </head>
 <body>
     <!-- 3D WebGL 画布 -->
@@ -184,16 +186,7 @@
 
                 <!-- 年级/版本入口切换 -->
                 <div class="glass-hud rounded-2xl p-1 flex items-center gap-1 text-xs font-bold">
-                    <button class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-sm">
-                        二年级 3D
-                    </button>
-                    <button onclick="showVersionModal('g5')" class="px-2.5 py-1 rounded-xl text-slate-600 hover:bg-white/80 transition flex items-center gap-1" title="五年级 3D 标准版独立保留">
-                        <span>五年级</span>
-                        <span class="hidden sm:inline text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md">3D标准版</span>
-                    </button>
-                    <button onclick="showVersionModal('legacy')" class="px-2 py-1 rounded-xl text-slate-500 hover:bg-white/80 transition hidden md:flex items-center gap-1" title="经典 2D 旧版保留入口">
-                        <span>经典2D</span>
-                    </button>
+                    <button onclick="TrailEntry.open()" class="px-2.5 py-2 rounded-xl bg-indigo-600 text-white shadow-sm">年级 / 科目 ▾</button>
                 </div>
             </div>
 
@@ -403,20 +396,9 @@
         </div>
     </div>
 
-    <!-- 弹窗 3：年级/版本独立保留提示 -->
-    <div id="modal-version" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="glass-card rounded-3xl w-full max-w-md p-5 animate-pop">
-            <div class="flex items-center justify-between mb-2">
-                <h3 id="ver-title" class="text-lg font-black text-slate-800">版本说明</h3>
-                <button onclick="closeModal('modal-version')" class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 font-bold">✕</button>
-            </div>
-            <p id="ver-desc" class="text-sm text-slate-600 leading-relaxed mb-4"></p>
-            <button onclick="closeModal('modal-version')" class="btn-3d w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-400 to-purple-500 text-white font-black text-sm">
-                我知道啦
-            </button>
-        </div>
-    </div>
-
+    <script>
+      if (!new URLSearchParams(location.search).has('subject')) TrailEntry.open();
+    </script>
     <script>
         /* =====================================================================
            1. 课程数据配置 (二年级语文 4 单元 + 二年级数学 4 单元 = 56 道精选题目)
@@ -1550,20 +1532,6 @@
         }
 
         // --- 版本保留说明弹窗 ---
-        function showVersionModal(type) {
-            playSFX('click');
-            const title = document.getElementById('ver-title');
-            const desc = document.getElementById('ver-desc');
-            if (type === 'g5') {
-                title.textContent = '🌟 五年级 3D 标准版（独立保留）';
-                desc.textContent = '您的五年级 3D 标准版已完整保留在独立路径中，本二年级 3D 奇幻学园使用专属存档键（startrail.g2.v1），绝不会覆盖或影响五年级的数据与内容。部署时只需将本文件与五年级页面放在同一仓库即可互通切换！';
-            } else {
-                title.textContent = '🕹️ 经典 2D 旧版（独立保留）';
-                desc.textContent = '原有的经典 2D 版本同样完整保留，不会被覆盖。如果当前设备较老，您也可以直接点击右上角的“🧊 3D”按钮，随时一键切换至省电 2D 模式！';
-            }
-            document.getElementById('modal-version').classList.remove('hidden');
-        }
-
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
         }
@@ -1575,7 +1543,7 @@
             loadUserData();
             init3D();
             applyEcoModeUI();
-            switchSubject('chinese');
+            switchSubject(new URLSearchParams(location.search).get('subject') === 'math' ? 'math' : 'chinese');
             updateHUD();
             animate3D();
         };

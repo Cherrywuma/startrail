@@ -91,13 +91,11 @@ function home(){
   const review=book.find(v=>v.subject===near&&v.unit===9)
   const swaps=others.map(s=>btn('near:'+s,'去'+s+icon('right'),'quick swap')).join('')+
     (junior?'':btn('volume:'+(old?'上册':'下册'),old?'回五上':'去五下'+icon('right'),'quick swap'))+
-    btn('book:'+(junior?5:2),junior?'去五上':'去二上'+icon('right'),'quick swap grade-jump')+
     (old?'<small class="old-book">旧课本预习</small>':'')
   const activities=junior?`<div class="chapter dictate workshop">
     ${btn('lantern:word',icon('book')+' 拼字点灯','quick review')}
     ${btn('lantern:share',icon('star')+' 平分星星','quick review')}
     </div>`:`
-    <div class="chapter dictate"><button type="button" class="quick review" onclick="location.href='world/'">${icon('sword')} 3D 远征 · 期末复习</button></div>
     <div class="chapter dictate"><button type="button" class="quick review" onclick="location.href='battle/'">${icon('sword')} 星痕觉醒</button><button type="button" class="quick review" onclick="location.href='dictation/'">${icon('sparkle')} 听写默写</button></div>`
   const select=(action,ic,t)=>btn(action,icon(ic)+`<span>${t}</span>`+icon('down'),'filter')
   const tabs=[['home','sword','远征'],['gear','armor','英雄'],['train','book','训练场'],['mistakes','tasks','错题本'],['board','trophy','排行榜']]
@@ -119,7 +117,7 @@ function home(){
     <div class="chapter">${icon('sparkle')}<b>${u||!links.length?(junior?'二上 · '+near:'远征章节'):gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+(old?'五下':junior?'二上':'')+near+'综合复习','quick review'):''}${u||junior?'</div><div class="swaps">':''}${swaps}</div>
     ${activities}
     <div class="chapter dictate">
-      <button class="quick review" onclick="location.href='./startrail_grade2_3d.html'">二年级 3D 学园</button>
+      ${btn('entrance','年级 / 科目 / 玩法','quick review')}
       ${btn('dictate','终极默写 · 错题怪','quick review')}
     </div>
     <div class="filters">${select('grade','grade',f.grade?gradeName(f.grade):'年级')}${select('subject','book',f.subject||'科目')}${select('unit','map',f.unit?unitName(f.unit,f.subject):'单元')}</div>
@@ -466,9 +464,10 @@ function act(action,el){
   switch(a){
     case 'close':return close()
     case 'home':return home()
+    case 'entrance':return TrailEntry.open(chooseClassic)
     case 'dictate':return window.StarTrailUpgrade.openMenu(f.grade===2?2:5)
     case 'players':return players()
-    case 'player':tickStudy();db.active=i;p=db.players[i];save();return home()
+    case 'player':tickStudy();db.active=i;p=db.players[i];save();home();return TrailEntry.open(chooseClassic)
     case 'minutes':
       p.minutes=({10:15,15:20,20:25,25:10})[p.minutes||15]||15
       save();return settings()
@@ -486,7 +485,6 @@ function act(action,el){
         return settings()
       }
       el.outerHTML=soundBtn();return
-    case 'book':p.filter={grade:i,subject:f.subject==='数学'?'数学':'语文',term:'上册'};save();return home()
     case 'lantern':{
       if(f.grade!==2)return
       enter('lantern')
@@ -582,11 +580,24 @@ document.addEventListener('click',e=>{
 })
 db.players.forEach(v=>G.calendar(v))
 if(!db.enabled)Sound.setEnabled(false)
+function chooseClassic(grade,subject){
+  if(!units.some(v=>v.grade===grade&&v.subject===subject))return
+  if(p.filter.grade!==grade||p.filter.subject!==subject)
+    p.filter={grade,subject,term:'上册'}
+  home()
+}
+const classic=/^#classic\/(2|5)\/(zh|math|en)$/.exec(location.hash)
 // An explicit course link can open a map. A plain URL keeps the player's own selection.
 const linked=units.find(v=>'#play='+v.id===location.hash)
 if(linked){
   if(G.accessible(p,linked,units)){setCourse(linked);map()}
   else{home();locked(linked)}
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
-}else home()
+}else if(classic&&TrailEntry.choices(classic[1],classic[2]).some(r=>r[0]==='classic')){
+  chooseClassic(+classic[1],TrailEntry.subjects[classic[2]])
+  history.replaceState(history.state,'',location.pathname+location.search)
+}else{
+  home()
+  TrailEntry.open(chooseClassic)
+}
 })()

@@ -21,8 +21,11 @@ def run(b, url):
               const r=e.getBoundingClientRect()
               return r.y>0&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
             })"""),(w,h)
-        check_home(8)
-        action('book:2');check_home(8)
+        def route(*keys):
+            for key in keys: p.locator('#trail-entry [data-route="'+key+'"]').click()
+        route('2','en')
+        expect(p.locator('[data-route=classic]')).to_have_count(0)
+        route('back','zh','classic');check_home(8)
         expect(p.locator('[data-act="near:英语"]')).to_have_count(0)
         action('lantern:word')
         lit('check')
@@ -48,7 +51,7 @@ def run(b, url):
         action('near:数学');check_home(6)
         p.locator('.chapter:not(.dictate) .review').click()
         assert player(p)['filter']=={'grade':2,'subject':'数学','unit':9,'term':'上册'}
-        action('home');action('book:5');check_home(8)
+        action('home');action('entrance');route('5','math','classic');check_home(8)
         action('volume:下册');check_home(6)
         action('grade');action('setGrade:2');action('setSubject:语文');action('setUnit:1')
         action('start')

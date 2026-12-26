@@ -1,0 +1,24 @@
+#trail-entry {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto; width:min(92vw,425px);
+  max-width:94vw; max-height:92vh; max-height:92dvh; overflow:auto; overscroll-behavior:contain;
+  padding:clamp(16px,5vw,26px); border:1px solid #87b6d994; border-radius:24px;
+  background:radial-gradient(ellipse at top right,#215478,transparent 62%),linear-gradient(155deg,#152b50,#081429 80%);
+  box-shadow:0 24px 80px #0009,inset 0 1px 0 #def6ff40;
+  color:#f7faff; text-align:left; font:16px/1.45 system-ui,"PingFang SC",sans-serif;
+}
+#trail-entry::backdrop {background:#020b20bb;backdrop-filter:blur(7px)}
+#trail-entry .entry-head,#trail-entry button {display:flex;justify-content:space-between;align-items:center}
+#trail-entry .entry-head {font-weight:700;letter-spacing:2px;color:#ffdc94}
+#trail-entry button {cursor:pointer;font:inherit;color:inherit;letter-spacing:normal;touch-action:manipulation;white-space:normal}
+#trail-entry .entry-head button {padding:8px;border:0;background:transparent;color:#c4e7ff;font-size:14px;min-height:44px}
+#trail-entry .steps {display:flex;gap:8px;margin:16px 0 22px}
+#trail-entry .steps span {flex:1;padding:6px 0;border-bottom:3px solid #516280;color:#b0c1d7;font-size:13px;text-align:center}
+#trail-entry .steps .lit {border-color:#71ebd4;color:#98f6e4}
+#trail-entry h2 {font-size:clamp(18px,5vw,23px);font-weight:750;outline:none;margin:0 0 16px;color:#fff}
+#trail-entry .entry-list {display:grid;gap:11px}
+#trail-entry .entry-list button {width:100%;min-height:64px;padding:12px 18px;border:1px solid #6795ba99;border-radius:15px;background:linear-gradient(115deg,#24476a,#142643);font-weight:700;font-size:19px;text-align:left}
+#trail-entry .entry-list button:hover,#trail-entry button:focus-visible {outline:2px solid #85efdc;outline-offset:2px}
+#trail-entry .entry-list button:active {background:#1b5e6b}
+#trail-entry small {display:block;font-size:13px;color:#c1d9ee;font-weight:400;margin-top:3px}
+#trail-entry b {color:#ffdb91;font-size:26px}
+#trail-entry p {margin:17px 0 0;color:#b8cae2;font-size:13px;line-height:1.55}
