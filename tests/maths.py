@@ -15,12 +15,13 @@ else if(q.type==='frac'){const [a,b]=q.ans.split('/');for(const c of a)go(`[data
 else if(q.type==='multi'){const a=q.ans.split(',');q.options.forEach((o,i)=>a.includes(o)&&go(`[data-qs="chip:${i}"]`))}
 else if(q.type==='order'){const used=[];for(const v of q.ans.split('|')){const i=q.options.findIndex((o,n)=>o===v&&!used.includes(n));used.push(i);go(`[data-qs="chip:${i}"]`)}}
 else if(q.type==='pick'){go(`[data-qs="pick:${q.options.indexOf(q.ans)}"]`);return 'ask'}
-else{const s=$('.mq-board svg'),b=s.getBoundingClientRect(),[x,y]=q.ans.split(',').map(Number),z=b.width/320;s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:b.left+(10+x*25)*z,clientY:b.top+(8+y*25)*z}))}
+else{const s=$('.mq-board svg'),[x,y]=q.ans.split(',').map(Number),pt=new DOMPoint(10+x*25,8+y*25).matrixTransform(s.getScreenCTM());s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:pt.x,clientY:pt.y}))}
 return go('[data-qs=send]')?'ask':''}"""
 
-# x1, xc1: unit 1 of the second volume.
+# x1, xc1: unit 1 of the second volume. j1, jc1: grade 2.
 def cid(n):
     n = str(n)
+    if n[0] == 'j': return f'tb-new-2a-{n[1:]}' if n[1] == 'c' else f'sj-new-2a-m{n[1:]}'
     if n[0] == 'x': return f'tb-old-5b-{n[1:]}' if n[1] == 'c' else f'sj-old-5b-m{n[1:]}'
     return f'tb-2026-5a-{n}' if str(n).startswith('c') else f'sj-2026-5a-m{n}'
 

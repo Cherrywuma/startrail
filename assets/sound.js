@@ -334,14 +334,15 @@
     });
   }
 
-  function systemVoice(job, end, text, slow) {
+  function systemVoice(job, end, text, slow, lang = 'en-US') {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return end(false);
     const synth = window.speechSynthesis;
     const voice = new SpeechSynthesisUtterance(text);
-    const voices = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
-    const chosen = voices.find(v => v.localService && /^en[-_]US/i.test(v.lang))
+    const chinese = lang === 'zh-CN';
+    const voices = synth.getVoices().filter(v => chinese ? /^(zh[-_](CN|Hans)|cmn)/i.test(v.lang) : /^en([-_]|$)/i.test(v.lang));
+    const chosen = voices.find(v => v.localService && v.lang.replace("_", "-") === lang)
       || voices.find(v => v.localService) || voices[0];
-    voice.lang = chosen?.lang || 'en-US';
+    voice.lang = chosen?.lang || lang;
     if (chosen) voice.voice = chosen;
     voice.rate = slow ? .68 : .88;
     voice.onend = () => end(true);
@@ -413,6 +414,10 @@
         });
       } catch { fail(); }
     }
+  }
+
+  function readPrompt(text) {
+    return runVoice(false, (job, end) => systemVoice(job, end, text, false, 'zh-CN'));
   }
 
   function say(text, slow = false, partner = false) {
@@ -593,7 +598,7 @@
   });
   window.addEventListener('pagehide', () => { stopVoice(); closeMic(); });
   window.Sound = Object.freeze({
-    unlock, setEnabled, battle, fx, say, stopVoice,
+    unlock, setEnabled, battle, fx, say, readPrompt, stopVoice,
     openMic, closeMic, startRec, stopRec, micReady, canListen, hearVoice, recognize, needFor
   });
 })();

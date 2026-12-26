@@ -94,10 +94,10 @@ const volume=start=>{
   return {all,words,poems,deck}
 }
 window.ChineseKit=Object.freeze({road,nodes,near,split,join,review,volume,lines})
-window.addChinese=({unit,title,realm,theme,tint,guide,list,old})=>{
-  const id=(old?'tb-old-5b-c':'tb-2026-5a-c')+unit
-  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(old?'bc':'c')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
-  window.COURSES.push({id,theme,tint,grade:5,term:old?'下册':'上册',subject:'语文',unit,title,edition:old?'统编版 · 旧版':'统编版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
+window.addChinese=({unit,title,realm,theme,tint,guide,list,old,grade=5,edition})=>{
+  const id=(grade===2?'tb-new-2a-c':old?'tb-old-5b-c':'tb-2026-5a-c')+unit
+  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(grade===2?'g2c':old?'bc':'c')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
+  window.COURSES.push({id,theme,tint,grade,term:old?'下册':'上册',subject:'语文',unit,title,edition:edition||(old?'统编版 · 旧版':'统编版 · 2026 秋'),realm,requires:[],guide,skills:['会'],stages:stage})
   window.MathData[id]=list.map(s=>{if(s.make)return s;const f=make(s);return {...s,make:f,pools:f.pools,learn:()=>learn(s)}})
   window.QuestData[id]={stages:list.map(s=>({page:s.page,title:s.title,tip:s.tip,words:[],lines:[]})),bank:{},meaning:{}}
 }

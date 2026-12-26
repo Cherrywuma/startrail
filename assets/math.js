@@ -15,7 +15,7 @@ const answerText=q=>q.type==='num'?q.ans+(q.unit||''):q.type==='frac'?MathKit.F(
 const isReview=u=>u.unit===9,source=q=>{const v=q.from&&window.COURSES.find(v=>v.id===q.from.u);return v?`第${'一二三四五六七八'[v.unit-1]}单元 · ${MathData[v.id][q.from.m].title}`:''}
 function weakLessons(u,p){
   const out=new Set()
-  for(const v of window.COURSES)if(v.subject===u.subject&&v.term===u.term&&!isReview(v)&&MathData[v.id])for(const [key,r] of Object.entries(Game.quest(p,v.id).miss)){const at=parse(key);if(!r.fixed&&at)out.add(v.id+':'+at.m)}
+  for(const v of window.COURSES)if(v.grade===u.grade&&v.subject===u.subject&&v.term===u.term&&!isReview(v)&&MathData[v.id])for(const [key,r] of Object.entries(Game.quest(p,v.id).miss)){const at=parse(key);if(!r.fixed&&at)out.add(v.id+':'+at.m)}
   return out
 }
 function describe(u,key,rec){
@@ -113,6 +113,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
 
   // ---- questions ----
   function ask(){
+    if(u.grade===2)Sound.stopVoice()
     const t=tasks[at]
     if(!t)return finish()
     if(t.phase!==phase){phase=t.phase;shout(names[phase],'phase');recent=[]}
@@ -126,7 +127,9 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
     used.add(face());recent=[...recent,face()].slice(-3);entry=q.type==='multi'||q.type==='order'?[]:'';locked=false
     const free=phase==='try'||phase==='grow'||phase==='redo'
     const rule=phase==='test'?`<small class="mq-rule">连续答对 ${t.need} 题才算真会，这里没有提示</small>`:t.need>1?`<small class="mq-rule">同类题连续答对 ${t.need} 题就过</small>`:''
-    panel.innerHTML=`${rule}<h3 class="mq-q">${review?`<small>${esc(source(q))}</small>`:boss?`<small>${esc(list[t.m].title)}</small>`:''}${q.q}</h3>${q.pic?`<div class="mq-board">${q.pic}</div>`:''}<div class="mq-answer">${input()}</div>
+    // Do not pronounce the target character in pronunciation and spelling drills.
+    const read=u.grade===2&&window.speechSynthesis&&(!zh||(q.from?.k??k)!==1)
+    panel.innerHTML=`${rule}<h3 class="mq-q">${review?`<small>${esc(source(q))}</small>`:boss?`<small>${esc(list[t.m].title)}</small>`:''}${read?btn('read',icon('sound')+'听题','mq-listen'):''}${q.q}</h3>${q.pic?`<div class="mq-board">${q.pic}</div>`:''}<div class="mq-answer">${input()}</div>
       ${free?btn('hint','不会？先看讲解','ghost small'):''}`
     panel.scrollTop=0;hud()
   }
@@ -157,7 +160,11 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   panel.addEventListener('click',e=>{
     const svg=e.target.closest('.mq-board svg')
     if(!svg||locked||q?.type!=='tap')return
-    const b=svg.getBoundingClientRect(),s=320/b.width,gx=Math.round(((e.clientX-b.left)*s-10)/25),gy=Math.round(((e.clientY-b.top)*s-8)/25)
+    // Short screens can letterbox a 320-wide grid. Use its actual image transform.
+    const matrix=svg.getScreenCTM()
+    if(!matrix)return
+    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse())
+    const gx=Math.round((pt.x-10)/25),gy=Math.round((pt.y-8)/25)
     if(gx<0||gx>12||gy<0||gy>7)return
     entry=gx+','+gy;svg.querySelector('.mq-mark')?.remove()
     svg.insertAdjacentHTML('beforeend',`<g class="mq-mark"><circle cx="${10+gx*25}" cy="${8+gy*25}" r="9" fill="#ffd23f88" stroke="#e59a00" stroke-width="2.5"/><circle cx="${10+gx*25}" cy="${8+gy*25}" r="3" fill="#e59a00"/></g>`)
@@ -178,6 +185,7 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
   }
   async function submit(){
     if(locked||q.type!=='pick'&&!entry.length)return
+    if(u.grade===2)Sound.stopVoice()
     locked=true;asked++
     root.querySelectorAll('.mq-panel button').forEach(b=>{b.disabled=true})
     const t=tasks[at],key=id(q.m,q.k),ok=check()
@@ -235,7 +243,15 @@ function open({root,unit:u,index,only,player:p,heroArt,exit,done,icon,esc,scene,
       case 'send':return submit()
       case 'on':return ask()
       case 'review':return explain(panel,q,{end:'继续',onEnd:ask})
-      case 'hint':if(locked)return;locked=true;return explain(panel,q,{end:'懂了，换一题试试',onEnd:ask})
+      case 'read':{
+        if(locked)return
+        const txt=document.createElement('div')
+        txt.innerHTML=q.q
+        const passage=$('.mq-board .zh-text')?.innerText||''
+        const spoken=(passage+'。'+txt.innerText).replaceAll('×','乘').replaceAll('÷','除以').replace(/[−－-]/g,'减').replace(/[＝=]/g,'等于').replace(/[＋+]/g,'加').replaceAll('□','空格')
+        return Sound.readPrompt(spoken).then(ok=>{if(!ok&&el.isConnected)el.textContent='无中文语音'}).catch(()=>{})
+      }
+      case 'hint':if(locked)return;if(u.grade===2)Sound.stopVoice();locked=true;return explain(panel,q,{end:'懂了，换一题试试',onEnd:ask})
     }
   },opts)
   document.addEventListener('keydown',e=>{if(/^[0-9./]$/.test(e.key))type(e.key);else if(e.key==='Backspace')type('del');else if(e.key==='Enter'&&(q?.type==='num'||q?.type==='frac')&&!locked&&!e.target.closest?.('button')){e.preventDefault();submit()}},opts)

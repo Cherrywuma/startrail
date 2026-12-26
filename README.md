@@ -2,6 +2,25 @@
 
 手机竖屏的学习闯关游戏，有语文、数学和英语。纯静态网页，没有构建步骤，不需要服务器、注册或密钥。网址：<https://cherrywuma.github.io/startrail/>
 
+## 二年级上册 · 语文与数学
+
+大厅点「去二上」，或在年级中选「二年级」。直接选单元开始，点「去语文」「去数学」换科目。点「去五上」可回五年级。两个年级沿用相同的闯关标准。先看讲解，做四种练习，最后不靠提示连对三题。单元末有首领战，每科另有综合复习和全册大考。
+
+| 科目 | 本册内容 | 关卡数（含单元首领、综合复习和全册大考） |
+| --- | --- | --- |
+| 统编语文 | 8 个单元，23 篇阅读、4 篇识字、8 个语文园地和快乐读书吧，共 36 课 | 49 |
+| 苏教数学 | 6 个单元，38 道母题，含七巧板、方向和购物实践 | 51 |
+
+**两种小游戏** 在二上大厅可以直接玩。拼字点灯有 8 组偏旁，选偏旁、点灯、读句子，点错可以取回。平分星星可以一颗颗分，也能一轮一轮分，先平均分，再挑战有余数的除法。点亮的组数按玩家记录，小游戏不代替课程验收。
+
+**听题** 使用设备的中文语音，在支持的浏览器里按需朗读题干和短文。字音字形练习不朗读答案，图形需自己观察。二上只开放主游戏语文和数学。独立的 3D 远征、星痕觉醒和听写默写仍使用五年级内容。
+
+**存档** 沿用浏览器的 `startrail.v1`。二上课程编号分别以 `tb-new-2a-c`、`sj-new-2a-m` 开头，通关和错题分年级存放，五年级编号保持不变。同一玩家的装备、金币和段位跨年级共用，两个孩子可使用左上角的两个独立玩家。
+
+**教材核对** 依据国家中小学智慧教育平台按 2022 年版课标修订的公开目录。语文见[上半册目录](https://r1-ndr.ykt.cbern.com.cn/edu_product/esp/assets/2ce8f153-7bff-4c97-b6db-9aac414fea19.t/zh-CN/1787022982823/transcode/image/4.jpg)及[下半册目录](https://r2-ndr.ykt.cbern.com.cn/edu_product/esp/assets/2ce8f153-7bff-4c97-b6db-9aac414fea19.t/zh-CN/1787022982823/transcode/image/5.jpg)，数学见[目录](https://r3-ndr.ykt.cbern.com.cn/edu_product/esp/assets/d9874022-3a12-40d0-88be-db1692079535.t/zh-CN/1787023014131/transcode/image/7.jpg)及[版权页](https://r1-ndr.ykt.cbern.com.cn/edu_product/esp/assets/d9874022-3a12-40d0-88be-db1692079535.t/zh-CN/1787023014131/transcode/image/4.jpg)。样书只开放部分内页，后半册按目录和知识点设计，未逐页核对。题目、图解和迁移短文为游戏创作，语文《快乐的小河》用同题原创故事练习，数学课时页码有些只标单元起始页。
+
+## 五年级
+
 已开放江苏译林版五年级英语上册（2026 秋新版）全部 8 个单元，共 96 页、104 关。第 7 单元在通过第 6 单元后开放，其余单元可直接进入。
 
 五年级下册（**旧版课本，预习用**）三科也已开放，大厅点「去五下」切换：
@@ -205,10 +224,12 @@ python -m http.server 8765 --bind 127.0.0.1
 测试需要 Node.js 18+、Python 3、Playwright 和 Chromium。
 
 ```powershell
-node --test tests/review.cjs tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
+node --test tests/grade2.cjs tests/review.cjs tests/chinese.cjs tests/math.cjs tests/new-units.cjs tests/engine.cjs tests/quest-content.cjs tests/unit2.cjs tests/unit6.cjs tests/unit7.cjs
 python tests/voice_files.py
 python tests/quest.py 8 0 12   # 五下写 x8 0 10
 python tests/rules.py
+python tests/grade2.py
+python tests/maths.py j1 jc1 j9 jc9
 python tests/maths.py wrong 1 2 3 x1
 python tests/maths.py cwrong c1 c2 c3 xc1
 python tests/review.py 0 4

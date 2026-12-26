@@ -1,0 +1,56 @@
+/* The second grade gets two practical activities in place of the fifth-grade links. */
+.grade-jump{color:#91f8ec;font-weight:700}
+.swaps{flex-wrap:wrap}
+.swaps .grade-jump{margin-left:auto}
+.junior .quick.swap{font-size:15px;min-height:40px}
+.junior .chapter:has(.jump-unit:nth-of-type(6)):not(:has(.jump-unit:nth-of-type(7))){grid-template-columns:repeat(3,minmax(0,1fr))}
+.junior .quick.review{background:linear-gradient(120deg,#184955f5,#0c3748fa);border-color:#76dece;color:#e1fffa}
+.junior .workshop .quick{background:linear-gradient(120deg,#493051f7,#7c3932f0);border-color:#f5b375;color:#ffedc9}
+.junior .swaps{justify-content:space-around}
+.junior .grade-jump{margin:0}
+.lantern-room{min-height:100svh;background:linear-gradient(#05142d70,#071a37e0 70%,#07182c),url(hero.webp) center top/cover fixed}
+.lantern-room .bar small{font-size:14px;color:#ffe09e}
+.lantern-table{margin:clamp(12px,6svh,72px) auto 0;width:min(94%,520px);padding:clamp(12px,4vw,24px);text-align:center;border-radius:18px;border:1px solid #e9b86f90;background:radial-gradient(ellipse at top,#1d4662ee,#081d3bf7 70%);box-shadow:0 9px 42px #020c21}
+.lantern-table h2{font:700 clamp(18px,5vw,24px)/1.5 var(--serif);color:#ffde9b}
+.lantern-table p{margin:8px 0 16px;color:#d6eafc;line-height:1.65}
+.lantern-row{display:flex;gap:6px;border-top:2px solid #ba976c;padding-top:18px}
+.lit-slot{flex:1;min-width:0;flex-direction:column;justify-content:start;gap:21px;white-space:normal;font-weight:600;font-size:clamp(14px,4vw,18px);line-height:1.6;text-wrap:balance}
+.lit-slot:disabled{opacity:1}
+.paper-lamp{width:100%;max-width:112px;height:clamp(86px,15svh,130px);position:relative;display:grid;place-items:center;background:repeating-linear-gradient(90deg,transparent 0 18%,#fbe3a529 19% 20%),radial-gradient(ellipse,#295579,#153552);border:2px solid #cfa878;border-radius:42%;box-shadow:inset 0 0 10px #0004;font:700 clamp(26px,8vw,40px)/1.3 var(--serif)}
+.paper-lamp:before,.paper-lamp:after{content:"";position:absolute;left:25%;width:50%;height:8px;top:-6px;background:linear-gradient(#ffe299,#b47130);border-radius:2px}
+.paper-lamp:before{box-shadow:0 -12px 0 -3px #deb479}
+.paper-lamp:after{top:auto;bottom:-5px;box-shadow:0 6px 0 -2px #eb6744,0 11px 0 -3px #eb6744}
+.paper-lamp i{font-style:normal;color:#ffce83;font-size:.83em}
+.paper-lamp.glow{color:#6b2918;border-color:#ffb360;background:repeating-linear-gradient(90deg,transparent 0 18%,#fff6ba4a 19% 20%),radial-gradient(#fff6cc,#ffd16f 45%,#df4d27);box-shadow:0 0 21px #ffad415c}
+.lit-deck{display:flex;gap:12px;justify-content:center;margin-top:18px}
+.lit-piece{width:64px;height:60px;border-radius:10px;background:#fff3d7;color:#542f14;font:700 32px var(--serif);border-bottom:4px solid #daa361}
+.lit-piece[aria-pressed=true]{outline:3px solid #63f9e8;outline-offset:3px;transform:translateY(-4px)}
+.lit-piece:disabled{opacity:.35}
+.lit-stars{color:#ffda6a;line-height:1.2;font-size:clamp(14px,4.8vw,22px);overflow-wrap:anywhere;max-width:2.1em;display:block}
+.glow .lit-stars{color:#933b0c}
+.lit-supply,.lit-note{margin:16px auto;padding:12px 10px;border:1px solid #77c5df52;background:#061932aa;border-radius:9px;color:#f4f9ff}
+.lit-supply span,.lit-note b,.lantern-table p[role=status]{color:#ffda87;overflow-wrap:anywhere}
+.lit-note b{font-size:22px;line-height:1.8}
+@media(max-width:365px){.swaps{gap:5px}.swaps .quick{font-size:12px}.swaps .old-book{width:100%}.chapter.workshop .quick{font-size:14px}}
+@media(max-height:700px){.lantern-table{margin-top:10px}.lantern-table p{margin:7px 0}.lit-deck{margin-top:12px}}
+.mq-listen{float:right;margin-left:8px;padding:5px 10px;min-height:38px;color:#bff8ff;border:1px solid #70c4df88;background:#103659;border-radius:16px;font-size:15px}
+/* Keep the unit shortcuts clear of the task buttons even on a short phone. */
+@media(max-aspect-ratio:11/10),(max-width:780px){
+  .lobby{min-height:calc(624px + var(--safe) + var(--foot))}
+  .lobby .rail{display:flex;top:calc(var(--safe) + 56px);right:5%;gap:10px}
+  .lobby .brand{left:5%;transform:none;top:calc(var(--safe) + 58px);bottom:auto;width:min(43vw,246px)}
+  .lobby .en{display:none}
+  .lobby .gate{bottom:calc(var(--nav) + var(--foot) + 12px)}
+  .lobby .gate:before{top:-11%}
+  .lobby .chapter.dictate .quick{font-size:clamp(13px,4vw,16px)}
+}
+@media(max-height:740px) and (max-width:780px){
+  .lobby .railbtn svg{height:35px;width:35px}
+  .lobby .railbtn{font-size:11px}
+  .lobby .chapter{margin-bottom:6px}
+}
+@media(min-width:781px) and (min-aspect-ratio:11/10){
+  .lobby{min-height:735px}
+  .lobby .brand{top:calc(var(--safe) + 74px);width:min(32vw,31svh)}
+  .lobby .gate{bottom:calc(var(--nav) + 15px)}
+}

@@ -48,10 +48,10 @@ window.MathKit=Object.freeze({F,FT,gcd,low,frac,rnd,seed,R,P,N,mix,ink,blue,red,
 
 window.MathData={}
 // old:true puts a unit in the second volume, written after the old textbook.
-window.addMath=({unit,title,realm,theme,tint,guide,list,old})=>{
-  const id=(old?'sj-old-5b-m':'sj-2026-5a-m')+unit
-  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(old?'bm':'m')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
-  window.COURSES.push({id,theme,tint,grade:5,term:old?'下册':'上册',subject:'数学',unit,title,edition:old?'苏教版 · 旧版':'苏教版 · 2026 秋',realm,requires:[],guide,skills:['会'],stages:stage})
+window.addMath=({unit,title,realm,theme,tint,guide,list,old,grade=5,edition})=>{
+  const id=(grade===2?'sj-new-2a-m':old?'sj-old-5b-m':'sj-2026-5a-m')+unit
+  const stage=['drake','mage','golem','griffin','boss'].map((kind,i)=>({id:(grade===2?'g2m':old?'bm':'m')+unit+'s'+(i+1),name:realm,kind,enemy:'',rule:'',loot:['blade','cloak','ring','scarlet','violet'][i],questions:[]}))
+  window.COURSES.push({id,theme,tint,grade,term:old?'下册':'上册',subject:'数学',unit,title,edition:edition||(old?'苏教版 · 旧版':'苏教版 · 2026 秋'),realm,requires:[],guide,skills:['会'],stages:stage})
   window.MathData[id]=list
   window.QuestData[id]={stages:list.map(s=>({page:s.page,title:s.title,tip:s.tip,words:[],lines:[]})),bank:{},meaning:{}}
 }

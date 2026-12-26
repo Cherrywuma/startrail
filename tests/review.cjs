@@ -8,7 +8,7 @@ const low=s=>s.toLowerCase()
 const spoken=(t,partner)=>VoiceFiles[(partner?'b|':'')+low(t)]
 test('one review for each subject, open from the start',()=>{
   for(const term of ['上册','下册'])for(const s of ['语文','数学','英语']){
-    const u=COURSES.filter(u=>u.subject===s&&u.unit===9&&u.term===term);assert.equal(u.length,1);assert.equal(u[0].title,'综合复习');assert.ok(Game.accessible(Game.player('x'),u[0],COURSES))
+    const u=COURSES.filter(u=>u.grade===5&&u.subject===s&&u.unit===9&&u.term===term);assert.equal(u.length,1);assert.equal(u[0].title,'综合复习');assert.ok(Game.accessible(Game.player('x'),u[0],COURSES))
   }
 })
 for(const [id,count] of [['yl-2026-5a-9',96],['yl-old-5b-9',80]]){
@@ -48,7 +48,7 @@ test('maths and Chinese questions know their lesson; the final paper has twelve 
       const q=Maths.build(u,m,k);assert.ok(q.from&&MathData[q.from.u][q.from.m]&&q.from.k>=0&&!q.from.u.endsWith('9'),id+m);met.add(q.from.u+q.from.m)
       const same=Maths.build(u,m,k,q.seed);assert.equal(same.q+same.pic+same.ans,q.q+q.pic+q.ans)
     }})
-    const total=COURSES.filter(v=>v.subject===u.subject&&v.term===u.term&&v.unit<9).reduce((n,v)=>n+MathData[v.id].length,0)
+    const total=COURSES.filter(v=>v.grade===u.grade&&v.subject===u.subject&&v.term===u.term&&v.unit<9).reduce((n,v)=>n+MathData[v.id].length,0)
     assert.equal(met.size,total,id);assert.ok(Maths.plan(u,MathData[id].length,null,{}).length>=12)
   }
 })
