@@ -1,0 +1,294 @@
+/* StarTrail Multi-Grade Dictation Boss & Error Monster Engine (Non-invasive Plugin) */
+:root {
+  --st-bg: rgba(15, 23, 42, 0.94);
+  --st-card: #1e293b;
+  --st-border: rgba(148, 163, 184, 0.25);
+  --st-gold: #fbbf24;
+  --st-blue: #38bdf8;
+  --st-red: #f87171;
+  --st-green: #4ade80;
+  --st-text: #f8fafc;
+  --st-muted: #94a3b8;
+}
+
+/* Global Debuff: Dark Clouds when Error Monsters are alive */
+body.st-has-monsters::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9000;
+  background: radial-gradient(circle at 50% 0%, rgba(30, 41, 59, 0.42), transparent 65%);
+  transition: opacity 0.6s ease;
+}
+
+/* Floating Non-Invasive Control Bar */
+#st-upgrade-dock {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  z-index: 9500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(10px);
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--st-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--st-text);
+  font-size: 13px;
+}
+
+#st-upgrade-dock .st-pill {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  background: #334155;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+#st-upgrade-dock .st-pill:hover { transform: translateY(-1px); background: #475569; }
+#st-upgrade-dock .st-pill.active { background: linear-gradient(135deg, #2563eb, #0ea5e9); }
+#st-upgrade-dock .st-pill.boss { background: linear-gradient(135deg, #d97706, #ef4444); }
+#st-upgrade-dock .st-pill.wanted { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+#st-upgrade-dock .st-pill.parent { background: #1e293b; border: 1px solid var(--st-border); color: var(--st-muted); }
+
+/* Global Debuff Corner Badge */
+#st-debuff-banner {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9500;
+  background: rgba(127, 29, 29, 0.92);
+  color: #fef2f2;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+#st-debuff-banner.shine {
+  background: rgba(20, 83, 45, 0.92);
+  border-color: rgba(74, 222, 128, 0.5);
+  color: #f0fdf4;
+}
+
+/* Modal Backdrop & Shell */
+.st-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9900;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.st-modal {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--st-bg);
+  color: var(--st-text);
+  border: 1px solid var(--st-border);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.st-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--st-border);
+}
+.st-modal-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.st-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--st-muted);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+/* Secret Parent Trigger (Discreet, requires 2s long press) */
+.st-secret-gear {
+  background: transparent;
+  border: none;
+  color: rgba(148, 163, 184, 0.28);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.st-secret-gear:active { color: var(--st-gold); }
+
+/* Dictation Stage */
+.st-boss-box {
+  background: var(--st-card);
+  border-radius: 16px;
+  padding: 18px;
+  text-align: center;
+  border: 1px solid var(--st-border);
+}
+.st-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 4px solid var(--st-gold);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--st-gold);
+  margin: 8px auto 12px;
+}
+.st-timer-badge.urgent { border-color: var(--st-red); color: var(--st-red); }
+.st-prompt-main { font-size: 22px; font-weight: 700; margin: 8px 0; }
+.st-prompt-sub { font-size: 14px; color: var(--st-muted); margin-bottom: 14px; }
+
+.st-btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.st-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  background: #334155;
+}
+.st-btn.primary { background: linear-gradient(135deg, #2563eb, #0284c7); }
+.st-btn.success { background: linear-gradient(135deg, #16a34a, #15803d); }
+.st-btn.danger { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.st-btn.gold { background: linear-gradient(135deg, #d97706, #eab308); color: #1e293b; }
+
+/* Collapsible Secret Handwriting Canvas */
+.st-handwrite-wrap {
+  display: none;
+  margin-top: 14px;
+  background: #0f172a;
+  border: 1px dashed var(--st-gold);
+  border-radius: 12px;
+  padding: 10px;
+}
+.st-handwrite-wrap.open { display: block; }
+.st-handwrite-canvas {
+  width: 100%;
+  height: 180px;
+  background: #ffffff;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Photo Grading Side-by-Side */
+.st-photo-preview {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--st-border);
+  background: #020617;
+  margin-bottom: 12px;
+}
+.st-grade-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.st-grade-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--st-card);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--st-border);
+}
+.st-judge-btns { display: flex; gap: 8px; }
+.st-judge-btn {
+  border: 1px solid var(--st-border);
+  background: #0f172a;
+  color: var(--st-text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.st-judge-btn.ok.selected { background: #16a34a; border-color: #4ade80; }
+.st-judge-btn.no.selected { background: #dc2626; border-color: #f87171; }
+
+/* Monster Cards & Parent Archive */
+.st-monster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.st-monster-card {
+  background: var(--st-card);
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid var(--st-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-monster-card.tier-3 { border-color: #f87171; box-shadow: 0 0 18px rgba(248, 113, 113, 0.2); }
+.st-hp-bar { display: flex; gap: 4px; }
+.st-hp-pip { width: 18px; height: 6px; border-radius: 4px; background: #ef4444; }
+.st-hp-pip.lost { background: #334155; }
+
+.st-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.st-tab {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--st-border);
+  background: transparent;
+  color: var(--st-muted);
+  cursor: pointer;
+  font-weight: 600;
+}
+.st-tab.active { background: #2563eb; color: #fff; border-color: #38bdf8; }
+
+.st-archive-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--st-card);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.st-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: zoom-in;
+  border: 1px solid var(--st-border);
+}
+.st-badge-stubborn {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
