@@ -204,3 +204,150 @@ BUILD.wall=(z,add,o)=>{const on=ticks(z),sn=o.v==='snow',bk=stone('block',{color
  const fg=new THREE.PlaneGeometry(1.7,1.05,10,3);fg.translate(.85,0,0);const fm=Std({color:0xd02a22,side:THREE.DoubleSide,roughness:.8,emissive:0x300404});fm.onBeforeCompile=h=>{h.uniforms.uT=U.time;h.vertexShader=h.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z+=sin(position.x*4.-uT*6.)*.16*position.x;')};const fp=[],ff=[];along(-3,-LEN-4,8.1,(x,zz,s)=>{const y=wy(zz);fp.push({x:x+s*3.75,y:y+2.6,z:zz,s:1});ff.push({x:x+s*3.75,y:y+4.1,z:zz,s:1,ry:-.5})});add(instances(cyl(.035,.045,4,8),wd,fp));add(instances(fg,fm,ff))
  for(const k of['pine','fir2',...(sn?[]:['maple'])])add(plants(k,scatter(k==='maple'?24:30,'wall',9,52,(x,zz,d,y)=>({x,z:zz,y:y-.3,s:rnd(1.1,.6)})),sn?{c:0xc0d0e8}:{}));add(rocks('wall',stone('face',{color:sn?0xd8e0f0:0xc8bca4}),30,6,40,1,3.6))
  if(sn)add(fall(480,{c:0xffffff,v:[1.4,-1.5,.5],s:26,round:1,o:'.9'}));else add(motes(150,{c:0xffe8b8,v:[1.2,.1,.4],s:20,add:true}));const b=birds(14,{x:0,y:17,z:-60,R:26,c:0x2a2420,s:.9});add(b);on(b.tick);hills(add,z,{c:sn?0x98a8c8:0x5a6878,h:52,f:.26,p:1.15,k:.3})}
+
+// ───── 二年级童话场景：糖果彩虹道、蘑菇童话园、七彩积木城、星愿奇幻学园 ─────
+SET.candy={amp:6,wall:8,ground:'snow',rep:.2,tint:0xffe4f0,mix:'grass',mt:0xc8f6e8,way:'path',ww:2.4,wb:1.4,gate:'marble',gc:0xff8ac8,dens:.0075,h:(x,z,d,n,f)=>f*.45+smooth(6,36,d)*7*(n*1.4-.2)};
+NEED.candy=()=>['snow','grass','path','marble','p_grass','p_helio','p_ursinia'];
+BUILD.candy=(z,add,o)=>{
+ const on=ticks(z),H=(x,zz)=>height(x,zz,'candy');
+ const cs=[0xff7eb6,0xffd166,0x72efdd,0xb892ff,0xff9f68,0x74c0fc].map(c=>new C(c));
+ const wt=Std({color:0xfffaf6,roughness:.35}),stG=cyl(.14,.16,1,10),hdG=new THREE.TorusGeometry(.85,.28,12,24),cnG=new THREE.SphereGeometry(.62,18,12);
+ const S=[],L=[],G2=[];
+ along(2,-LEN-6,4.8,(x,zz,s)=>{
+  const X=x+s*rnd(8.5,5.2),y=H(X,zz),h=rnd(4.6,2.8),c=pick(cs);
+  S.push({x:X,y:y+h/2,z:zz,s:1,sx:1,sy:h,sz:1});
+  L.push({x:X,y:y+h+.45,z:zz,s:rnd(1.25,.85),ry:rnd(3),c});
+  if(rnd()<.55)G2.push({x:X+s*rnd(3.2,1.2),y:H(X+s*2,zz)+.38,z:zz+rnd(2,-2),s:rnd(1.5,.75),sy:rnd(1.1,.7),c:pick(cs)});
+ });
+ add(instances(stG,wt,S));
+ add(instances(hdG,Std({roughness:.25,metalness:.05}),L));
+ add(instances(cnG,Std({roughness:.3}),G2));
+ // 彩虹糖果拱门
+ for(const zz of[-16,-38,-56]){
+  const x=pathX(zz),y=H(x,zz),g=new THREE.Group;
+  [0xff7eb6,0xffd166,0x72efdd,0x9b8cff].forEach((c,i)=>{
+   const a=new THREE.Mesh(new THREE.TorusGeometry(5.6-i*.35,.22,10,32,Math.PI),Std({color:c,emissive:c,emissiveIntensity:.22,roughness:.3}));
+   a.position.y=2.2;g.add(a);
+  });
+  for(const s of[-1,1])g.add(mesh(cyl(.4,.45,2.6,12,s*5.2,1.3),wt));
+  g.position.set(x,y-.2,zz);add(g);
+ }
+ add(plants('helio',grassy('candy',120,3.2,15),{s:1.2,c:0xffe4f4}));
+ add(plants('ursinia',grassy('candy',140,2.8,13),{s:1.3,c:0xfff0c8}));
+ add(fall(160,{c:0xff9ad0,c2:0xfff08a,v:[.5,-.6,.2],s:44,round:1,o:'.9'}));
+ add(motes(140,{c:0xfff4c8,v:[.4,.14,.2],s:24,add:true}));
+ const b=birds(34,{x:pathX(-28),y:2.4,z:-28,R:13,c:0xffd8f0,s:.22,dy:1.2,v:.42});add(b);on(b.tick);
+ hills(add,z,{c:0xe4a8d0,h:22,f:.12});
+};
+
+SET.garden={amp:7,wall:8,ground:'grass',rep:.22,tint:0xc6f098,mix:'moss',mt:0x9ce284,way:'path',ww:2.2,wb:1.5,gate:'marble',gc:0xffe670,dens:.008,h:(x,z,d,n,f)=>f*.55+smooth(5,36,d)*8*(n*1.5-.2)};
+NEED.garden=()=>['grass','moss','path','planks','marble','p_grass','p_helio','p_ursinia','p_gaz','p_tao','p_old'];
+BUILD.garden=(z,add,o)=>{
+ const on=ticks(z),H=(x,zz)=>height(x,zz,'garden');
+ add(plants('grass',grassy('garden',1800,1.6,18),{c:0xa8e878}));
+ add(plants('helio',grassy('garden',240,2.2,15),{s:1.5}));
+ add(plants('ursinia',grassy('garden',260,2.0,13),{s:1.6}));
+ add(plants('gaz',grassy('garden',180,1.9,11),{s:1.5}));
+ add(plants('tao',put('garden',18,9,36,.7,1.25)));
+ // 巨大波点童话蘑菇
+ const stemG=cyl(.42,.62,2.4,12,0,1.2),capG=new THREE.SphereGeometry(1.7,18,10,0,6.3,0,1.65);capG.scale(1,.62,1);capG.translate(0,2.3,0);
+ const dotG=new THREE.SphereGeometry(.22,8,6),stM=Std({color:0xfff3de,roughness:.75}),capCs=[0xff5a7a,0xff9a4a,0x6ae0b8,0xb48aff].map(c=>new C(c));
+ const MS=[],MC=[],MD=[];
+ along(1,-LEN-6,5.4,(x,zz,s)=>{
+  const X=x+s*rnd(9.5,5.0),y=H(X,zz),sc=rnd(1.45,.7),c=pick(capCs);
+  MS.push({x:X,y:y-.1,z:zz,s:sc});
+  MC.push({x:X,y:y-.1,z:zz,s:sc,c});
+  for(let i=0;i<5;i++){const a=i*1.25+rnd(.4);MD.push({x:X+Math.cos(a)*1.05*sc,y:y+2.75*sc,z:zz+Math.sin(a)*1.05*sc,s:sc*.9})}
+ });
+ add(instances(stemG,stM,MS));
+ add(instances(capG,Std({roughness:.4}),MC));
+ add(instances(dotG,Std({color:0xffffff,roughness:.5}),MD,false));
+ // 小木栅栏
+ const wd=stone('planks',{color:0xe8c49a}),f=[];
+ along(4,-LEN-4,2.4,(x,zz,s)=>{const X=x+s*6.8,y=H(X,zz);f.push({x:X,y:y+.48,z:zz,s:1,sx:.14,sy:1.2,sz:.14})});
+ add(instances(box(bx(1,1,1),1),wd,f));
+ const b=birds(56,{x:pathX(-26),y:1.9,z:-26,R:13,c:0xfff28a,s:.16,dy:1.1,v:.48});add(b);on(b.tick);
+ add(fall(120,{c:0xffc0d8,c2:0xfff0b0,v:[.5,-.6,.2],s:56}));
+ add(motes(160,{c:0xfff6a8,v:[.4,.14,.2],s:24,add:true}));
+ hills(add,z,{c:0x78be8e,h:22,f:.13});
+};
+
+SET.toy={amp:4,wall:8,ground:'tiles',rep:.26,tint:0xf4f0ff,mix:'path',mt:0xe6ecff,way:'marble',ww:2.6,wb:1.2,gate:'marble',gc:0x74c0fc,dens:.0075,h:(x,z,d,n,f)=>f*.25+smooth(7,38,d)*5*(n*1.3-.2)};
+NEED.toy=()=>['tiles','path','marble','planks','p_grass'];
+BUILD.toy=(z,add,o)=>{
+ const on=ticks(z),H=(x,zz)=>height(x,zz,'toy');
+ const cs=[0xff6b6b,0xffd166,0x4ecdc4,0x74c0fc,0xb197fc,0xff9f43].map(c=>new C(c));
+ // 乐高风彩色积木塔与积木块
+ const blkG=bx(1,1,1),studG=cyl(.22,.22,.16,10),B=[],ST=[];
+ along(3,-LEN-8,4.6,(x,zz,s)=>{
+  const X=x+s*rnd(9.2,5.6),y=H(X,zz),floors=2+Math.floor(rnd(4));
+  let cy=y;
+  for(let k=0;k<floors;k++){
+   const w=rnd(2.6,1.6),h=rnd(1.5,1.0),d=rnd(2.6,1.6),c=pick(cs),ry=rnd(.35,-.35);
+   B.push({x:X,y:cy+h/2,z:zz,s:1,sx:w,sy:h,sz:d,ry,c});
+   if(k===floors-1)for(const a of[-.45,.45])for(const b of[-.45,.45])ST.push({x:X+a*w*.6,y:cy+h+.08,z:zz+b*d*.6,s:1,c});
+   cy+=h;
+  }
+ });
+ const tm=Std({roughness:.32,metalness:.05});
+ add(instances(blkG,tm,B));
+ add(instances(studG,tm,ST,false));
+ // 路边旋转小风车
+ const pins=[];
+ for(let zz=-4;zz>-LEN;zz-=10){
+  for(const s of[-1,1]){
+   const X=pathX(zz)+s*4.5,y=H(X,zz),g=new THREE.Group,hub=new THREE.Group;
+   g.add(mesh(cyl(.08,.1,3.2,8,0,1.6),Std({color:0xfff5e4,roughness:.5})));
+   [0xff6b6b,0xffd166,0x4ecdc4,0x74c0fc].forEach((c,i)=>{
+    const bl=mesh(bx(.26,1.1,.05,0,.55,0),Std({color:c,emissive:c,emissiveIntensity:.18,roughness:.35}));
+    const w=new THREE.Group;w.rotation.z=i*Math.PI/2;w.add(bl);hub.add(w);
+   });
+   hub.position.set(0,3.2,.12);g.add(hub);g.position.set(X,y,zz);add(g);pins.push(hub);
+  }
+ }
+ on(t=>pins.forEach((p,i)=>{p.rotation.z=t*(2.2+(i%3)*.4)}));
+ add(fall(140,{c:0xffd166,c2:0x74c0fc,v:[.5,-.65,.2],s:38,round:1,o:'.85'}));
+ add(motes(140,{c:0xffffff,v:[.3,.12,.2],s:22,add:true}));
+ hills(add,z,{c:0x9cb8f0,h:20,f:.14});
+};
+
+SET.academy={amp:5,wall:7,ground:'marble',rep:.24,tint:0xf4f6ff,mix:'grass',mt:0xc8f0d8,way:'marble',ww:2.8,wb:1.3,gate:'marble',gc:0xffe066,dens:.0065,h:(x,z,d,n,f)=>f*.3+smooth(6,34,d)*6*(n*1.3-.2)};
+NEED.academy=()=>['marble','grass','tiles','p_tao','p_grass','p_helio'];
+BUILD.academy=(z,add,o)=>{
+ const on=ticks(z),H=(x,zz)=>height(x,zz,'academy');
+ const mb=stone('marble',{color:0xffffff,roughness:.38}),gd=Std({color:0xffd452,metalness:.7,roughness:.25,emissive:0x664400,emissiveIntensity:.25});
+ // 星愿白玉柱与发光星星
+ const P=[],ST=[];
+ along(2,-LEN-6,5.6,(x,zz,s)=>{
+  const X=x+s*5.2,y=H(X,zz);
+  P.push({x:X,y:y+2.6,z:zz,s:1,sx:.55,sy:5.2,sz:.55});
+  ST.push({x:X,y:y+5.7,z:zz,s:.65});
+  if(Math.abs(Math.round(zz/5.6))%2===0){const q=glow(0xffe070,2.8,.65);q.position.set(X,y+5.7,zz);add(q)}
+ });
+ add(instances(cyl(.5,.58,1,12),mb,P));
+ add(instances(new THREE.OctahedronGeometry(.55),gd,ST,false));
+ // 彩虹星愿拱门
+ for(const zz of[-18,-44]){
+  const x=pathX(zz),y=H(x,zz),g=new THREE.Group;
+  [0xff7eb6,0xffd166,0x6ae0b8,0x74c0fc,0xb892ff].forEach((c,i)=>{
+   const a=new THREE.Mesh(new THREE.TorusGeometry(6.2-i*.3,.18,10,36,Math.PI),Std({color:c,emissive:c,emissiveIntensity:.3,roughness:.25}));
+   a.position.y=2.6;g.add(a);
+  });
+  g.position.set(x,y-.2,zz);add(g);
+ }
+ // 樱花与花丛
+ add(plants('tao',put('academy',20,9,36,.7,1.25)));
+ add(plants('helio',grassy('academy',140,3.0,15),{s:1.3}));
+ add(plants('grass',grassy('academy',700,2.6,15),{c:0xa8e898}));
+ // 漂浮的柔和白云
+ const clG=new THREE.SphereGeometry(1,14,10),clM=Std({color:0xffffff,emissive:0xd8e8ff,emissiveIntensity:.25,roughness:.9}),CL=[];
+ for(let i=0;i<18;i++){
+  const zz=-4-i*4.5,s=i%2?1:-1,x=pathX(zz)+s*rnd(26,11),y=rnd(16,8);
+  for(let k=0;k<3;k++)CL.push({x:x+k*1.6-1.6,y:y+(k===1?.6:0),z:zz+rnd(1,-1),s:rnd(2.4,1.4),sy:rnd(1.3,.8)});
+ }
+ add(instances(clG,clM,CL,false));
+ const b=birds(22,{x:pathX(-30),y:11,z:-34,R:18,c:0xffffff,s:.65,dy:2,v:.18});add(b);on(b.tick);
+ add(fall(150,{c:0xffe888,c2:0xffb8e0,v:[.35,-.45,.15],s:44,round:1,o:'.95'}));
+ add(motes(180,{c:0xfff6b8,v:[.3,.12,.2],s:24,add:true}));
+ hills(add,z,{c:0x9eb8e8,h:26,f:.14});
+};

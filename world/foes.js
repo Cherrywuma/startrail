@@ -2,7 +2,7 @@
 import {Std,gfx,T,THREE,scene,G,stone,glow,height,pathX,zone,U,NOISE_GLSL,box,wide} from './world.js'
 import * as FX from './fx3.js'
 const V3=THREE.Vector3,rnd=(a=1,b=0)=>b+Math.random()*(a-b),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-const LOOK={sand:['rsand',0xf2cfa6,0xffb02e],sea:['rsea',0xa9d0c4,0x3ff0e0],lava:['rblack',0xcbb8b0,0xff5a1c],forest:['moss',0xe0e0c8,0xffc23a],meadow:['face',0xe8d8bc,0xffe04a],snow:['ice',0xc8e4ff,0x5ad8ff],cave:['cliff',0xc0c4ff,0xb06aff],ruins:['marble',0xe8dcc4,0xff9a3a],moon:['cliff',0xd8d8e4,0x5ad0ff],city:['metal',0x8a94b0,0xff3ab8],town:['path',0xd8d0c8,0xff5a3a],library:['planks',0xd0a080,0xffb83a],cloud:['marble',0xf0e8d8,0xffd05a],lake:['moss',0xc0dcc8,0x3affc8],bamboo:['moss',0xc8e0a8,0x8aff4a],ship:['metal',0x9ab0c8,0x4ad8ff],wall:['block',0xe8d8c0,0xff7a2a]}
+const LOOK={sand:['rsand',0xf2cfa6,0xffb02e],sea:['rsea',0xa9d0c4,0x3ff0e0],lava:['rblack',0xcbb8b0,0xff5a1c],forest:['moss',0xe0e0c8,0xffc23a],meadow:['face',0xe8d8bc,0xffe04a],snow:['ice',0xc8e4ff,0x5ad8ff],cave:['cliff',0xc0c4ff,0xb06aff],ruins:['marble',0xe8dcc4,0xff9a3a],moon:['cliff',0xd8d8e4,0x5ad0ff],city:['metal',0x8a94b0,0xff3ab8],town:['path',0xd8d0c8,0xff5a3a],library:['planks',0xd0a080,0xffb83a],cloud:['marble',0xf0e8d8,0xffd05a],lake:['moss',0xc0dcc8,0x3affc8],bamboo:['moss',0xc8e0a8,0x8aff4a],ship:['metal',0x9ab0c8,0x4ad8ff],wall:['block',0xe8d8c0,0xff7a2a],candy:['marble',0xffc6e0,0xff7eb6],garden:['moss',0xb8f0a0,0x5ad88a],toy:['marble',0x9fd8ff,0xffc84a],academy:['marble',0xe4dcff,0xb18aff]}
 export const foes=[],shots=[],hard={v:1,boss:1},ward={on:false,p:new V3,hurt(){}}
 let mats={}
 const mat=k=>mats[k+gfx.tier]??=Object.assign(stone(LOOK[k][0],{color:LOOK[k][1],emissive:0x000000}))
@@ -97,7 +97,77 @@ dragon(){const b=this.b=new THREE.Group;this.g.add(b);this.r=.95;this.mid=0;this
 ai_dragon(dt,pl,act,dist,dx,dz,ice,up){const g=this.g,d=dmy,kk=ice?.15:1;this.ph+=dt*kk*(this.dv?0:1);this.tm-=dt*kk;const cx=pathX(pl.z-15),t=this.ph;let tx=cx+Math.sin(t*.62)*8,ty=pl.y+4.2+Math.sin(t*.9)*2.2,tz=pl.z-15-Math.cos(t*.62)*5,v=9;if(this.dv){v=15;tx=this.dx;ty=this.dy;tz=this.dz;if(this.dv===1){this.dx=pl.x;this.dy=pl.y-.1;this.dz=pl.z}const q=g.position.distanceTo(new V3(tx,ty,tz));if(this.dv===1&&Math.hypot(pl.x-g.position.x,pl.y-g.position.y,pl.z-g.position.z)<1.9){(pl.hurt||hooks.hurt)(22);this.dv=2}if(this.dv===1&&(q<1.4||this.tm<-1.9)){this.dv=2}if(this.dv===2){this.dx=pl.x+(this.sd??=1)*9;this.dy=pl.y+6;this.dz=pl.z-6;if(q<3||this.tm<-4.4){this.dv=0;this.sd*=-1;this.tm=rnd(3.6,2.2);this.ph=rnd(6)}}}
  if(up<1){ty=pl.y-6+up*12;v=16}const q=new V3(tx,ty,tz).sub(g.position),l=q.length()||1;this.ve??=new V3(0,1,0);this.ve.lerp(q.multiplyScalar(v/l),Math.min(1,dt*2.6));g.position.addScaledVector(this.ve,dt*kk);const fy=height(g.position.x,g.position.z)+1.3;if(up===1&&g.position.y<fy)g.position.y=fy;const f=this.at?new V3(pl.x,pl.y,pl.z).sub(g.position).normalize():this.ve.clone().normalize();this.q??=new THREE.Quaternion;d.position.copy(g.position);d.up.set(0,1,0);d.lookAt(g.position.clone().add(f));this.q.slerp(d.quaternion,Math.min(1,dt*5));g.quaternion.identity();this.b.quaternion.copy(this.q);this.b.scale.setScalar(1.25);this.jaw.rotation.x=this.at?.75:.14+Math.sin(this.t*2)*.08
  const T=this.tr;if(!T.length||T[0].distanceTo(g.position)>.22)T.unshift(g.position.clone());if(T.length>240)T.length=240;this.parts.length=0;let acc=0,ix=0;const sp=1.18;for(let i=0;i<this.N;i++){const want=(i+1)*sp-.3;while(ix<T.length-1&&acc<want){acc+=T[ix].distanceTo(T[ix+1]);ix++}const p=T[Math.min(ix,T.length-1)]||g.position,n=T[Math.max(0,ix-3)]||g.position,k=(i/this.N<.12?.8+i*.09:1.12*(1-(i/this.N)**2.2*.88))*.95,w=Math.sin(this.t*2.2-i*.42)*.16;d.position.set(p.x,p.y+w,p.z);d.lookAt(n.x,n.y+w,n.z);d.scale.setScalar(k);d.updateMatrix();for(const m of this.im)m.setMatrixAt(i,d.matrix);if(i%3===0)this.parts.push(d.position.clone())}for(const m of this.im)m.instanceMatrix.needsUpdate=true;d.scale.setScalar(1)
- if(!act||ice||up<1)return;if(this.at){this.at-=dt;this.nx=(this.nx||0)-dt;if(this.nx<0&&this.at<1.5){this.nx=.13;const m=this.core.getWorldPosition(new V3);shoot(m,{x:pl.x+rnd(1.8,-1.8),y:pl.y,z:pl.z+rnd(1.5,-1.5)},this.c,15,9);FX.flash(m,this.c,2.6,.1)}if(this.at<=0){this.at=0;this.tm=rnd(3.4,2)}}else if(!this.dv&&this.tm<0){hooks.growl(.5);if(rnd()<.45){this.dv=1;this.tm=0;FX.flash(this.head.getWorldPosition(new V3),0xffffff,4,.3)}else{this.at=2.1;FX.flash(this.core.getWorldPosition(new V3),this.c,4,.6)}}}
+ if(!act||ice||up<1)return;if(this.at){this.at-=dt;this.nx=(this.nx||0)-dt;if(this.nx<0&&this.at<1.5){this.nx=.13;const m=this.core.getWorldPosition(new V3);shoot(m,{x:pl.x+rnd(1.8,-1.8),y:pl.y,z:pl.z+rnd(1.5,-1.5)},this.c,15,9);FX.flash(m,this.c,2.6,.1)}if(this.at<=0){this.at=0;this.tm=rnd(3.4,2)}}else if(!this.dv&&this.tm<0){hooks.growl(.5);if(rnd()<.45){this.dv=1;this.tm=0;FX.flash(this.head.getWorldPosition(new V3),0xffffff,4,.3)}else{this.at=2.1;FX.flash(this.core.getWorldPosition(new V3),this.c,4,.6)}}},
+// ───── 二年级 Q 萌敌人：果冻史莱姆、发条木偶、捣蛋泡泡怪、积木卫兵 ─────
+slime(){const b=this.b=new THREE.Group;this.g.add(b);this.hp=120;this.r=1.0;this.mid=.95;this.top=2.0;
+ const col=[0xff7eb6,0x72efdd,0xffd166,0xb892ff][Math.floor(rnd(4))],jm=Std({color:col,emissive:col,emissiveIntensity:.24,roughness:.18,metalness:.05,transparent:true,opacity:.92});this.mat=jm;
+ const bd=this.mesh(new THREE.SphereGeometry(1,22,16),jm,0,.88,0);bd.scale.set(1.06,.86,1.02);
+ const cr=this.core=this.mesh(new THREE.OctahedronGeometry(.26),coreMat(0xffe066),0,1.82,0);cr.scale.set(1,1.25,1);
+ for(const s of[-1,1]){this.mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x1a1428}),s*.34,1.02,.88);this.mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),s*.31,1.07,.98);this.mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshBasicMaterial({color:0xff94b8}),s*.54,.84,.82)}
+ this.halo=glow(col,2,.55);this.halo.position.set(0,1.1,.4);b.add(this.halo);this.weak=[[cr,.45]];this.tm=rnd(2.8,1.4)},
+ai_slime(dt,pl,act,dist,dx,dz,ice,up){const g=this.g,big=this.k>1.5,y=height(g.position.x,g.position.z);
+ const hop=ice?0:Math.abs(Math.sin(this.t*(big?3.2:4.6)));
+ g.position.y=y+hop*(big?.8:.55)*this.k-(1-up)*2.2*this.k;
+ this.b.scale.set(this.k*(1+(.12-hop*.18)),this.k*(1+(hop*.24-.12)),this.k*(1+(.12-hop*.18)));
+ if(ice||!act)return;this.tm-=dt;
+ const far=big?8:4;if(dist>far){const v=(big?1.9:2.3)*dt;g.position.x+=dx/dist*v;g.position.z+=dz/dist*v}
+ if(this.tm<0){this.tm=big?rnd(2.6,1.7):rnd(3.4,2.2);const o=this.core.getWorldPosition(new V3);if(big)for(let i=-1;i<2;i++)shoot(o,{x:pl.x+i*2,y:pl.y,z:pl.z},this.c,11,11);else shoot(o,pl,this.c,9.5,9)}},
+
+puppet(){const b=this.b=new THREE.Group;this.g.add(b);this.hp=135;this.r=.92;this.mid=1.2;this.top=2.5;
+ const col=[0xff8a65,0x64b5f6,0xba68c8,0x4db6ac][Math.floor(rnd(4))],wm=Std({color:col,roughness:.42}),cr=Std({color:0xffe4c4,roughness:.55}),gd=Std({color:0xffd54f,metalness:.75,roughness:.25});this.mat=wm;
+ this.mesh(new THREE.CylinderGeometry(.42,.52,1.0,14),wm,0,1.15,0);
+ const h=this.head=new THREE.Group;h.position.set(0,2.05,0);b.add(h);
+ this.mesh(new THREE.SphereGeometry(.46,18,14),cr,0,0,0,h);
+ const hat=this.mesh(new THREE.ConeGeometry(.42,.62,12),wm,0,.55,0,h);hat.rotation.z=.15;
+ this.mesh(new THREE.SphereGeometry(.11,10,8),gd,.08,.86,0,h);
+ for(const s of[-1,1]){this.mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0x1a1428}),s*.16,.05,.42,h);this.mesh(new THREE.SphereGeometry(.028,6,6),new THREE.MeshBasicMaterial({color:0xffffff}),s*.14,.08,.48,h);this.mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xff8fa3}),s*.27,-.08,.36,h)}
+ const ky=this.key=new THREE.Group;ky.position.set(0,1.25,-.54);b.add(ky);this.mesh(new THREE.CylinderGeometry(.06,.06,.34,8).rotateX(Math.PI/2),gd,0,0,0,ky);this.mesh(new THREE.TorusGeometry(.2,.045,8,16),gd,0,.16,-.18,ky);this.mesh(new THREE.TorusGeometry(.2,.045,8,16),gd,0,-.16,-.18,ky);
+ this.arm=[-1,1].map(s=>{const a=new THREE.Group;a.position.set(s*.56,1.52,0);b.add(a);this.mesh(new THREE.CapsuleGeometry(.11,.42,4,8),wm,0,-.24,0,a);this.mesh(new THREE.SphereGeometry(.12,10,8),cr,0,-.52,0,a);return a});
+ this.leg=[-1,1].map(s=>{const l=new THREE.Group;l.position.set(s*.22,.65,0);b.add(l);this.mesh(new THREE.CapsuleGeometry(.12,.38,4,8),wm,0,-.24,0,l);this.mesh(new THREE.BoxGeometry(.22,.14,.32),gd,0,-.5,.06,l);return l});
+ this.core=h;this.halo=glow(0xffd54f,1.6,.5);this.halo.position.set(0,2.05,.2);b.add(this.halo);this.weak=[[h,.48]];this.tm=rnd(2.8,1.5)},
+ai_puppet(dt,pl,act,dist,dx,dz,ice,up){const g=this.g,big=this.k>1.5,y=height(g.position.x,g.position.z);
+ g.position.y=y-(1-up)*2.5*this.k;if(ice)return;
+ this.key.rotation.z+=dt*5;const far=big?7.5:3.8,go=act&&dist>far;
+ if(go){const v=(big?2.0:2.4)*dt;g.position.x+=dx/dist*v;g.position.z+=dz/dist*v}
+ const w=this.t*8;this.leg.forEach((l,i)=>l.rotation.x=go?Math.sin(w+i*Math.PI)*.65:0);this.arm.forEach((a,i)=>a.rotation.x=go?Math.sin(w+i*Math.PI+Math.PI)*.6:Math.sin(this.t*3+i)*.2);
+ if(!act)return;this.tm-=dt;
+ if(this.tm<0){this.tm=big?rnd(2.5,1.6):rnd(3.2,2.0);const o=this.head.getWorldPosition(new V3);if(big)for(let i=-1;i<2;i++)shoot(o,{x:pl.x+i*2.1,y:pl.y,z:pl.z},0xffd54f,11,11);else shoot(o,pl,0xffd54f,10,9)}},
+
+bubble(){const b=this.b=new THREE.Group;this.g.add(b);this.hp=105;this.r=.88;this.mid=0;this.top=1.2;this.hover=rnd(2.8,2.0);
+ const col=[0x74c0fc,0xb892ff,0x72efdd,0xffa8e2][Math.floor(rnd(4))],bm=Std({color:col,emissive:col,emissiveIntensity:.32,roughness:.12,metalness:.1,transparent:true,opacity:.86});this.mat=bm;
+ this.mesh(new THREE.SphereGeometry(.68,20,16),bm,0,0,0);
+ this.core=this.mesh(new THREE.SphereGeometry(.26,14,10),coreMat(0xffffff),0,0,.22);
+ for(const s of[-1,1]){this.mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshBasicMaterial({color:0x181432}),s*.22,.1,.62);this.mesh(new THREE.SphereGeometry(.038,6,6),new THREE.MeshBasicMaterial({color:0xffffff}),s*.19,.14,.7)}
+ this.orb=new THREE.Group;b.add(this.orb);for(let i=0;i<5;i++){const a=i/5*6.283;this.mesh(new THREE.SphereGeometry(.2,12,8),bm,Math.cos(a)*1.05,Math.sin(a)*.75,Math.sin(a)*.3,this.orb)}
+ this.halo=glow(col,2.1,.7);b.add(this.halo);this.weak=[[this.core,.45]];this.tm=rnd(2.6,1.5)},
+ai_bubble(dt,pl,act,dist,dx,dz,ice,up){const g=this.g,big=this.k>1.5,y=height(g.position.x,g.position.z);
+ g.position.y=y+(this.hover+Math.sin(this.t*2.1)*.38)*up;if(ice)return;
+ this.orb.rotation.z+=dt*1.9;this.orb.rotation.y+=dt*1.1;
+ if(!act)return;const s=Math.sin(this.t*.9+this.hover*5);g.position.x+=Math.cos(g.rotation.y)*s*dt*1.7;
+ if(dist>11){g.position.x+=dx/dist*dt*1.8;g.position.z+=dz/dist*dt*1.8}
+ this.tm-=dt;if(this.tm<0){this.tm=big?rnd(2.2,1.4):rnd(3.0,2.0);const o=this.core.getWorldPosition(new V3);if(big)for(let i=-1;i<2;i++)shoot(o,{x:pl.x+i*1.9,y:pl.y,z:pl.z},this.c,10.5,10);else shoot(o,pl,this.c,9.5,9)}},
+
+block(){const b=this.b=new THREE.Group;this.g.add(b);this.hp=165;this.r=1.1;this.mid=1.35;this.top=2.7;
+ const cs=[0xff6b6b,0xffd166,0x4ecdc4,0x74c0fc],c1=cs[Math.floor(rnd(4))],c2=cs[(Math.floor(rnd(3))+1)%4];
+ const m1=Std({color:c1,roughness:.35}),m2=Std({color:c2,roughness:.35});this.mat=m1;
+ this.mesh(new THREE.BoxGeometry(1.3,1.2,1.0),m1,0,1.4,0);
+ for(const a of[-.35,.35])this.mesh(new THREE.CylinderGeometry(.18,.18,.14,10),m2,a,2.06,0);
+ const h=this.head=new THREE.Group;h.position.set(0,2.35,0);b.add(h);
+ this.mesh(new THREE.BoxGeometry(.84,.76,.76),m2,0,0,0,h);
+ for(const a of[-.22,.22])this.mesh(new THREE.CylinderGeometry(.13,.13,.12,10),m1,a,.44,0,h);
+ this.mesh(new THREE.BoxGeometry(.64,.2,.12),new THREE.MeshBasicMaterial({color:0x1a2038}),0,.04,.36,h);
+ for(const s of[-1,1])this.mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffe066}),s*.18,.04,.43,h);
+ this.core=this.mesh(new THREE.OctahedronGeometry(.22),coreMat(0xffe066),0,1.45,.56);
+ this.arm=[-1,1].map(s=>{const a=new THREE.Group;a.position.set(s*.88,1.72,0);b.add(a);this.mesh(new THREE.BoxGeometry(.36,.92,.36),m2,0,-.38,0,a);return a});
+ this.leg=[-1,1].map(s=>{const l=new THREE.Group;l.position.set(s*.36,.72,0);b.add(l);this.mesh(new THREE.BoxGeometry(.4,.72,.46),m2,0,-.36,0,l);return l});
+ this.halo=glow(c1,1.8,.55);this.halo.position.set(0,1.45,.6);b.add(this.halo);this.weak=[[h,.52],[this.core,.38]];this.tm=rnd(3.0,1.7)},
+ai_block(dt,pl,act,dist,dx,dz,ice,up){const g=this.g,big=this.k>1.5,y=height(g.position.x,g.position.z);
+ g.position.y=y-(1-up)*2.7*this.k;if(ice)return;
+ const far=big?8:4.2,go=act&&dist>far;if(go){const v=(big?1.6:2.0)*dt;g.position.x+=dx/dist*v;g.position.z+=dz/dist*v}
+ const w=this.t*6;this.leg.forEach((l,i)=>l.rotation.x=go?Math.sin(w+i*Math.PI)*.55:0);this.arm.forEach((a,i)=>a.rotation.x=go?Math.sin(w+i*Math.PI+Math.PI)*.5:0);
+ if(!act)return;this.tm-=dt;
+ if(this.tm<0){this.tm=big?rnd(2.8,1.8):rnd(3.6,2.2);const o=this.head.getWorldPosition(new V3);if(big)for(let i=-1;i<2;i++)shoot(o,{x:pl.x+i*2.2,y:pl.y,z:pl.z},this.c,11.5,12,this.mat);else shoot(o,pl,this.c,10,10,this.mat)}}
+
 })
 const dmy=new THREE.Object3D
 const boxUV=(g,s)=>{const n=g.index?g.toNonIndexed():g;return box(n,s)}

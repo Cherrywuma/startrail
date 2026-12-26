@@ -110,3 +110,28 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-
 @media(orientation:landscape){#pan.full{left:0;width:auto;border:0}}
 #pan .in>.gold{position:sticky;bottom:0;z-index:2}#pan .in>.gold:disabled{filter:none;background:#5f6472;color:#c9cedb;box-shadow:none}
 #pan .yn.pin button{min-height:50px;font-size:19px}@media(orientation:landscape){#pan .yn.pin button,#pan .in>.gold{min-height:44px;padding:6px 12px}}
+
+/* 多年级切换器 & 教材版本标签 & 二年级童话亮色主题 */
+.top-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.gr-btn{min-height:30px;padding:3px 10px;border-radius:999px;background:linear-gradient(#ffe9b0,#e9a63a);color:#3a2206;font-size:13px;font-weight:800;box-shadow:0 3px 12px #e9a63a55;white-space:nowrap}
+.gr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gr-card{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:16px;background:#14235c;border:2px solid #6f93dc66;min-height:76px;align-content:center}
+.gr-card b{font-size:18px;line-height:1.2}
+.gr-card small{font-size:13px;color:#ffd98a;font-weight:700}
+.gr-card em{font-style:normal;font-size:12px;color:#c8d4f5}
+.gr-card.on{border-color:var(--gold);background:linear-gradient(135deg,#2a4598,#1a2f72);box-shadow:0 0 18px #ffd98a66}
+.gr-card.lk{background:#0e1530;border-color:#ffffff18;color:#7a86a8;cursor:not-allowed}
+.gr-card.lk small{color:#7a86a8}
+.tabs button .ed{display:block;font-size:11px;font-weight:600;opacity:.82;margin-top:1px}
+.g2-tip{background:#ffffff18;border:1px solid #ffd98a66;border-radius:12px;padding:7px 10px;color:#fff4c8!important}
+.hint-btn{width:100%;font-size:16px;font-weight:700;border-color:#ffd98a88;color:#ffe9b0}
+.opts button.elim{opacity:.28;text-decoration:line-through;filter:grayscale(.9)}
+/* 二年级糖果童话主题覆盖（柔和明亮、护眼高对比） */
+body.g2 #menu.map{background:radial-gradient(120% 65% at 50% 0,#4a6be8,#25367c 58%,#172052)}
+body.g2 nav{background:#182458;border-top-color:#98b6ff66}
+body.g2 .tabs button{background:#233780;border-color:#9bb6ff66}
+body.g2 .nd>span{border-color:#fff6e8;background-size:cover}
+body.g2 .nd>img{width:68px;border-radius:50%}
+body.g2 .crew button,body.g2 .sk button,body.g2 .pets button{background:linear-gradient(#3852b0,#1b2862)}
+body.g2 .stage{background:radial-gradient(60% 50% at 34% 50%,color-mix(in srgb,var(--c) 55%,#30489e),#1a2760 80%)}
+body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#ffd98a}
