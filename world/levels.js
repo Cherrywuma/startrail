@@ -40,12 +40,12 @@ const LV2=[
 // 人教版二年级上册语文（10关）
 {id:'zh1',n:'第一单元',t:'大自然的秘密',name:'晨露荷塘谷',z:[Z('garden','day'),Z('lake','dawn','lotus'),Z('meadow','day','flower')],zn:['蘑菇晨露径','小蝌蚪荷塘','蒲公英花海'],foes:['suo','sou','dsu'],mis:'chcpc',b:['slime','水泡泡果冻王']},
 {id:'zh2',n:'第二单元',t:'万物识字歌',name:'彩虹百树林',z:[Z('forest','day','tao'),Z('garden','gold'),Z('meadow','gold','field')],zn:['桃花识字林','银杏蘑菇坡','金色丰收田'],foes:['usd','sdu','oud'],mis:'cphcc',b:['block','积木大树怪']},
-{id:'zh3',n:'第三单元',t:'童年的问号',name:'奇思妙想镇',z:[Z('toy','day'),Z('candy','dawn'),Z('academy','day')],zn:['曹冲积木渡','画笔糖果街','星愿小书楼'],foes:['uds','odu','dsu'],mis:'hccpc',b:['puppet','发条问号偶']},
+{id:'zh3',n:'第三单元',t:'温暖的童年',name:'彩虹外婆村',z:[Z('toy','day'),Z('candy','dawn'),Z('academy','day')],zn:['彩虹小桥','画笔糖果街','外婆山楂园'],foes:['uds','odu','dsu'],mis:'hccpc',b:['puppet','调皮画笔偶']},
 {id:'zh4',n:'第四单元',t:'家乡与山川',name:'云端观景台',z:[Z('cloud','cloud'),Z('lake','day','lotus'),Z('garden','gold')],zn:['鹳雀彩虹云阶','日月碧波湖','葡萄甜心园'],foes:['osu','dso','suo'],mis:'chpcc',b:['bubble','云雾泡泡王']},
 {id:'zh5',n:'第五单元',t:'故事里的道理',name:'寓言太阳坡',z:[Z('meadow','day','flower'),Z('forest','gold','gui'),Z('garden','dawn')],zn:['青蛙井边坡','桂花喜鹊林','葫芦阳光棚'],foes:['suo','usd','ods'],mis:'cphcc',b:['puppet','懒洋洋发条鸟']},
-{id:'zh6',n:'第六单元',t:'故事英雄会',name:'欢歌泼水谷',z:[Z('lake','dawn'),Z('town','day'),Z('candy','day')],zn:['清泉疏导河','红旗阳光巷','泼水欢庆广场'],foes:['dsu','oud','sdu'],mis:'hcpcc',b:['block','调皮大水怪']},
-{id:'zh7',n:'第七单元',t:'冰雪和云雾',name:'软绵雪绒坡',z:[Z('snow','dawn','xmas'),Z('cloud','dawn'),Z('academy','dawn')],zn:['雪孩子糖果村','云雾捉迷藏','摘星小高楼'],foes:['osu','sou','dso'],mis:'chcpc',b:['slime','雪绒大果冻']},
-{id:'zh8',n:'第八单元',t:'把快乐传出去',name:'风筝友谊桥',z:[Z('garden','day'),Z('meadow','gold','flower'),Z('academy','day')],zn:['纸船溪畔','风车花海坡','彩虹友谊桥'],foes:['usd','sou','dsu'],mis:'cphcc',b:['bubble','大风车泡泡王']},
+{id:'zh6',n:'第六单元',t:'闪亮的英雄',name:'星灯泼水谷',z:[Z('lake','dawn'),Z('town','day'),Z('candy','day')],zn:['八角星灯屋','扁担阳光巷','泼水欢庆广场'],foes:['dsu','oud','sdu'],mis:'hcpcc',b:['block','迷雾守卫怪']},
+{id:'zh7',n:'第七单元',t:'冰雪和云雾',name:'软绵雪绒坡',z:[Z('snow','dawn','xmas'),Z('cloud','dawn'),Z('academy','dawn')],zn:['寒江雪舟湾','云雾捉迷藏','雪孩子糖果村'],foes:['osu','sou','dso'],mis:'chcpc',b:['slime','雪绒大果冻']},
+{id:'zh8',n:'第八单元',t:'真诚与友谊',name:'称赞友谊桥',z:[Z('garden','day'),Z('meadow','gold','flower'),Z('academy','day')],zn:['称赞木工坊','纸船溪畔','彩虹友谊桥'],foes:['usd','sou','dsu'],mis:'cphcc',b:['bubble','傲娇狐狸泡']},
 {id:'zh9',n:'全册古诗文',t:'童诗星光路',name:'梅香诗韵园',z:[Z('forest','day','tao'),Z('snow','dawn','xmas'),Z('academy','cloud')],zn:['春风桃花径','暗香寻梅坡','星愿朗诵台'],foes:['osu','dsu','sdu'],mis:'chcpc',b:['mage','糊涂背诗云']},
 {id:'zhX',n:'期末大考',t:'二上语文全册',name:'青芽故事大冒险',fin:1,z:[Z('garden','day'),Z('candy','gold'),Z('academy','cloud')],zn:['百花故事林','糖果识字街','星愿文心台'],foes:['dso','usd','oud'],mis:'chpcc',b:['dragon','彩虹书卷龙']},
 // 译林版二年级上册英语（9关）

@@ -199,3 +199,17 @@ body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#f
 .pz-it.yes{border-left-color:#3aa76d}.pz-it.yes b{color:#6affb0}
 .pz-it.no{border-left-color:#ff5a6e}.pz-it.no b{color:#ff9aa6}
 .pz-del{border-color:#ff5a6e88;color:#ff9aa6}
+
+/* 强制护眼休息锁与顶部轻提示 */
+#rest-pill{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));translate:-50% 0;z-index:15;pointer-events:none;background:#0a1538cc;border:1px solid #8fb4ff55;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;color:#d8e6ff;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
+#rest-pill.soon{background:#4a2b0ad9;border-color:#ffd98a;color:#ffe9b0;animation:ul .8s infinite alternate}
+#rest-lock{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(110% 80% at 50% 15%,#163b36,#0b1d24 58%,#060f16);color:#eafaf3;touch-action:none;user-select:none;-webkit-user-select:none}
+.rl-box{width:min(92vw,440px);text-align:center;display:grid;gap:14px;background:#0c2429cc;border:2px solid #5bd1a688;border-radius:24px;padding:28px 22px;box-shadow:0 18px 60px #000b}
+.rl-ico{font-size:56px;line-height:1}
+.rl-box h1{font-size:clamp(26px,7vw,34px);color:#b8ffe2;line-height:1.2}
+.rl-sub{font-size:16px;color:#d4f2e6}
+.rl-time{font-size:clamp(54px,16vw,78px);font-weight:900;letter-spacing:.04em;color:#ffe9b0;text-shadow:0 0 28px #5bd1a666;font-variant-numeric:tabular-nums;line-height:1.05}
+.rl-bar{height:12px;border-radius:999px;background:#ffffff1f;overflow:hidden;border:1px solid #8cffd055}
+.rl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ad98a,#ffe9b0);transition:width .5s linear}
+.rl-tip{font-size:16px;line-height:1.6;color:#d9f7ea;background:#ffffff10;border-radius:14px;padding:12px 14px}
+.rl-note{font-size:13px;color:#9fd8c2;font-weight:700}
