@@ -81,12 +81,144 @@
 <script defer src="assets/quest.js?v=xie5"></script>
 <script defer src="assets/math.js?v=g2a1"></script>
 <script defer src="app.js?v=g2a1"></script>
+<style>
+.g2-3d-entry-wrap{
+  width:100%;
+  max-width:720px;
+  margin:14px auto 12px;
+  padding:0 12px;
+  box-sizing:border-box;
+  position:relative;
+  z-index:20;
+}
+.g2-3d-entry{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  padding:14px 20px;
+  box-sizing:border-box;
+  border-radius:18px;
+  border:1.5px solid rgba(255,214,102,.72);
+  background:linear-gradient(135deg,rgba(255,190,64,.28),rgba(88,128,255,.32) 55%,rgba(16,38,84,.92));
+  box-shadow:0 10px 28px rgba(4,12,32,.48),0 0 22px rgba(255,204,92,.22),inset 0 1px 0 rgba(255,255,255,.28);
+  color:#fff8dc;
+  text-decoration:none;
+  font-size:clamp(15px,2.8vw,18px);
+  font-weight:800;
+  letter-spacing:.3px;
+  line-height:1.35;
+  text-align:center;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.g2-3d-entry:hover,.g2-3d-entry:focus-visible{
+  transform:translateY(-2px);
+  border-color:#ffe082;
+  box-shadow:0 14px 34px rgba(4,12,32,.62),0 0 30px rgba(255,214,102,.38),inset 0 1px 0 rgba(255,255,255,.4);
+  outline:none;
+}
+.g2-3d-entry:active{
+  transform:translateY(0) scale(.99);
+}
+.g2-3d-entry-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  color:#08152c;
+  background:linear-gradient(90deg,#ffe082,#ffb74d);
+  flex-shrink:0;
+}
+@media (max-width:480px){
+  .g2-3d-entry-wrap{
+    margin:10px auto;
+    padding:0 10px;
+  }
+  .g2-3d-entry{
+    flex-wrap:wrap;
+    gap:6px;
+    padding:12px 14px;
+    border-radius:14px;
+    font-size:15px;
+  }
+}
+</style>
 </head>
 <body>
 <main id="game"></main>
 <canvas id="sparks" aria-hidden="true"></canvas>
 <dialog id="panel" aria-labelledby="panel-title"></dialog>
 <div id="toast" role="status"></div>
+<script>
+(function(){
+  var ENTRY_ID = 'g2-3d-entry-wrap';
+  function isHomeView(game){
+    if (!game) return false;
+    var text = (game.innerText || '').trim();
+    if (!text) return true;
+    return /星痕远征|二年级|五年级|语文|数学|英语|开始冒险|选择年级|去二上|3D/.test(text) && !/答题中|第\s*\d+\s*题|提交答案/.test(text);
+  }
+  function createEntry(){
+    var wrap = document.createElement('div');
+    wrap.id = ENTRY_ID;
+    wrap.className = 'g2-3d-entry-wrap';
+    var a = document.createElement('a');
+    a.className = 'g2-3d-entry';
+    a.href = './startrail_grade2_3d.html';
+    a.innerHTML = '<span>🌟 二年级 3D 奇幻学园（语文 + 数学）</span><span class="g2-3d-entry-badge">NEW 3D</span>';
+    wrap.appendChild(a);
+    return wrap;
+  }
+  function findMountTarget(game){
+    var nodes = game.querySelectorAll('section, div, nav');
+    for (var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      if (el.id === ENTRY_ID || el.closest('#' + ENTRY_ID)) continue;
+      var cls = (el.className && typeof el.className === 'string') ? el.className : '';
+      if (/(grade|mode|switch|entry|hero-actions|hub-head|top-switch|launcher)/i.test(cls) && el.querySelector('button, a')){
+        return { mode: 'after', el: el };
+      }
+    }
+    return { mode: 'prepend', el: game };
+  }
+  function syncEntry(){
+    var game = document.getElementById('game');
+    if (!game) return;
+    var existing = document.getElementById(ENTRY_ID);
+    if (!isHomeView(game)){
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing && game.contains(existing)) return;
+    var wrap = existing || createEntry();
+    var target = findMountTarget(game);
+    if (target.mode === 'after' && target.el.parentNode){
+      target.el.parentNode.insertBefore(wrap, target.el.nextSibling);
+    } else {
+      game.insertBefore(wrap, game.firstChild);
+    }
+  }
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', syncEntry);
+  } else {
+    syncEntry();
+  }
+  var timer = null;
+  var observer = new MutationObserver(function(){
+    if (timer) return;
+    timer = setTimeout(function(){
+      timer = null;
+      syncEntry();
+    }, 80);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 <noscript>请启用 JavaScript 进入星痕远征。</noscript>
 </body>
 </html>
