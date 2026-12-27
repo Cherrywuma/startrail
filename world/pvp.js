@@ -9,13 +9,22 @@ import {HERO,hero,img} from './meta.js'
 import {isResting} from './rest.js'
 
 const BROKERS = [
-  'wss://broker.emqx.io:8884/mqtt'.replace('8884', '8084'),
+  'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
 ]
-// 按当前站点地址自动生成专属家庭频道，避免不同部署站点互相串台
+// 自动重试原有的两条线路。校园网等限制端口时，可由双方手动选第三条。
+let route=-1
+const line=()=>route<0?(presenceRoom?.brokerIdx||0)%2:route
+function showLine(){
+  const tag=document.getElementById('lineState')
+  if(tag)tag.textContent=(presenceRoom?.ready?'已连接':'连接中，正在重试')+' · 线路 '+(line()+1)
+  const list=document.getElementById('pkPeers')
+  if(list)renderPeerList(list)
+}
 const SITE_TAG = (() => {
   try {
-    const raw = (location.host + location.pathname).toLowerCase()
+    const raw = (location.host + location.pathname.replace(/index\.html$/,'')).toLowerCase()
     let h = 2166136261
     for (let i = 0; i < raw.length; i++) h = Math.imul(h ^ raw.charCodeAt(i), 16777619) >>> 0
     return h.toString(36)
@@ -108,12 +117,12 @@ class MqttRoom {
     this.ping = null
     this.closed = false
     this.ready = false
-    this.brokerIdx = 0
+    this.brokerIdx = route<0?0:route
     this.rx = new Uint8Array(0)
   }
   connect() {
     if (this.closed) return
-    const url = BROKERS[this.brokerIdx % BROKERS.length]
+    const url = BROKERS[this.brokerIdx]
     this.onState?.('connecting', '正在感应在线对手…')
     this.rx=new Uint8Array(0)
     let settled = false
@@ -130,9 +139,9 @@ class MqttRoom {
       const retry=()=>{
         if(settled||this.closed||this.ws!==ws)return
         settled=true;clearTimeout(timer)
-        this.brokerIdx++
+        if(route<0&&this===presenceRoom)this.brokerIdx=1-this.brokerIdx
         this.onState?.('reconnecting','网络未连接，正在重试…')
-        setTimeout(()=>this.connect(),this.brokerIdx%2?900:3000)
+        setTimeout(()=>this.connect(),2500)
       }
       ws.onopen = () => {
         ws.send(buildConnect(this.clientId))
@@ -175,7 +184,7 @@ class MqttRoom {
     }
   }
   send(obj) {
-    if (!this.ws || this.ws.readyState !== 1) return
+    if (this.closed||!this.ready||!this.ws || this.ws.readyState !== 1) return
     this.ws.send(buildPublish(this.topic, JSON.stringify({ ...obj, from: this.clientId, ts: Date.now() })))
   }
   close() {
@@ -249,6 +258,10 @@ function updateBannerUI() {
 function renderPeerList(container) {
   const list = onlinePeers()
   if (!list.length) {
+    if(!presenceRoom?.ready){
+      container.innerHTML='<div class="pk-empty"><b>还没连上对战网络</b><small>若持续连接中，两台设备可一起改选同一条线路。</small></div>'
+      return
+    }
     container.innerHTML = `<div class="pk-empty"><b>⏳ 正在等另一台手机上线…</b><small>让另一个小朋友也在手机上点开桌面图标，不用复制任何链接，这里会自动显示他的名字！</small></div>`
     return
   }
@@ -379,7 +392,7 @@ export function initPvp(ctx) {
 export function startPresence() {
   if (presenceRoom) return
   const sendBeat = () => {
-    if (document.hidden || isResting()) return
+    if ((document.hidden&&!document.getElementById('pkPeers')) || isResting()) return
     presenceRoom?.send({
       type: 'here',
       player: myInfo(),
@@ -418,6 +431,8 @@ export function startPresence() {
       }
     },
     (st) => {
+      if(st!=='connected')peers.clear()
+      showLine()
       if (st === 'connected') sendBeat()
     }
   )
@@ -434,7 +449,16 @@ export function startPresence() {
     }
     if (changed) updateBannerUI()
   }, 4000)
-  addEventListener('pagehide', () => presenceRoom?.send({ type: 'bye' }))
+
+}
+
+addEventListener('pagehide', () => presenceRoom?.send({ type: 'bye' }))
+function switchLine(n){
+  presenceRoom?.send({type:'bye'})
+  presenceRoom?.close();presenceRoom=null
+  clearInterval(presenceTimer);clearInterval(pruneTimer)
+  peers.clear();route=n
+  startPresence()
 }
 
 export function refreshPvpBanner() {
@@ -469,11 +493,18 @@ export function openPvp(tip = '') {
       答对打 10 点、回 5 点。连对两题起自动发射雷霆炮，打 20 点。连对第 3 题回满血，答错或超时断连。<br>
       血量归零提前结束。先比剩余血量，再比答对数和抢答胜场。</div>
     <h2>🟢 感应到的在线对手</h2>
+    <div class="pka-feed" id="lineState"></div>
     <div id="pkPeers"></div>
+    <p class="nt">两台设备看不到彼此？选同一条线路再试。使用公共联机服务，请用游戏昵称。</p>
+    <div class="pk-subs">${['自动','线路 1 · EMQX','线路 2 · HiveMQ','线路 3 · Eclipse'].map((name,i)=>`<button class="dim" data-line="${i-1}" aria-pressed="${route===i-1}">${name}</button>`).join('')}</div>
     <p class="nt">锦标赛双方同题，其他模式各做本年级的题。</p>
   `, 'map')
 
-  renderPeerList($('#pkPeers'))
+  showLine()
+  $$('[data-line]').forEach(b=>b.onclick=()=>{
+    switchLine(+b.dataset.line)
+    $$('[data-line]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)))
+  })
   $$('[data-ps]').forEach((b) => {
     b.onclick = () => {
       S.ui()
@@ -525,7 +556,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
     curSelectedSub='arena'
     const dl=makePvpDealer('all')
     battleRoom=new MqttRoom(matchId)
-    battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
+    battleRoom.brokerIdx=line()
     battleCleanup=arena({room:battleRoom,host:isHost,sheet,$,sound:S,exit:openPvp,
       names:[esc(me.name),esc(opp.name)],rest:isResting,
       question:(result,pause)=>showQuestion(dl,result,pause)})
@@ -534,7 +565,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   if(cfg.sub==='cup'){
     curSelectedSub='cup'
     battleRoom=new MqttRoom(matchId)
-    battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
+    battleRoom.brokerIdx=line()
     battleCleanup=playCup({
       id:matchId,room:battleRoom,host:isHost,names:[esc(me.name),esc(opp.name)],
       sheet,$,$$,sound:S,rest:isResting,exit:openPvp,
@@ -717,7 +748,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
       finish(oppHp <= 0 ? `你击败了 ${opp.name}！` : '对战结束！')
     }
   })
-  battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
+  battleRoom.brokerIdx=line()
   battleRoom.connect()
 
   $('#ultBtn').onclick = () => {
