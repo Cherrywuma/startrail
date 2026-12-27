@@ -5,10 +5,9 @@
   const subjects = {zh:'语文',math:'数学',en:'英语'}
   function choices(g,s) {
     if (!Object.hasOwn(grades,g) || !Object.hasOwn(subjects,s)) return []
-    const rows = [['world','新版 · 3D 远征','上册 · 闯关与期末复习','world/?g='+g+'a#'+s]]
+    const rows = [['world','新版 · 3D 远征',+g===5&&s==='zh'?'上册 · 战斗中背诵与默写':+g===5&&s==='math'?'上册 · 战斗中练母题':'上册 · 闯关与期末复习','world/?g='+g+'a#'+s]]
     if (+g===5 || s!=='en') rows.push(['classic','旧版 · 经典闯关',+g===5?'上册与下册 · 分单元练习':'上册 · 分单元练习','#classic/'+g+'/'+s])
     if (+g===2 && s!=='en') rows.push(['school','3D 奇幻学园','二上 · 精选练习','startrail_grade2_3d.html?subject='+(s==='zh'?'chinese':'math')])
-    if (+g===5 && ['math','zh'].includes(s)) rows.unshift(['focus',s==='math'?'母题星塔':'背写星塔',s==='math'?'五上 · 例题讲解与两轮变式':'五上 · 背诵要点与默写验收','focus/?s='+s])
     return rows
   }
   function open(onClassic) {

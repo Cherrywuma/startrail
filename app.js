@@ -116,7 +116,6 @@ function home(){
   <section class="gate">
     <div class="chapter">${icon('sparkle')}<b>${u||!links.length?(junior?'二上 · '+near:'远征章节'):gradeName(links[0].grade)+links[0].subject+'直达'}</b><span></span>${u?`<small>${esc(u.title)} · ${completed}/${totalStages}</small>`:shortcut}${!u&&review?btn('direct:'+units.indexOf(review),icon('star')+' '+(old?'五下':junior?'二上':'')+near+'综合复习','quick review'):''}${u||junior?'</div><div class="swaps">':''}${swaps}</div>
     ${activities}
-    ${grade===5&&!old&&near!=='英语'?`<div class="chapter dictate">${btn('focus',near==='数学'?'母题星塔 · 举一反三':'背写星塔 · 逐课验收','quick review')}</div>`:''}
     <div class="chapter dictate">
       ${btn('entrance','年级 / 科目 / 玩法','quick review')}
       ${btn('dictate','终极默写 · 错题怪','quick review')}
@@ -465,7 +464,6 @@ function act(action,el){
   switch(a){
     case 'close':return close()
     case 'home':return home()
-    case 'focus':location.href='focus/?s='+(f.subject==='数学'?'math':'zh');return
     case 'entrance':return TrailEntry.open(chooseClassic)
     case 'dictate':return window.StarTrailUpgrade.openMenu(f.grade===2?2:5)
     case 'players':return players()

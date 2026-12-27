@@ -1,0 +1,14 @@
+.master-brief {background:#112951;border:1px solid #6baeca88;border-radius:15px;padding:12px;margin:12px auto;text-align:left}
+.master-brief b,#pan .master-title {color:#ffe2a1;font-weight:700}
+.master-brief p,#pan.master-active p {font-size:15px;line-height:1.5;margin:5px 0}
+.master-brief select,#pan.master-active input,#pan.master-active textarea {
+ display:block;width:100%;max-width:100%;padding:10px;border-radius:10px;border:1px solid #74c5df;
+ background:#08142d;color:#fff;font:16px/1.5 system-ui;user-select:text;-webkit-user-select:text;touch-action:auto
+}
+#pan.master-active {max-height:80dvh;overscroll-behavior:contain}
+#pan.master-active .tt {display:flex;align-items:center;justify-content:space-between}
+#pan.master-active .dim {padding:6px 12px;width:auto;margin:0}
+#pan.master-active .master-note {background:#fff1cd;color:#35250c;padding:12px;border-radius:12px;line-height:1.7;font:600 19px/1.7 serif}
+#master-msg {color:#ffca93;line-height:1.5}
+#master-msg:empty {display:none}
+#pan.master-active .gold {width:100%;font-size:17px;margin:0}
