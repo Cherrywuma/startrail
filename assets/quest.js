@@ -15,13 +15,13 @@ function sayLine(data,l,cue,phase,level){
   return {kind:'say',phase,id:lid('l',l),said:lid('l',l),text:l.en,zh:l.zh,key:l.key,cue:cue?.en,cueZh:cue?.zh,partner:!!cue,level}
 }
 function pickLine(data,l){
-  const others=shuffled((data.pages||data.stages).flatMap(s=>s.lines).filter(x=>x.zh!==l.zh)).sort((a,b)=>Math.abs(a.zh.length-l.zh.length)-Math.abs(b.zh.length-l.zh.length)).slice(0,6)
-  return {kind:'pick',phase:'trans',id:lid('h',l),audio:l.en,prompt:'听一听，是什么意思？',answer:l.zh,options:shuffled([l.zh,...shuffled(others).slice(0,2).map(x=>x.zh)]),tip:l.en,wait:9}
+  const others=shuffled([...new Set((data.pages||data.stages).flatMap(s=>s.lines.map(x=>x.zh)).filter(zh=>zh!==l.zh))]).sort((a,b)=>Math.abs(a.length-l.zh.length)-Math.abs(b.length-l.zh.length)).slice(0,6)
+  return {kind:'pick',phase:'trans',id:lid('h',l),audio:l.en,prompt:'听一听，是什么意思？',answer:l.zh,options:shuffled([l.zh,...shuffled(others).slice(0,2)]),tip:l.en,wait:9}
 }
 const tilesLine=l=>({kind:'tiles',phase:'trans',id:lid('t',l),audio:l.en,en:l.en,answer:l.chunks,tip:l.zh,wait:28})
 function pickWord(data,w){
-  const all=Object.keys(data.meaning).filter(x=>data.meaning[x]!==data.meaning[w])
-  return {kind:'pick',phase:'warm',id:'c:'+w,audio:w,prompt:'听到的单词是什么意思？',answer:data.meaning[w],options:shuffled([data.meaning[w],...shuffled(all).slice(0,2).map(x=>data.meaning[x])]),tip:w,wait:8}
+  const all=[...new Set(Object.values(data.meaning).filter(zh=>zh!==data.meaning[w]))]
+  return {kind:'pick',phase:'warm',id:'c:'+w,audio:w,prompt:'听到的单词是什么意思？',answer:data.meaning[w],options:shuffled([data.meaning[w],...shuffled(all).slice(0,2)]),tip:w,wait:8}
 }
 function growth(data,w,part){
   const b=data.bank[w],x=b[part]
