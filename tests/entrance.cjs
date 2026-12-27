@@ -56,3 +56,10 @@ test('三个大厅引用共享入口',()=>{
     assert.match(html,/entrance\.css\?v=/)
   }
 })
+test('二下三科均可从共享入口进入 3D 下册',()=>{
+ for(const s of ['zh','math','en']){
+   const m=menu()
+   m.click('2',s,'spring')
+   assert.equal(m.location.href,base+'world/?g=2b#'+s)
+ }
+})

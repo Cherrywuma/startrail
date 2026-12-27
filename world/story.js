@@ -1,5 +1,6 @@
 // 剧情：每关开场 i、首领登场 b、通关 o。说话的人：h 主角 m 向导(小墨/小星芽) y 老师(云笈先生/泡泡猫头鹰) v 反派 b 首领 n 旁白
-import {isG2} from './grades.js'
+import {LV} from './levels.js'
+import {isG2,isSpring} from './grades.js'
 const T=s=>s.trim().split('\n').map(l=>{const[a,...t]=l.trim().split('：');return[a,t.join('：')]})
 
 const PRO5=T(`n：很高很高的夜空里，有一座星塔。塔顶的星核，照亮三块大陆。
@@ -261,6 +262,14 @@ h：其实学习就像玩冒险游戏一样有趣，你也和我们一起玩吧�
 m：太好啦！迷糊云大王变成了一朵笑眯眯的彩虹云！
 y：恭喜你，勇敢的小冒险家！从今天起，你就是「童话国守护星」！`)
 
+if(isSpring){
+  for(const key of Object.keys(LAND2)) LAND2[key][1]=LAND2[key][1].replace('二上','二下').replace('2025新版','')
+  for(const l of LV) R2[l.id]=[
+    'm：下一站，'+l.t+'！一起找回星愿碎片吧。',
+    'b：想拿到最后的碎片？先过我的考验！',
+    'y：闯关成功！说说刚才哪道题最难，你是怎么想的？'
+  ]
+}
 export const PRO=isG2?PRO2:PRO5
 export const LAND=isG2?LAND2:LAND5
 export const STORY=Object.fromEntries(Object.entries(isG2?R2:R5).map(([k,v])=>[k,v.map(T)]))

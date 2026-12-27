@@ -1,5 +1,5 @@
 // 选择题、填空题：都由程序判对错；表达题：讲完对照要点打勾。支持按年级自动切换五年级/二年级题库
-import {isG2} from './grades.js'
+import {isSpring,isG2} from './grades.js'
 import {ZH} from './q/zh.js'
 import {ZH2} from './q/zh2.js'
 import {EN} from './q/en.js'
@@ -7,7 +7,9 @@ import {EN2} from './q/en2.js'
 import {OLD,XZ} from './q/old.js'
 import {FILL} from './q/fill.js'
 import {SAY} from './q/say.js'
-import {G2_PACKS,G2_ZH,G2_EN,G2_XZ,G2_FILL,G2_SAY,G2_MATH_C} from './q/g2.js'
+import * as autumn from './q/g2.js'
+import * as spring from './q/spring.js'
+export const {G2_PACKS,G2_ZH,G2_EN,G2_XZ,G2_FILL,G2_SAY,G2_MATH_C}=isSpring?spring:autumn
 import './q/math.js'
 const CODE={词语成语:'c',句子修辞:'j',课文理解:'k',习作常识:'x',古诗文:'p',语法:'g',词汇:'v',句型:'t',情景:'s',语音:'y',阅读:'r',概念辨析:'m'}
 const lines=s=>(s||'').split('\n').filter(l=>l.trim())
@@ -25,7 +27,7 @@ const EW=id=>secs(id,s=>s.k==='e'&&/^w\d?$/.test(s.id)).filter(f=>isG2||AU(f[0])
 const parts=s=>s.replace(/（.*?）|\(.*?\)|…/g,'').split(/[；，、;,\/]/).map(x=>x.trim()).filter(Boolean),clash=(a,b)=>parts(a).some(x=>parts(b).some(y=>x===y||x.length>1&&y.includes(x)||y.length>1&&x.includes(y)))
 const near=(a,L,key,n,r)=>{const cs=new Set(key(a).toLowerCase().split(/\W+/).length>2?key(a).toLowerCase().split(/\W+/):[...key(a)]),out=[];for(const x of L.map(x=>[[...cs].filter(c=>c&&key(x).toLowerCase().includes(c)).length/Math.sqrt(key(x).length+1)+r()*.5,x]).sort((p,q)=>q[0]-p[0]).map(x=>x[1]))if(out.length<n&&x!==a&&x[0]!==a[0]&&!clash(x[1],a[1])&&!out.some(y=>y[0]===x[0]||clash(y[1],x[1])))out.push(x);return out}
 const word=x=>!/ /.test(x[0]),kin=(L,a)=>{const s=L.filter(x=>word(x)===word(a));return s.length>5?s:L}
-const POET={示儿:'陆游',题临安邸:'林升',己亥杂诗:'龚自珍',游子吟:'孟郊',山居秋暝:'王维',枫桥夜泊:'张继',早春呈水部张十八员外:'韩愈',渔歌子:'张志和',观书有感:'朱熹',少年中国说:'梁启超',梅花:'王安石',小儿垂钓:'胡令能',登鹳雀楼:'王之涣',望庐山瀑布:'李白',江雪:'柳宗元',夜宿山寺:'李白'},DYN={陆游:'宋代',林升:'宋代',朱熹:'宋代',王安石:'宋代',龚自珍:'清代',梁启超:'清代末年',孟郊:'唐代',王维:'唐代',张继:'唐代',韩愈:'唐代',张志和:'唐代',胡令能:'唐代',王之涣:'唐代',李白:'唐代',柳宗元:'唐代'},ttl=f=>f[2].replace(/[《》]/g,'')
+const POET={咏柳:'贺知章',村居:'高鼎',绝句:'杜甫',晓出净慈寺送林子方:'杨万里',示儿:'陆游',题临安邸:'林升',己亥杂诗:'龚自珍',游子吟:'孟郊',山居秋暝:'王维',枫桥夜泊:'张继',早春呈水部张十八员外:'韩愈',渔歌子:'张志和',观书有感:'朱熹',少年中国说:'梁启超',梅花:'王安石',小儿垂钓:'胡令能',登鹳雀楼:'王之涣',望庐山瀑布:'李白',江雪:'柳宗元',夜宿山寺:'李白'},DYN={贺知章:'唐代',高鼎:'清代',杜甫:'唐代',杨万里:'宋代',陆游:'宋代',林升:'宋代',朱熹:'宋代',王安石:'宋代',龚自珍:'清代',梁启超:'清代末年',孟郊:'唐代',王维:'唐代',张继:'唐代',韩愈:'唐代',张志和:'唐代',胡令能:'唐代',王之涣:'唐代',李白:'唐代',柳宗元:'唐代'},ttl=f=>f[2].replace(/[《》]/g,'')
 const PL=()=>PL.c??=(isG2?['zh1','zh3','zh4','zh5','zh7','zh9']:['zh4','zh6','zh7','zh8','zh9']).flatMap(id=>secs(id,s=>s.k==='t')).filter((f,i,a)=>a.findIndex(g=>g[0]===f[0])===i),bare=s=>s.replace(/[，。？！]/g,'')
 const enAudio=w=>{const a=AU(w);return a?{c:[a]}:{tts:w}}
 const GEN={

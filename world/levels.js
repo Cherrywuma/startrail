@@ -3,7 +3,7 @@
 // 五年级 foes：g石傀 e浮石眼 w石兽 b飞蝠 k持盾卫士 m幽灵法师 c铁甲蟹
 // 二年级 foes：s果冻史莱姆 u发条木偶 o捣蛋泡泡怪 d积木卫兵 b飞蝠 m云朵法师
 // mis：c清场 h守护 p破阵 r落石奔跑
-import {isG2} from './grades.js'
+import {GRADE,isG2,isSpring} from './grades.js'
 const Z=(k,m,v)=>({k,m,v})
 
 const LV5=[
@@ -67,6 +67,23 @@ const LV2=[
 {id:'m6',n:'第六单元',t:'有余数的除法',name:'装箱星愿港',z:[Z('toy','day'),Z('garden','dawn'),Z('academy','day')],zn:['满箱积木港','余数彩虹桥','星愿奇巧屋'],foes:['suo','dsu','oud'],mis:'hcpcc',b:['block','余数小巨人']},
 {id:'mX',n:'期末大考',t:'二上数学全册',name:'积木妙算大闯关',fin:1,z:[Z('toy','day'),Z('candy','gold'),Z('academy','cloud')],zn:['彩虹积木城','糖果算珠桥','星愿妙算塔'],foes:['dso','oud','usd'],mis:'chpcc',b:['dragon','七彩积木龙']}]
 
+if(isSpring){
+  const titles={
+    zh:['春天的发现','关爱与劳动','神州与节日','想象的翅膀','寓言与思考','自然的秘密','改变与成长','远古传说','古诗接龙'],
+    en:["Where's Kitty?",'Dinner is ready!','We all like PE!','I have big eyes','Can you?',"Let's go shopping",'Summer',"Don't push, please!"],
+    m:GRADE.mathNames
+  }
+  const names={zh:'故事林',en:'彩虹岛',m:'积木城'}
+  LV2.splice(-1,0,{...LV2.find(l=>l.id==='m1'),id:'m7',n:'第七单元',z:[Z('garden','day'),Z('toy','gold'),Z('academy','cloud')]})
+  for(const l of LV2){
+    const [,s,u]=l.id.match(/^(zh|en|m)(.+)$/)
+    if(l.fin){l.t=l.t.replace('二上','二下');continue}
+    l.t=titles[s][u-1]
+    l.name=names[s]+' · '+u
+    l.zn=['探路溪谷','星愿小桥','守护者之门']
+    l.b=[l.b[0],names[s]+'守卫']
+  }
+}
 export const LV=isG2?LV2:LV5
 LV.forEach((l,i)=>{l.i=i;l.sub=l.id[0]==='z'?'zh':l.id[0]==='e'?'en':'math';const u=+l.id.replace(/\D/g,'')||0;l.tier=l.fin?9:u;l.z.forEach((z,j)=>{z.s=i*3+j+1;if(z.v===undefined)delete z.v;if(!z.m)delete z.m})})
 export const SUB={zh:'语文',en:'英语',math:'数学'}

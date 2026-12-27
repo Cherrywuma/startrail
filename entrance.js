@@ -6,6 +6,7 @@
   function choices(g,s) {
     if (!Object.hasOwn(grades,g) || !Object.hasOwn(subjects,s)) return []
     const rows = [['world','新版 · 3D 远征',+g===5&&s==='zh'?'上册 · 战斗中背诵与默写':+g===5&&s==='math'?'上册 · 战斗中练母题':'上册 · 闯关与期末复习','world/?g='+g+'a#'+s]]
+    if (+g===2) rows.push(['spring','新版 · 3D 远征（下册）',{zh:'8 个单元 · 阅读、听写与古诗',math:'7 个单元 · 图解与变式',en:'译林 2B · 听说与拼写'}[s],'world/?g=2b#'+s])
     if (+g===5 || s!=='en') rows.push(['classic','旧版 · 经典闯关',+g===5?'上册与下册 · 分单元练习':'上册 · 分单元练习','#classic/'+g+'/'+s])
     if (+g===2 && s!=='en') rows.push(['school','3D 奇幻学园','二上 · 精选练习','startrail_grade2_3d.html?subject='+(s==='zh'?'chinese':'math')])
     return rows
@@ -51,7 +52,7 @@
       // The 3D router consumes the hash only at startup.
       const samePage=target.pathname===location.pathname && target.search===location.search
       location.href=target.href
-      if(samePage && key==='world') location.reload()
+      if(samePage && (key==='world'||key==='spring')) location.reload()
     }
     draw()
     box.showModal()

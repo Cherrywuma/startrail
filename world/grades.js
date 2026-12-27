@@ -60,6 +60,15 @@ export const GRADES = [
   { id: '6b', label: '六年级下册', short: '六下', grade: 6, term: 2, ready: false }
 ]
 
+const spring=GRADES.find(g=>g.id==='2b')
+Object.assign(spring,{
+  ready:true,title:'星愿童话远征 · 二下',subtitle:'统编语文 · 苏教数学 · 译林英语',
+  saveKey:'world.g2b.v1',runKey:'world.g2b.run',inkKey:'world.g2b.ink',theme:'g2',
+  mathPrefix:'sj-new-2b-m',rules:{...GRADES.find(g=>g.id==='2a').rules},
+  units:{zh:[1,2,3,4,5,6,7,8,9],en:[1,2,3,4,5,6,7,8],math:[1,2,3,4,5,6,7]},
+  editions:{zh:'统编二下',math:'苏教二下',en:'译林2B'},
+  mathNames:['厘米和米','简单的数量关系（二）','两位数乘、除以一位数','数据分类（二）','认识四位数','两、三位数的加法和减法','图形的初步认识（三）']
+})
 const GRADE_KEY = 'world.grade'
 
 function resolveGrade() {
@@ -68,7 +77,7 @@ function resolveGrade() {
     if (q) {
       const hit = GRADES.find(g => g.id === q && g.ready)
       if (hit) {
-        localStorage[GRADE_KEY] = hit.id
+        try { localStorage[GRADE_KEY] = hit.id } catch {}
         return hit
       }
     }
@@ -81,7 +90,8 @@ function resolveGrade() {
 
 export const GRADE = resolveGrade()
 export const GRADE_ID = GRADE.id
-export const isG2 = GRADE_ID === '2a'
+export const isG2 = GRADE.grade === 2
+export const isSpring = GRADE_ID === '2b'
 
 export function setGrade(id, hash = '') {
   const hit = GRADES.find(g => g.id === id && g.ready)

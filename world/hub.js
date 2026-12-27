@@ -35,6 +35,11 @@ function day(){const l=realmLv(today()),run=theRun(),on=run?.day===today(),done=
  const cw=()=>wireCrew(()=>{const a=$('.crew').scrollLeft;$('#cw').innerHTML=crew();$('.crew').scrollLeft=a;cw()});cw();$('#go').onclick=()=>C.start(l,on?run:null)}
 // ───── 期末模拟大战 ─────
 const EX=isG2?{zh:['13 道选择题（字词、课文、阅读），52 分','4 道填空题，16 分','听写 8 个二上重点词，16 分','默写 4 句二上古诗，16 分'],en:['13 道选择题（听力、情景、对话），52 分','4 道填空题，16 分','写 8 个译林二上单词，16 分','写 4 个重点句型，16 分'],math:['六个单元 20 题，每题 5 分','表内乘除法、三位数、元角分与有余数除法']}:{zh:['12 道选择题（有一篇阅读），36 分','3 道填空题，9 分','听写 10 个词语，20 分','默写 5 句诗，20 分','3 道问答题，15 分'],en:['16 道选择题（听力、语法、阅读），48 分','4 道填空题，12 分','写 10 个单词，20 分','写 5 个句子，20 分'],math:['八个单元 25 题，每题 4 分','一半是概念辨析，程序自动判分']}
+if(GRADE.id==='2b'){
+  EX.zh=EX.zh.map(x=>x.replace('二上','二下'))
+  EX.en=EX.en.map(x=>x.replace('二上','二下'))
+  EX.math=['七个单元 20 题，每题 5 分','测量、倍数、乘除、分类、四位数、加减与图形']
+}
 const line=H=>{const n=H.length,x=i=>n<2?150:14+272*i/(n-1),y=s=>8+(100-s)*.62;return`<svg viewBox="0 0 300 86" class="ln"><path d="M0 ${y(90)}H300M0 ${y(60)}H300" class="g"/><path d="${H.map((e,i)=>(i?'L':'M')+x(i)+' '+y(e.s)).join('')}" class="l"/>${H.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.s)}" r="4.500"/><text x="${x(i)}" y="${y(e.s)+(e.s>50?18:-9)}">${e.s}</text>`).join('')}</svg>`}
 function exam(){const run=theRun();page('exam',`<div class="land"><h1 class="s">${GRADE.short}期末模拟大战</h1><p>像真的期末卷一样出题，选择、填空、听写、阅读都有，每个单元都考。听力和听写最多放两遍，只算第一次写的。打完看哪里弱。</p></div>${Object.entries(SUB).map(([k,n])=>{const H=(save.exam[k]||[]).slice(-8),b=Math.max(0,...(save.exam[k]||[]).map(e=>e.s)),on=run?.id==='ex-'+k;return`<section class="ex" style="background-image:linear-gradient(#0a1230c9,#0a1230f2),${bgOf(k,{zh:'zhX',en:'enX',math:'mX'}[k])}"><h2 class="s">${n}（${GRADE.editions[k]}）　${b?`最高 ${b} 分`:'还没考过'}</h2>${H.length?line(H):`<p>${EX[k].join('<br>')}</p>`}<button class="gold" data-x="${k}">${on?'接着考':'开始'+n+'模拟'}${on?'':k==='math'?'（约 15 分钟）':'（约 25 分钟）'}</button></section>`}).join('')}<p class="nt">中途退出会保存，下次从那一段接着考。</p>`)
  $$('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;C.start(C.examLv(k),run?.id==='ex-'+k?run:null)})}
