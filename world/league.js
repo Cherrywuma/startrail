@@ -1,0 +1,220 @@
+import {progress,outfit,options,advance,createMatch,layout,chooseMaps,guide,objectives,prizes,rewardInfo,shot,verdict} from './league-rules.js'
+import {deck} from './cup.js'
+import {portrait,stageView} from './league-view.js'
+import {hush} from './listen.js'
+
+export function kit(save,keep,$,train){
+  const root=$('#locker')
+  const stat=progress(save)
+  if(stat.high>(save.uniformBest||0)){save.uniformBest=stat.high;keep()}
+  let selected=outfit(save),preview=[...selected]
+  root.innerHTML=`<summary>我的队员与换装 · 已解锁 ${options.flat().filter(o=>o[1]<=stat.high).length} / 18</summary>
+    <div class="locker"><img id="model" alt="队员试装"><div><b id="wear"></b><br><small id="unlockInfo"></small></div></div>
+    <small>去练功房或远征认真答题，累计答对够数且近期正确率达到 80% 才能换装。PK 不计入解锁，装备不加伤害。</small>
+    <div class="info2">最近 90 个练习日答对 ${stat.n} 题 · 各项最近记录合计正确率 ${stat.rate}%</div>
+    ${options.map((list,k)=>`<b>${['队员','作战服','武器外观'][k]}</b><div class="selection">${list.map(([n,need],i)=>`<button class="dim" data-lock="${Number(need>stat.high)}" data-kit="${k}-${i}">${n}${need>stat.high?' · '+need+'题':''}</button>`).join('')}</div>`).join('')}
+    <button id="practiceNow" class="gold">去练功房解锁</button>`
+  function draw(note){
+    $('#wear').textContent=preview.map((v,k)=>options[k][v][0]).join(' · ')
+    $('#unlockInfo').textContent=note
+    root.querySelectorAll('[data-kit]').forEach(b=>{
+      const [k,i]=b.dataset.kit.split('-').map(Number)
+      b.setAttribute('aria-pressed',String(selected[k]===i))
+    })
+    try{$('#model').src=portrait(document.createElement('canvas'),preview)}catch{$('#model').alt='试装预览暂不可用'}
+  }
+  root.ontoggle=()=>{if(root.open&&root.isConnected&&!$('#model').src)draw('当前装备 · 点击下方名称试装')}
+  root.querySelectorAll('[data-kit]').forEach(b=>b.onclick=()=>{
+    const [k,i]=b.dataset.kit.split('-').map(Number),need=options[k][i][1]
+    preview=[...selected];preview[k]=i
+    if(stat.high<need){
+      draw('仅试穿 · 还需答对 '+Math.max(0,need-stat.n)+' 题，'+(stat.missing?'至少再练 '+stat.missing+' 题，':'')+'近期正确率达到 80%。')
+    }else{
+      save.outfit=selected=[...preview];keep();draw('已装备 · 下局生效')
+    }
+  })
+  $('#practiceNow').onclick=train
+}
+
+const validLook=a=>options.map((list,k)=>Number.isInteger(a?.[k])&&list[a[k]]?a[k]:0)
+const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
+export function league({room,id,host,names,looks,$,sheet,question,exit,sound,rest,save,keep}){
+  const i=host?0:1,questions=deck(id),now=()=>performance.now()
+  let s=createMatch(id),peer,closed=false,last=0,prev=now(),opened=prev,phase='',asking=false,reading=false,
+    rushStart=0,view,connected=false,report=false,ending=false,timer,failed=[],personal=null,seenShot=0,seenDown=0,prevHp=100
+  const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
+  sheet(`<div class="lg">
+    <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
+    <div id="link2" role="status">等待另一台设备连接…</div>
+    <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
+    <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
+    <div id="vote" class="voting"></div>
+    <div id="rush" hidden></div>
+    <div id="mission" hidden>
+      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="camera">俯视地图</button></div>
+      <div class="scene"><canvas id="field"></canvas><span id="aim">＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
+      <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
+      <div class="row3"><button class="gold" id="run2">答题移动</button><button class="gold" id="load2">答题装弹</button><button class="gold" id="guard2">答题防守</button></div>
+      <button class="dim" id="fire2" style="width:100%">开火</button>
+      <small>按住右上小地图移动，或用方向键。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。镜头自动瞄准，开火需在 11 米内。</small>
+      <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。移动 +8 秒，装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
+    </div>
+    <div id="personal" hidden><b id="briefing"></b><div class="pka-q" id="pkQ"></div></div>
+    <div id="report2" hidden></div></div>`,'map')
+  const el=k=>$('#'+k),write=(k,v)=>{const e=el(k);if(e.textContent!==String(v))e.textContent=v}
+  const keys=new Set(),radar=el('radar2')
+  let pointer=null
+  function idle(){keys.clear();pointer=null;input.x=input.z=0}
+  function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&input.seq===s.p[i].seq}
+  function key(e){
+    if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
+    if(e.type==='keyup')keys.delete(e.key)
+    else if(usable()){e.preventDefault();keys.add(e.key)}
+    input.x=+keys.has('ArrowRight')-keys.has('ArrowLeft')
+    input.z=+keys.has('ArrowDown')-keys.has('ArrowUp')
+  }
+  function steer(e){
+    if(!usable()||!radar.hasPointerCapture(e.pointerId))return
+    const b=radar.getBoundingClientRect()
+    pointer={x:22*((e.clientX-b.left)/b.width-.5),z:18*((e.clientY-b.top)/b.height-.5)}
+  }
+  radar.onpointerdown=e=>{radar.setPointerCapture(e.pointerId);steer(e)}
+  radar.onpointermove=steer;radar.onlostpointercapture=idle
+  addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',idle)
+  function close(){
+    if(closed)return
+    closed=true;clearInterval(timer);view?.dispose();hush();room.close()
+    removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',idle)
+  }
+  function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}
+  el('leaveLeague').onclick=()=>leave(report?'':'已退出，练习记录保留。')
+  el('camera').onclick=()=>write('camera',view?.toggle()?'第一人称':'俯视地图')
+  function act(cmd){idle();input.seq++;input.cmd=cmd}
+  function ask(cmd,label){
+    if(!usable())return
+    asking=input.busy=true;idle()
+    write('briefing',label+' · 个人题，前 12 秒受保护')
+    el('mission').hidden=true;el('personal').hidden=false
+    question((ok,review,x)=>{
+      if(closed||!asking)return
+      if(!reading){
+        act(ok?cmd:'miss')
+        ok?sound.get():sound.bad()
+        if(!ok&&x)failed.push(x)
+      }
+      reading=review
+      if(review)return
+      asking=input.busy=false
+      el('personal').hidden=true;el('pkQ').innerHTML='';el('mission').hidden=s.mode!=='play'
+      el('menu').scrollTop=0
+    },v=>{input.listening=v})
+    el('menu').scrollTop=0
+  }
+  el('run2').onclick=()=>ask('move','答对获得 8 秒动力')
+  el('load2').onclick=()=>ask('load','答对装入一发')
+  el('guard2').onclick=()=>ask('guard','答对获得护盾')
+  el('fire2').onclick=()=>{if(usable()&&!shot(s,i))act('fire')}
+  function finish(){
+    if(report)return
+    report=true;idle();hush();view?.dispose();view=null
+    const a=s.p[i]
+    save.leagueLast={right:a.right,total:a.tries,fast:a.fast,score:a.score}
+    keep()
+    el('report2').hidden=false
+    el('report2').innerHTML=`<h2>${verdict(s,i)}</h2>
+      <p>个人题答对 ${a.right} / ${a.tries} · 抢答胜出 ${a.fast} 次 · 复活 ${a.down} 次</p>
+      <h3>我的错题与漏答</h3>${failed.length?failed.map(x=>`<div class="card q tx">${x.pic||''}${x.q}<br><b>正确答案：${x.t}</b><p>${x.why||''}</p></div>`).join(''):'没有已记录的错题。'}
+      <button id="backLeague" class="gold">返回双人 PK</button>`
+    el('backLeague').onclick=()=>leave('')
+    write('leaveLeague','返回');write('roundName','三场总成绩')
+  }
+  function paint(){
+    const a=s.p[i],b=s.p[1-i],m=layout(s.map),q=questions[s.round]
+    if(report)return
+    for(const [k,p] of [a,b].entries()){
+      el('hp'+k).value=p.hp;write('score'+k,p.score+' 分 · '+p.hp+' 血 · 对 '+p.right+' 题')
+    }
+    const next=s.mode+s.stage+'-'+s.round
+    if(phase!==next){
+      phase=next;idle();el('menu').scrollTop=0
+      for(const [k,visible] of Object.entries({mission:s.mode==='play'&&!asking,personal:s.mode==='play'&&asking,vote:s.mode==='vote',rush:['rush','reveal'].includes(s.mode)}))el(k).hidden=!visible
+      if(s.mode==='end'){finish();return}
+      if(s.mode==='vote'){
+        el('vote').innerHTML=`<h2>选一张地图</h2><small>三场各 5 分钟，另有九次公共抢答。个人答对满 15 题才能争冠。两票不同则从两票中选一张。</small>`+
+          chooseMaps(id,s.stage).map((n,k)=>{const f=layout(n);return `<button class="dim" data-vote="${k}" style="--edge:#${f.theme[2].toString(16).padStart(6,'0')}">${f.name} · ${objectives[f.mode]}<small>${guide[f.mode]} 避开${f.theme[3]}。</small></button>`}).join('')
+        el('vote').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+          if(rest()||s.mode!=='vote')return
+          input.stage=s.stage;input.vote=+btn.dataset.vote
+          el('vote').querySelectorAll('button').forEach(v=>v.setAttribute('aria-pressed',String(v===btn)))
+        })
+      }else if(s.mode==='rush'){
+        hush();sound.ui();rushStart=now()
+        el('rush').innerHTML=`<small>公共抢答 ${s.round+1} / 9 · ${q.group} · 同题比速度</small><b>${q.q}</b>`+
+          q.options.map((v,k)=>`<button class="dim" data-rush="${k}">${'ABC'[k]}　${v}</button>`).join('')+'<span id="feedback">每人一次机会，答错也要等对手完成。</span>'
+        el('rush').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+          const ms=Math.round(now()-rushStart)
+          if(input.round===s.round||s.mode!=='rush'||ms>(15+s.p[i].extra)*1000||!connected||rest())return
+          input.round=s.round;input.pick=+btn.dataset.rush;input.ms=ms
+          el('rush').querySelectorAll('button').forEach(v=>v.disabled=true)
+          write('feedback',q.options[input.pick]===q.answer?'答对！等对方提交。':'正确答案：'+q.answer+' · 等对方提交。')
+        })
+      }else if(s.mode==='reveal'){
+        if(!a.correct)failed.push({q:q.q,t:q.answer})
+        a.correct?sound.get():sound.bad()
+        el('rush').innerHTML=`<b>${q.q}</b><p>正确答案：${q.answer}</p><strong>${a.prize>=0?'抢答获奖 · '+prizes[a.prize]+' · '+rewardInfo[a.prize]:a.correct?'答对 +8 分':a.pick<0?'本次超时':'再接再厉'}</strong>
+          <small>${b.prize>=0?'对手获得 '+prizes[b.prize]:'下一题继续争取'} · 即将回到战场</small>`
+      }else if(s.mode==='play'){
+        if(!view)view=stageView(el('field'),radar,i,looks.map(validLook))
+        write('leagueGoal',objectives[m.mode]+' · '+m.name)
+        if(asking&&input.listening)el('normal')?.click()
+      }
+    }
+    write('roundName','第 '+(s.stage+1)+' 场 / 3 · '+(s.mode==='play'?'个人答对 '+a.right+'/15':s.mode==='vote'?'地图投票':'公共竞答'))
+    write('clock',s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
+    if(s.mode!=='play')return
+    view?.update(s)
+    if(a.shots>seenShot)sound.gun()
+    if(a.down>seenDown||a.hp<prevHp)sound.hurt()
+    seenShot=a.shots;seenDown=a.down;prevHp=a.hp
+    write('duelMsg',m.mode===1&&s.flag>=0?(s.flag===i?'已夺旗！回到金圈。':'对手已夺旗，阻止对方回营！'):guide[m.mode])
+    write('stock','动力 '+a.fuel.toFixed(1)+' 秒 · 弹药 '+a.ammo+'/4 · 连对 '+a.combo+' · 复活 '+a.down)
+    write('effect',[a.protect&&'保护 '+Math.ceil(a.protect)+'秒',a.shield&&'护盾',a.freeze&&'冰冻',a.hidden&&'隐身',a.heavy&&'重炮',a.reflect&&'反弹盾',a.life&&'复活石',a.extra&&'沙漏',a.jam&&'受干扰',a.hurt&&'机关命中'].filter(Boolean).join(' · ')||'躲避'+m.theme[3]+' · 移动和攻击分别答题')
+    const reason=shot(s,i)
+    write('fire2',reason||'锁定对手 · 开火')
+    for(const k of ['run2','load2','guard2','fire2'])el(k).disabled=!usable()||(k==='fire2'&&!!reason)
+  }
+  room.onMsg=m=>{
+    if(closed||m.host!==!host)return
+    if(m.type==='leagueQuit'){if(!report){close();exit('对方退出了本场比赛。')}return}
+    if(m.type!=='league1')return
+    if(host){if(!Number.isSafeInteger(m.input?.seq))return;peer=m.input}
+    else{
+      if(!Array.isArray(m.s?.p)||m.s.p.length!==2||!Number.isInteger(m.s.map)||m.s.map<0||m.s.map>=120)return
+      if(!['vote','play','rush','reveal','end'].includes(m.s.mode)||!Number.isInteger(m.s.stage)||m.s.stage<0||m.s.stage>2||
+        !Number.isInteger(m.s.round)||m.s.round<0||m.s.round>=(['rush','reveal'].includes(m.s.mode)?9:10)||
+        m.s.p.some(p=>!p||!['right','tries','fast','score','down','fuel','hp','x','z','gate','extra','seq'].every(k=>Number.isFinite(p[k]))))return
+      s=m.s;peer={paused:m.paused}
+    }
+    last=now()
+  }
+  function tick(){
+    if(closed)return
+    const t=now(),dt=(t-prev)/1000;prev=t
+    if(rest())opened=t
+    if(!report&&t-Math.max(last,opened)>35000&&!rest())return leave('联机中断，请在同一条线路重新邀请。')
+    input.paused=rest()||document.hidden
+    connected=!!last&&t-last<2000&&!input.paused&&!peer.paused
+    if(!connected&&s.mode==='rush')rushStart+=dt*1000
+    if(!connected||asking)idle()
+    else if(pointer){input.x=pointer.x-s.p[i].x;input.z=pointer.z-s.p[i].z}
+    if(host&&connected&&!report)advance(s,[input,peer],dt,questions[s.round])
+    room.send({type:'league1',host,...(host?{s,paused:input.paused}:{input})})
+    if(report&&t-ending>6000){close();return}
+    el('link2').hidden=connected||report
+    if(!connected)write('link2',input.paused||peer?.paused?'暂停中 · 等双方回到游戏':'正在同步，请保持两台设备在前台…')
+    if(last)paint()
+    if(report&&!ending)ending=t
+  }
+  timer=setInterval(tick,100);room.connect()
+  return close
+}

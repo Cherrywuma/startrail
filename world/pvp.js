@@ -1,3 +1,5 @@
+import {kit,league} from './league.js'
+import {outfit} from './league-rules.js'
 // 双人跨年级实时对战（二年级 vs 五年级）：打开游戏自动感应彼此在线，一键发起/接受 PK，零复制零输码
 // 采用纯前端零依赖 MQTT over WebSocket 公共通道（多节点自动容灾），无需自建服务器
 import {playCup,compare} from './cup.js'
@@ -209,6 +211,7 @@ let pendingInvite = null
 const peers = new Map() // clientId -> { player, status, lastSeen }
 
 const SUB_OPT = [
+  ['league','全境对抗 · 三场联赛','15 分钟实战 + 9 轮抢答 · 选人换装'],
   ['arena','机甲追击 · 3D 实战','同图追击 · 答题移动和装弹'],
   ['cup','🏆 人文历史锦标赛','同题抢答 · 雷霆炮 · 连对回血'],
   ['all', '全科混战', '语数英轮番'],
@@ -221,7 +224,7 @@ const subName = (k) => SUB_OPT.find((x) => x[0] === k)?.[1] || '全科混战'
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const defaultNick = () => (saveRef?.pkName || (isG2 ? '二年级小勇士' : '五年级大侠'))
 const myInfo = () => ({
-  cup: 1, arena: 1,
+  cup: 1, arena: 1, league:1, outfit:outfit(saveRef||{}),
   name: defaultNick(),
   grade: GRADE.short,
   gradeId: GRADE.id,
@@ -248,10 +251,10 @@ function updateBannerUI() {
   const other = list.find((p) => p.player.gradeId !== GRADE.id) || list[0]
   if (other) {
     btn.classList.add('live')
-    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>可以邀请对方进入机甲战场</small></span><u>发起 PK ›</u>`
+    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>可以邀请对方进入全境对抗</small></span><u>发起 PK ›</u>`
   } else {
     btn.classList.remove('live')
-    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>机甲追击 · 答题解锁移动和开火</small></span><u>去看看 ›</u>`
+    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>全境对抗 · 平时认真练习，解锁队员和战服</small></span><u>去看看 ›</u>`
   }
 }
 
@@ -281,6 +284,7 @@ function renderPeerList(container) {
       S.get()
       const target = list.find((x) => x.id === b.dataset.chal)
       if (!target) return
+      if(curSelectedSub==='league'&&target.player.league!==1){openPvp('请对方刷新游戏，更新后即可参加全境对抗。');return}
       if(curSelectedSub==='arena'&&target.player.arena!==1){openPvp('请对方刷新游戏，更新后即可参加机甲追击。');return}
       if(curSelectedSub==='cup'&&target.player.cup!==1){
         openPvp('请对方刷新游戏，更新后即可参加锦标赛。');return
@@ -290,10 +294,11 @@ function renderPeerList(container) {
   })
 }
 
-let curSelectedSub = 'arena'
+let curSelectedSub = 'league'
 
 function showInvitePopup(msg) {
   if (inBattle || waitingMatch || isResting()) return
+  if(msg.sub==='league'&&(!msg.player||!/^m_[a-z0-9]{1,12}$/.test(msg.matchId)))return
   pendingInvite = msg
   inviteEl?.remove()
   const p = msg.player || {}
@@ -304,7 +309,7 @@ function showInvitePopup(msg) {
       <img src="${esc(p.heroImg || img(hero))}" alt="">
       <div>
         <b>⚔️ ${esc(p.name || '小伙伴')}（${esc(p.grade || '')}）邀请你 PK！</b>
-        <small>科目：${subName(msg.sub || 'all')} · ${msg.sub==='cup'?'同题抢答，连对回血':'各做各年级的题'}</small>
+        <small>科目：${subName(msg.sub || 'all')} · ${msg.sub==='league'?'三场各 5 分钟，另有九轮同题抢答':msg.sub==='cup'?'同题抢答，连对回血':'各做各年级的题'}</small>
       </div>
     </div>
     <div class="pi-btns">
@@ -486,8 +491,12 @@ export function openPvp(tip = '') {
         <input id="pkNick" class="pk-in" maxlength="10" value="${esc(myName)}" placeholder="输入你的昵称">
       </div>
     </div>
+    <details class="kit" id="locker"></details>
     <h2>选择对战模式</h2>
-    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" ${k==='cup'||k==='arena'?'style="grid-column:1/-1"':''} aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" ${k==='league'||k==='cup'||k==='arena'?'style="grid-column:1/-1"':''} aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div id="leagueRules" class="pka-feed" ${curSelectedSub==='league'?'':'hidden'}>
+      三场各 5 分钟，血量归零可以复活。各做本年级题，答对后移动、装弹或防守。个人答对至少 15 题才能争冠。每场还有 3 道人文抢答，抢赢得道具。<br>
+      <b>想换队员、战服和武器外观？平时去练功房或远征认真做题，近期正确率达到 80%，再看上方换装进度！</b></div>
     <div id="cupRules" class="pka-feed" ${curSelectedSub==='cup'?'':'hidden'}>
       三关九题 · 每题 15 秒，点选即提交。双方答对才比速度，快至少 0.2 秒多打 6 点。<br>
       答对打 10 点、回 5 点。连对两题起自动发射雷霆炮，打 20 点。连对第 3 题回满血，答错或超时断连。<br>
@@ -497,9 +506,10 @@ export function openPvp(tip = '') {
     <div id="pkPeers"></div>
     <p class="nt">两台设备看不到彼此？选同一条线路再试。使用公共联机服务，请用游戏昵称。</p>
     <div class="pk-subs">${['自动','线路 1 · EMQX','线路 2 · HiveMQ','线路 3 · Eclipse'].map((name,i)=>`<button class="dim" data-line="${i-1}" aria-pressed="${route===i-1}">${name}</button>`).join('')}</div>
-    <p class="nt">锦标赛双方同题，其他模式各做本年级的题。</p>
+    <p class="nt">联赛抢答与锦标赛双方同题，个人题按年级出题。</p>
   `, 'map')
 
+  kit(saveRef,keepRef,$,()=>C.hub.open('train'))
   showLine()
   $$('[data-line]').forEach(b=>b.onclick=()=>{
     switchLine(+b.dataset.line)
@@ -509,6 +519,7 @@ export function openPvp(tip = '') {
     b.onclick = () => {
       S.ui()
       curSelectedSub = b.dataset.ps
+      $('#leagueRules').hidden=curSelectedSub!=='league'
       $('#cupRules').hidden=curSelectedSub!=='cup'
       $$('[data-ps]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
     }
@@ -552,6 +563,22 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   inviteEl = null
   pendingInvite = null
 
+  if(cfg.sub==='league'){
+    curSelectedSub='league'
+    const original=makePvpDealer('all'),retry=[]
+    let turn=0
+    const dl={next(){turn++;return retry[0]?.when<=turn?retry.shift().x:original.next()}}
+    battleRoom=new MqttRoom(matchId)
+    battleRoom.brokerIdx=line()
+    battleCleanup=league({room:battleRoom,id:matchId,host:isHost,sheet,$,sound:S,exit:openPvp,
+      names:[esc(me.name),esc(opp.name)],looks:isHost?[me.outfit,opp.outfit]:[opp.outfit,me.outfit],
+      rest:isResting,save:saveRef,keep:keepRef,
+      question:(result,pause)=>showQuestion(dl,(ok,review,x)=>{
+        if(review&&x)retry.push({when:turn+3,x})
+        result(ok,review,x)
+      },pause)})
+    return
+  }
   if(cfg.sub==='arena'){
     curSelectedSub='arena'
     const dl=makePvpDealer('all')
@@ -881,14 +908,14 @@ function showQuestion(dl,result,pause,silent=false){
       submitted=true
       hush();pause(false)
       qBox.querySelectorAll('button').forEach(b=>b.disabled=true)
-      if(ok)return result(true,false)
+      if(ok)return result(true,false,x)
       mark(x,false)
       const steps=(x.steps||[]).map(([line,fig],k)=>`<div class="step"><b>${k+1}</b><p>${line}</p>${fig||''}</div>`).join('')
       qBox.innerHTML=`<div class="card q tx">${x.q}</div><div class="why"><b>正确答案：${x.t}</b>${x.why?`<p>${x.why}</p>`:''}</div>${steps}
         <button class="gold" id="understood">记住了，继续</button>`
       qBox.scrollIntoView({block:'start'})
-      result(false,true)
-      $('#understood').onclick=()=>result(false,false)
+      result(false,true,x)
+      $('#understood').onclick=()=>result(false,false,x)
     }
     if (W === 'pick') {
       qBox.querySelectorAll('[data-o]').forEach((b) => {
