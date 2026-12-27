@@ -12,3 +12,8 @@
 #master-msg {color:#ffca93;line-height:1.5}
 #master-msg:empty {display:none}
 #pan.master-active .gold {width:100%;font-size:17px;margin:0}
+#pan .master-solution{background:#f5faff;color:#182d4b;border-radius:14px;padding:12px;text-align:left}
+#pan .master-solution svg{display:block;width:100%;max-width:420px;height:auto;margin:8px auto;background:white;border-radius:9px;font-family:system-ui,sans-serif}
+#pan .master-solution div{border-top:1px solid #cddce5;padding:8px 2px;overflow-wrap:anywhere}
+#pan .master-solution strong{color:#086459;font-size:18px}
+#pan .master-solution p{color:#182d4b}

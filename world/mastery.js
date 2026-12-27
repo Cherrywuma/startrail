@@ -1,3 +1,4 @@
+import {solution} from './solutions.js'
 import {cards,check,numeric} from '../focus/rules.js'
 import {models} from '../focus/math.js'
 
@@ -24,14 +25,14 @@ export function question(task,round){
   const {item,seed}=task
   return item.math?mathSets[(seed+round)%6][item.index]:item
 }
-export function validate(task,round,values){
-  const q=question(task,round)
+export function validate(task,variant,values){
+  const q=question(task,variant)
   if(task.item.math){
     if(values.length!==2)return '请填写两个步骤。'
     const index=q.answers.findIndex((a,i)=>!numeric(values[i],a))
-    return index<0?'':'第 '+(index+1)+' 步再想想。'+q.hint
+    return index<0?'':'第 '+(index+1)+' 步需要订正。'
   }
-  return check(q,values[0])?'':'请核对'+(q.ordered?'顺序、':'')+'遗漏和错字。用记忆卡里的短语，答全 '+q.parts.length+' 个要点。'
+  return check(q,values[0])?'':'请核对'+(q.ordered?'顺序、':'')+'遗漏和错字。请用复习资料中的短语，答全 '+q.parts.length+' 个要点。'
 }
 export function brief(list,progress){
   if(!list.length)return ''
@@ -78,16 +79,9 @@ export function challenge({pan,task,boss,progress,keep,sound,leave}){
     try{r.start()}catch{r.onerror();r.onend()}
   }
   return new Promise(resolve=>{
-    function learn(){
-      const q=question(task,0)
-      render(item.math?'例题':'记忆卡',`<div class="card">${q.q}</div>
-        ${item.math?`<p>${q.hint}</p><div class="master-note">${q.labels.map((s,i)=>s+' → '+q.answers[i]).join('<br>')}</div>`:
-        `<p class="master-note">${q.answer}</p><p>按卡片上的短语背诵，再默写。标点不计。</p>`}
-        <button class="gold" id="master-begin">${item.math?'换数字，自己算':'盖住答案，开始背诵'}</button>`)
-      get('master-begin').onclick=()=>ask(boss?3:1)
-    }
-    function ask(round){
-      const q=question(task,round),oral=!item.math&&round===1
+    function ask(round,offset=0){
+      const variant=round+offset
+      const q=question(task,variant),oral=!item.math&&round===1
       const label=item.math?(boss?'换数复查':round===1?'独立解题 1/2':'举一反三 2/2'):oral?'背诵 1/2':boss?'默写复查':'默写 2/2'
       render(label,`<div class="card">${q.q}</div>
       ${item.math?q.labels.map((s,i)=>`<label>${i+1}. ${s}<input id="master-${i}" inputmode="decimal" autocomplete="off"></label>`).join(''):
@@ -95,28 +89,46 @@ export function challenge({pan,task,boss,progress,keep,sound,leave}){
         ${oral?'<button class="dim" id="master-mic">开口背诵</button><small>识别可能联网。也可请家长代录。</small>':''}
         <textarea id="master-text" aria-label="我的答案" rows="3" spellcheck="false" autocomplete="off"></textarea>`}
       <div role="status" id="master-msg"></div>
-      <button class="gold" id="master-send">提交${round===1?'，进入第二步':boss?'，解除知识封印':'，给武器充能'}</button>
-      <button class="dim" id="master-again">再学一次</button>`)
+      <button class="gold" id="master-send">提交答案</button>`)
       if(oral)get('master-mic').onclick=listen
-      get('master-again').onclick=learn
       const button=get('master-send')
       button.onclick=()=>{
         if(complete||speech||!button.isConnected)return
         const values=item.math?[get('master-0').value,get('master-1').value]:[get('master-text').value]
         if(values.some(v=>!v.trim())){get('master-msg').textContent='还没填完整，请再检查一下。';return}
-        const error=validate(task,round,values)
+        const error=validate(task,variant,values)
         if(error){
           task.missed=true;state.retry=true;keep();sound.bad()
-          get('master-msg').textContent=error
+          if(!item.math){
+            get('master-msg').textContent=error
+            return
+          }
+          render('错题图解',`<div class="card">${q.q}</div>
+            <b id="master-msg">${error}</b>
+            <div class="master-note">正确答案 · ① ${q.answers[0]}　② ${q.answers[1]}</div>
+            ${solution(item.index,(task.seed+variant)%6,q)}
+            <button class="gold" id="master-next">看懂了，换数再试</button>`)
+          get('master-next').onclick=()=>ask(round,offset===0?3:0)
           return
         }
         sound.get()
-        if(round===1){ask(2);return}
-        complete=true;cancel()
-        if(!boss)state.wins++
-        state.retry=false;keep();box.innerHTML='';resolve()
+        // Do not reveal the answer between oral and written recall.
+        if(oral){ask(2);return}
+        const last=round!==1
+        const answer=item.math?q.labels.map((label,i)=>label+' → '+q.answers[i]).join('<br>'):q.answer
+        render('回答正确',`<div class="card">${q.q}</div>
+          <div class="master-note">参考答案<br>${answer}</div>
+          <button class="gold" id="master-next">${last?'继续战斗':'下一道变式'}</button>`)
+        const next=get('master-next')
+        next.onclick=()=>{
+          if(complete||!next.isConnected)return
+          if(!last){ask(2);return}
+          complete=true;cancel()
+          if(!boss)state.wins++
+          state.retry=false;keep();box.innerHTML='';resolve()
+        }
       }
     }
-    if(boss)ask(3);else learn()
+    ask(boss?3:1)
   })
 }
