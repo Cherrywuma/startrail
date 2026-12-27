@@ -1,5 +1,6 @@
 // 双人跨年级实时对战（二年级 vs 五年级）：打开游戏自动感应彼此在线，一键发起/接受 PK，零复制零输码
 // 采用纯前端零依赖 MQTT over WebSocket 公共通道（多节点自动容灾），无需自建服务器
+import {playCup,compare} from './cup.js'
 import {GRADE,isG2} from './grades.js'
 import {dealer} from './bank.js'
 import {HERO,hero,img} from './meta.js'
@@ -196,6 +197,7 @@ let pendingInvite = null
 const peers = new Map() // clientId -> { player, status, lastSeen }
 
 const SUB_OPT = [
+  ['cup','🏆 人文历史锦标赛','同题抢答 · 雷霆炮 · 连对回血'],
   ['all', '全科混战', '语数英轮番'],
   ['math', '数学竞速', '口算与应用'],
   ['zh', '语文比拼', '字词与课文'],
@@ -206,6 +208,7 @@ const subName = (k) => SUB_OPT.find((x) => x[0] === k)?.[1] || '全科混战'
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const defaultNick = () => (saveRef?.pkName || (isG2 ? '二年级小勇士' : '五年级大侠'))
 const myInfo = () => ({
+  cup: 1,
   name: defaultNick(),
   grade: GRADE.short,
   gradeId: GRADE.id,
@@ -225,18 +228,18 @@ export function onlinePeers() {
 
 function updateBannerUI() {
   const btn = document.getElementById('pkGo')
+  const lobbyList = document.getElementById('pkPeers')
+  if (lobbyList) renderPeerList(lobbyList)
   if (!btn) return
   const list = onlinePeers()
   const other = list.find((p) => p.player.gradeId !== GRADE.id) || list[0]
   if (other) {
     btn.classList.add('live')
-    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>不用输房间号，点一下直接发起 PK 对打</small></span><u>发起 PK ›</u>`
+    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>可邀请参加人文历史锦标赛</small></span><u>发起 PK ›</u>`
   } else {
     btn.classList.remove('live')
-    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>两台手机同时打开游戏，会自动亮灯提醒</small></span><u>去看看 ›</u>`
+    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>新增人文历史锦标赛 · 同题抢答赢雷霆炮</small></span><u>去看看 ›</u>`
   }
-  const lobbyList = document.getElementById('pkPeers')
-  if (lobbyList) renderPeerList(lobbyList)
 }
 
 function renderPeerList(container) {
@@ -261,6 +264,9 @@ function renderPeerList(container) {
       S.get()
       const target = list.find((x) => x.id === b.dataset.chal)
       if (!target) return
+      if(curSelectedSub==='cup'&&target.player.cup!==1){
+        openPvp('请对方刷新游戏，更新后即可参加锦标赛。');return
+      }
       sendInvite(target.id, target.player, curSelectedSub)
     }
   })
@@ -280,7 +286,7 @@ function showInvitePopup(msg) {
       <img src="${p.heroImg || img(hero)}" alt="">
       <div>
         <b>⚔️ ${esc(p.name || '小伙伴')}（${esc(p.grade || '')}）邀请你 PK！</b>
-        <small>科目：${subName(msg.sub || 'all')} · 各做各年级的题</small>
+        <small>科目：${subName(msg.sub || 'all')} · ${msg.sub==='cup'?'同题抢答，连对回血':'各做各年级的题'}</small>
       </div>
     </div>
     <div class="pi-btns">
@@ -379,8 +385,10 @@ export function startPresence() {
     FAMILY_CHANNEL(),
     (msg) => {
       if (msg.type === 'here' && msg.player) {
-        const wasOffline = !peers.has(msg.from)
+        const prev=peers.get(msg.from)
+        const wasOffline = !prev
         peers.set(msg.from, { player: msg.player, status: msg.status || 'online', lastSeen: Date.now() })
+        if(prev && (prev.status!==msg.status||prev.player.name!==msg.player.name||prev.player.cup!==msg.player.cup))updateBannerUI()
         if (wasOffline) {
           updateBannerUI()
           sendBeat()
@@ -450,10 +458,14 @@ export function openPvp(tip = '') {
       </div>
     </div>
     <h2>选择对战科目</h2>
-    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" ${k==='cup'?'style="grid-column:1/-1"':''} aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div id="cupRules" class="pka-feed" ${curSelectedSub==='cup'?'':'hidden'}>
+      三关九题 · 每题 15 秒，点选即提交。双方答对才比速度，快至少 0.2 秒多打 6 点。<br>
+      答对打 10 点、回 5 点。连对两题起自动发射雷霆炮，打 20 点。连对第 3 题回满血，答错或超时断连。<br>
+      血量归零提前结束。先比剩余血量，再比答对数和抢答胜场。</div>
     <h2>🟢 感应到的在线对手</h2>
     <div id="pkPeers"></div>
-    <p class="nt">💡 小提示：一个人用二年级、一个人用五年级，每人各做<b>本年级</b>题库，答对就向对方发招！</p>
+    <p class="nt">锦标赛双方同题，其他模式各做本年级的题。</p>
   `, 'map')
 
   renderPeerList($('#pkPeers'))
@@ -461,6 +473,7 @@ export function openPvp(tip = '') {
     b.onclick = () => {
       S.ui()
       curSelectedSub = b.dataset.ps
+      $('#cupRules').hidden=curSelectedSub!=='cup'
       $$('[data-ps]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
     }
   })
@@ -503,6 +516,32 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   inviteEl = null
   pendingInvite = null
 
+  if(cfg.sub==='cup'){
+    curSelectedSub='cup'
+    battleRoom=new MqttRoom(matchId)
+    battleCleanup=playCup({
+      id:matchId,room:battleRoom,host:isHost,names:[esc(me.name),esc(opp.name)],
+      sheet,$,$$,sound:S,rest:isResting,exit:openPvp,
+      finish([a,b]){
+        battleCleanup=null
+        battleRoom=null
+        inBattle=false
+        const result=compare(a,b)
+        const reward=a.right?(result>0?40:result<0?25:35):0
+        if(saveRef&&reward){saveRef.dust=(saveRef.dust||0)+reward;keepRef?.()}
+        result>=0&&a.right?S.win():S.clack()
+        const summary=(name,p)=>`<div class="pk-rc"><b>${esc(name)}</b><div>血量 ${p.hp}</div><div>答对 ${p.right} 题</div><div>抢答胜出 ${p.fast} 次</div></div>`
+        sheet(`<div class="land"><h1 class="s">${result>0?'🏆 本场冠军':result<0?'再接再厉':'平分秋色'}</h1>
+          <p>人文历史锦标赛 · 星尘 ＋${reward}</p></div>
+          <div class="pk-res">${summary(me.name,a)}${summary(opp.name,b)}</div>
+          <button class="gold" id="cupBack">返回双人 PK</button>
+          <button class="dim" id="cupHome">返回大厅</button>`,'end')
+        $('#cupBack').onclick=()=>openPvp()
+        $('#cupHome').onclick=()=>C.hub.open('map')
+      }
+    })
+    return
+  }
   const MAX_HP = 100
   const DUR = cfg.duration || 180
   let myHp = MAX_HP, oppHp = MAX_HP
