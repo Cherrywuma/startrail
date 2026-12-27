@@ -38,16 +38,16 @@ export function kit(save,keep,$,train,changed=()=>{}){
 
 const validLook=a=>options.map((list,k)=>Number.isInteger(a?.[k])&&list[a[k]]?a[k]:0)
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
-export function league({room,id,host,names,looks,$,sheet,question,exit,sound,rest,save,keep,training=false,mapId=0}){
+export function league({room,id,host,names,looks,$,sheet,question,exit,sound,rest,save,keep,training=false,mapId=0,lobby=''}){
   const i=host?0:1,questions=deck(id),now=()=>performance.now()
   let s=createMatch(id),peer,closed=false,last=0,prev=now(),opened=prev,phase='',asking=false,reading=false,
     rushStart=0,view,connected=false,report=false,ending=false,timer,failed=[],personal=null,seenShot=0,seenDown=0,prevHp=100
   if(training){
-    s.mode='play';s.map=mapId;s.p[0].x=-4;s.p[1].x=4
+    s.mode='play';s.map=mapId;s.p[1].hidden=1e6;s.p[1].z=-100;s.training=true
     peer={seq:0};last=now()||1
   }
   const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
-  sheet(`<div class="lg">
+  sheet(`<div class="lg battleground">
     <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
     <div id="link2" role="status">等待另一台设备连接…</div>
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
@@ -56,36 +56,39 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
       <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="camera">第一人称</button></div>
       <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
     </div>
+    ${lobby}
     <div id="vote" class="voting"></div>
     <div id="rush" hidden></div>
     <div id="mission" hidden>
+      <button id="stick3" aria-label="拖动摇杆行走"><i></i></button>
       <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
-      <div class="row3"><button class="gold" id="run2">答题移动</button><button class="gold" id="load2">答题装弹</button><button class="gold" id="guard2">答题防守</button></div>
+      <div class="row3"><button class="gold" id="run2">答题冲刺</button><button class="gold" id="load2">${training?"答题寻宝":"答题装弹"}</button><button class="gold" id="guard2">答题防守</button></div>
       <button class="dim" id="fire2" style="width:100%">开火</button>
-      <small>按住右上小地图移动，或用方向键。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。镜头自动瞄准，开火需在 11 米内。</small>
-      <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。移动 +8 秒，装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
+      <small>左手摇杆行走，右手滑动转向。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。开火自动对准 18 米内无遮挡的对手。</small>
+      <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。冲刺 +8 秒，装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
     </div>
     <div id="personal" hidden><b id="briefing"></b><div class="pka-q" id="pkQ"></div></div>
-    <div id="report2" hidden></div></div>`,'map')
+    <div id="report2" hidden></div></div>`,'wall-play')
   const el=k=>$('#'+k),write=(k,v)=>{const e=el(k);if(e.textContent!==String(v))e.textContent=v}
   const keys=new Set(),radar=el('radar2')
-  let pointer=null
-  function idle(){keys.clear();pointer=null;input.x=input.z=0}
+  const stick=el('stick3')
+  let joy=null
+  function steer(e){
+    if(!usable()||!stick.hasPointerCapture(e.pointerId))return
+    const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
+    const r=Math.max(b.width*.34,Math.hypot(x,y))
+    joy=[x/r,y/r]
+    stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
+  }
+  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
+  stick.onpointermove=steer;stick.onlostpointercapture=idle
+  function idle(){keys.clear();joy=null;if(stick.firstElementChild)stick.firstElementChild.style.transform='';input.x=input.z=0}
   function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&input.seq===s.p[i].seq}
   function key(e){
     if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
     if(e.type==='keyup')keys.delete(e.key)
     else if(usable()){e.preventDefault();keys.add(e.key)}
-    input.x=+keys.has('ArrowRight')-keys.has('ArrowLeft')
-    input.z=+keys.has('ArrowDown')-keys.has('ArrowUp')
   }
-  function steer(e){
-    if(!usable()||!radar.hasPointerCapture(e.pointerId))return
-    const b=radar.getBoundingClientRect()
-    pointer={x:22*((e.clientX-b.left)/b.width-.5),z:18*((e.clientY-b.top)/b.height-.5)}
-  }
-  radar.onpointerdown=e=>{radar.setPointerCapture(e.pointerId);steer(e)}
-  radar.onpointermove=steer;radar.onlostpointercapture=idle
   addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',idle)
   function close(){
     if(closed)return
@@ -112,7 +115,8 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   function ask(cmd,label){
     if(!usable())return
     asking=input.busy=true;idle()
-    write('briefing',label+' · 个人题，前 12 秒受保护')
+    if(training)el('partners').open=false
+    write('briefing',label+(training?'':' · 前 12 秒受保护'))
     el('battleViewport').className='compact';el('mission').hidden=true;el('personal').hidden=false;el('personal').scrollTop=0
     question((ok,review,x)=>{
       if(closed||!asking)return
@@ -130,16 +134,16 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     el('menu').scrollTop=0
   }
   el('run2').onclick=()=>ask('move','答对获得 8 秒动力')
-  el('load2').onclick=()=>ask('load','答对装入一发')
+  el('load2').onclick=()=>ask('load',training?'答对获得一把宝箱钥匙':'答对装入一发')
   el('guard2').onclick=()=>ask('guard','答对获得护盾')
-  el('fire2').onclick=()=>{if(usable()&&!shot(s,i))act('fire')}
+  el('fire2').onclick=()=>{if(!training&&usable()&&!shot(s,i)){view.face();act('fire')}}
   function finish(){
     if(report)return
     el('battleViewport').hidden=true;report=true;idle();hush();view?.dispose();view=null
     const a=s.p[i]
     save.leagueLast={right:a.right,total:a.tries,fast:a.fast,score:a.score}
     keep()
-    el('report2').hidden=false
+    el('report2').hidden=false;el('report2').parentElement?.classList.add('finished')
     el('report2').innerHTML=`<h2>${verdict(s,i)}</h2>
       <p>个人题答对 ${a.right} / ${a.tries} · 抢答胜出 ${a.fast} 次 · 复活 ${a.down} 次</p>
       <h3>我的错题与漏答</h3>${failed.length?failed.map(x=>`<div class="card q tx">${x.pic||''}${x.q}<br><b>正确答案：${x.t}</b><p>${x.why||''}</p></div>`).join(''):'没有已记录的错题。'}
@@ -188,16 +192,20 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
       }
     }
     scene()
-    write('roundName',training?'训练场 · 单人试跑':'第 '+(s.stage+1)+' 场 / 3 · '+(s.mode==='play'?'个人答对 '+a.right+'/15':s.mode==='vote'?'地图投票':'公共竞答'))
-    write('clock',training?'练习':s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
+    write('roundName',training?'长城寻宝 · 等待邀请':'第 '+(s.stage+1)+' 场 / 3 · '+(s.mode==='play'?'个人答对 '+a.right+'/15':s.mode==='vote'?'地图投票':'公共竞答'))
+    write('clock',training?'单人':s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
     if(s.mode!=='play')return
 
     if(a.shots>seenShot)sound.gun()
     if(a.down>seenDown||a.hp<prevHp)sound.hurt()
     seenShot=a.shots;seenDown=a.down;prevHp=a.hp
-    write('duelMsg',m.mode===1&&s.flag>=0?(s.flag===i?'已夺旗！回到金圈。':'对手已夺旗，阻止对方回营！'):guide[m.mode])
-    write('stock','动力 '+a.fuel.toFixed(1)+' 秒 · 弹药 '+a.ammo+'/4 · 连对 '+a.combo+' · 复活 '+a.down)
-    write('effect',[a.protect&&'保护 '+Math.ceil(a.protect)+'秒',a.shield&&'护盾',a.freeze&&'冰冻',a.hidden&&'隐身',a.heavy&&'重炮',a.reflect&&'反弹盾',a.life&&'复活石',a.extra&&'沙漏',a.jam&&'受干扰',a.hurt&&'机关命中'].filter(Boolean).join(' · ')||'躲避'+m.theme[3]+' · 移动和攻击分别答题')
+    write('duelMsg',training?'答题取钥匙，走到金环打开宝箱。左手移动，右手转向。':m.mode===1&&s.flag>=0?(s.flag===i?'已夺旗！回到金圈。':'对手已夺旗，阻止对方回营！'):guide[m.mode])
+    write('stock','冲刺 '+a.fuel.toFixed(1)+(training?' 秒 · 钥匙 ':' 秒 · 弹药 ')+a.ammo+'/4 · 连对 '+a.combo+' · 复活 '+a.down)
+    write('effect',[a.protect&&'保护 '+Math.ceil(a.protect)+'秒',a.shield&&'护盾',a.freeze&&'冰冻',a.hidden&&'隐身',a.heavy&&'重炮',a.reflect&&'反弹盾',a.life&&'复活石',a.extra&&'沙漏',a.jam&&'受干扰',a.hurt&&'机关命中'].filter(Boolean).join(' · ')||'避开'+m.theme[3])
+    if(training){
+      write('score1','已开 '+(a.chests||0)+' 箱')
+      el('hp1').hidden=true;el('fire2').hidden=true
+    }
     const reason=shot(s,i)
     write('fire2',reason||'锁定对手 · 开火')
     for(const k of ['run2','load2','guard2','fire2'])el(k).disabled=!usable()||(k==='fire2'&&!!reason)
@@ -208,7 +216,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(m.type!=='league1')return
     if(host){if(!Number.isSafeInteger(m.input?.seq))return;peer=m.input}
     else{
-      if(!Array.isArray(m.s?.p)||m.s.p.length!==2||!Number.isInteger(m.s.map)||m.s.map<0||m.s.map>=120)return
+      if(!Array.isArray(m.s?.p)||m.s.p.length!==2||!Number.isInteger(m.s.map)||m.s.map<0||m.s.map>=24)return
       if(!['vote','play','rush','reveal','end'].includes(m.s.mode)||!Number.isInteger(m.s.stage)||m.s.stage<0||m.s.stage>2||
         !Number.isInteger(m.s.round)||m.s.round<0||m.s.round>=(['rush','reveal'].includes(m.s.mode)?9:10)||
         m.s.p.some(p=>!p||!['right','tries','fast','score','down','fuel','hp','x','z','gate','extra','seq'].every(k=>Number.isFinite(p[k]))))return
@@ -226,11 +234,14 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     connected=!!last&&t-last<2000&&!input.paused&&!peer.paused
     if(!connected&&s.mode==='rush')rushStart+=dt*1000
     if(!connected||asking)idle()
-    else if(pointer){input.x=pointer.x-s.p[i].x;input.z=pointer.z-s.p[i].z}
+    else{
+      const [dx,dy]=joy||[+keys.has('ArrowRight')-keys.has('ArrowLeft'),+keys.has('ArrowDown')-keys.has('ArrowUp')]
+      Object.assign(input,view?.direction?.(dx,dy)||{x:dx,z:dy})
+    }
     if(host&&connected&&!report)advance(s,[input,peer],dt,questions[s.round])
     if(training){
       s.elapsed%=60
-      s.p[1].x=4;s.p[1].protect=0
+      s.p[1].z=-100;s.p[1].hidden=1e6
     }
     room.send({type:'league1',host,...(host?{s,paused:input.paused}:{input})})
     if(report&&t-ending>6000){close();return}

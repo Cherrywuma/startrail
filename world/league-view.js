@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {options,layout,hazard,target} from './league-rules.js'
+import {wallField,G,stone} from './world.js'
+import './lands.js'
+import {options,layout,hazard,target,rise,floorAt} from './league-rules.js'
 
 const dark=0x162036,metal=0x526379
 function group(root,x=0,y=0,z=0){
@@ -78,7 +80,7 @@ function soldier(root,look){
   }}
 }
 function dispose(root){
-  root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});root.clear()
+  root.traverse(m=>{if(m.geometry!==G.rock)m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()});root.clear()
 }
 function lights(scene){
   scene.add(new T.HemisphereLight(0xfff7ed,0x8ea1cf,1.84))
@@ -97,44 +99,35 @@ export function portrait(canvas,look){
   return image
 }
 function setting(scene,map){
-  const [name,bg,highlight]=map.theme,t=Math.floor(map.id/10)
-  scene.background=new T.Color(bg).multiplyScalar(1.6)
-  scene.fog=new T.FogExp2(bg,.031)
-  box(scene,bg,0,-.13,0,24,.25,20)
-  scene.add(new T.GridHelper(22,22,highlight,0x4c6780))
-  for(let i=0;i<4;i++){
-    const wall=group(scene);wall.rotation.y=i*Math.PI/2
-    const z=i%2?10.5:8.5
-    box(wall,bg,0,.64,z,23,1.28,.38)
-    box(wall,highlight,0,1.19,z-.21,23,.047,.06,true)
-    for(let j=-5;j<=5;j++){
-      const x=j*2,h=2.3+((j*j+i*3+map.id)%6)*.74
-      if([3,7,11].includes(t)){
-        link(wall,0x634632,[x,0,z+1],[x,h,z+1],.18)
-        if(t===11)for(let k=2;k<h;k+=.5)box(wall,highlight,x,k,z+1,.38,.04,.38)
-        else part(wall,new T.ConeGeometry(1.4,3,8),0x207048,x,h,z+1)
-      }else if([2,5,10].includes(t)){
-        part(wall,new T.ConeGeometry(1.55,h,5),j%3?bg:highlight,x,h/2,z+1).rotation.z=.19
-      }else{
-        box(wall,bg,x,h/2,z+1,1.83,h,2)
-        for(let y=2.2;y<h;y+=.9)box(wall,highlight,x,y,z-.03,t===4?.33:1.25,.17,.09,true)
-        if(t===4||t===0)part(wall,new T.ConeGeometry(1.68,1.3,4),metal,x,h+.6,z+1).rotation.y=Math.PI/4
-      }
-      box(wall,highlight,x,.24,z-.22,.64,.06,.045,true)
+  const tick=wallField(scene,map.zone)
+  const step=stone('block',{color:0xbda889}),timber=stone('planks',{color:0x995632})
+  const brick=(mat,w,h,d,x,y,z)=>{
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
+    m.position.set(x,y,z-38);scene.add(m)
+  }
+  for(const center of [13,-14]){
+    for(let j=-12;j<12;j++){
+      const z=center+j*.5+.25
+      const y=floorAt(0,z)
+      brick(step,6.2,2.1,.51,0,y-1.05,z)
+      if(j%3===0)for(const side of [-1,1])brick(timber,.18,.88,.18,side*2.94,y+.44,z)
     }
   }
   for(const h of map.obstacles){
-    for(const [y,r,height,color] of [[.9,1,1.8,metal],[1.69,1.023,.08,highlight],[.18,1.03,.11,highlight]])
-      part(scene,new T.CylinderGeometry(r,r,height,10),color,h.x,y,h.z,color===highlight)
+    const y=floorAt(h.x,h.z)
+    brick(timber,1.55,2.1,1.55,h.x,y+.88,h.z)
+    for(const k of [.12,1.78])brick(step,1.61,.16,1.61,h.x,y+k,h.z)
   }
+  return tick
 }
-export function stageView(canvas,radar,i,looks,preview=false){
-  const r=engine(canvas),scene=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.035,75)
-  let yaw=0,map,actors,ring,token,trap,flash,weapon,frame,world,top=false,first=false
+export function stageView(canvas,radar,i,looks){
+  const r=engine(canvas),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.035,800)
+  r.toneMapping=T.ACESFilmicToneMapping
+  let yaw=i?0:Math.PI,tilt=0,tick,drag,map,actors,ring,token,trap,flash,weapon,frame,world,top=false,first=false
   const times=[0,0],shots=[0,0],last=[{},{}]
   function setup(){
-    dispose(scene);cam.clear();scene.add(cam);lights(scene)
-    map=layout(world.map);setting(scene,map)
+    dispose(scene);cam.clear();scene.add(cam)
+    map=layout(world.map);tick=setting(scene,map)
     actors=looks.map(l=>soldier(scene,l))
     weapon=group(cam,.18,-.19,-.39);weapon.rotation.y=Math.PI
     flash=rifle(weapon,looks[i][2],options[1][looks[i][1]][2])
@@ -160,63 +153,72 @@ export function stageView(canvas,radar,i,looks,preview=false){
     trap=part(scene,new T.IcosahedronGeometry(.58,1),0xff412e,0,.66,0,true)
     for(let j=0;j<2;j++)part(trap,new T.TorusGeometry(.8,.04,6,18),0xffaf45,0,0,0,true).rotation.x=1.57*j
   }
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId)
+    drag={x:e.clientX,y:e.clientY}
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||!canvas.hasPointerCapture(e.pointerId)||top)return
+    yaw-=(e.clientX-drag.x)*.009
+    tilt=Math.max(-.42,Math.min(.48,tilt-(e.clientY-drag.y)*.005))
+    drag={x:e.clientX,y:e.clientY}
+  }
+  canvas.onlostpointercapture=()=>drag=null
   function draw(t){
     frame=requestAnimationFrame(draw)
-    if(!world||!canvas.clientWidth||!canvas.clientHeight)return
+    if(!G.rock||!world||!canvas.clientWidth||!canvas.clientHeight)return
     if(map?.id!==world.map)setup()
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(cam.aspect!==w/h||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
     const a=world.p[i],b=world.p[1-i],g=target(world,i),z=hazard(world)
-    if(preview){
-      world.elapsed=t*.001
-      yaw=1.35
-    }else if(!b.hidden)yaw=Math.atan2(b.x-a.x,b.z-a.z)
-    if(preview){
-      const angle=.48+.42*Math.sin(t*.00063)
-      cam.position.set(a.x+3.3*Math.cos(angle),1.4,3.3*Math.sin(angle))
-      cam.lookAt(a.x,.96,0)
-    }else if(top){cam.position.set(0,Math.max(14,16/cam.aspect),5);cam.lookAt(0,0,0)}
-    else if(!first){
-      const x=Math.sin(yaw),z=Math.cos(yaw)
-      let back=2.9
-      while(back>.4){
-        const cx=a.x-back*x+z*.48,cz=a.z-back*z-x*.48
-        if(Math.abs(cx)<10.25&&Math.abs(cz)<8.25&&!map.obstacles.some(h=>Math.hypot(cx-h.x,cz-h.z)<1.1))break
-        back-=.2
+    const y=floorAt(a.x,a.z),x=Math.sin(yaw),dz=Math.cos(yaw)
+    if(top){
+      cam.position.set(0,y+13,a.z-37.99);cam.lookAt(0,y,a.z-38)
+    }else{
+      let back=first?0:2.85
+      while(back>.1){
+        const cx=a.x-back*x,cz=a.z-back*dz
+        if(Math.abs(cx)<2.98&&!map.obstacles.some(h=>Math.hypot(cx-h.x,cz-h.z)<1.14))break
+        back-=.15
       }
-      cam.position.set(a.x-back*x+z*.48,2.32,a.z-back*z-x*.48)
-      cam.lookAt(a.x+4*x,1.1,a.z+4*z)
+      const cz=a.z-back*dz
+      cam.position.set(a.x-back*x,first?y+1.56:Math.max(y+2.29,floorAt(0,cz)+1.24),cz-38)
+      cam.lookAt(a.x+4*x,y+1.46+tilt*6,a.z-38+4*dz)
     }
-    else{cam.position.set(a.x,1.52,a.z);cam.lookAt(a.x+Math.sin(yaw),1.52-.2/Math.max(1,Math.hypot(b.x-a.x,b.z-a.z)),a.z+Math.cos(yaw))}
     weapon.visible=first
     actors.forEach((actor,k)=>{
       const p=world.p[k]
       if(p.shots!==shots[k]){shots[k]=p.shots;times[k]=t+145}
       if(last[k].x!==p.x||last[k].z!==p.z)last[k]={x:p.x,z:p.z,until:t+165}
-      actor.body.position.set(p.x,0,p.z)
-      actor.body.rotation.y=yaw+(k===i?0:Math.PI)
+      actor.body.position.set(p.x,floorAt(p.x,p.z)+.02,p.z-38)
+      actor.body.rotation.y=k===i?yaw:Math.atan2(a.x-b.x,a.z-b.z)
       actor.body.visible=k===i?!first:!p.hidden
       actor.pose(t*.012,last[k].until>t,times[k]>t)
     })
     flash.visible=times[i]>t;weapon.position.z=flash.visible?-.33:-.39
-    ring.position.set(g.x,.26+Math.sin(t*.004)*.1,g.z);ring.rotation.y=t*.002
-    token.position.set(g.x,0,g.z)
+    ring.position.set(g.x,floorAt(g.x,g.z)+.26+Math.sin(t*.004)*.1,g.z-38);ring.rotation.y=t*.002
+    token.position.set(g.x,floorAt(g.x,g.z),g.z-38)
     if(map.mode===1&&world.flag>=0){
       const owner=world.p[world.flag]
-      token.position.set(owner.x,0,owner.z);token.visible=(world.flag!==i||top)&&!owner.hidden
+      token.position.set(owner.x,floorAt(owner.x,owner.z),owner.z-38);token.visible=(world.flag!==i||top)&&!owner.hidden
     }
     token.rotation.y=map.mode===3?t*.002:yaw
-    trap.position.set(z.x,.69,z.z);trap.rotation.y=t*.003
-    r.render(scene,cam)
+    trap.position.set(z.x,floorAt(z.x,z.z)+.69,z.z-38);trap.rotation.y=t*.003
+    tick(t/1000,cam);r.render(scene,cam)
     if(!radar)return
     const c=radar.getContext('2d')
     c.fillStyle='#051128';c.fillRect(0,0,220,180)
-    function dot(o,color,size){c.fillStyle=color;c.beginPath();c.arc(110+o.x*10,90+o.z*10,size,0,Math.PI*2);c.fill()}
+    function dot(o,color,size){c.fillStyle=color;c.beginPath();c.arc(110+o.x*28,90+o.z*3.6,size,0,Math.PI*2);c.fill()}
+    c.fillStyle='#4a525f';c.fillRect(24,0,172,180)
+    c.fillStyle='#84654e';for(const v of [-14,13])c.fillRect(24,78+v*3.6,172,24)
     for(const h of map.obstacles)dot(h,'#6987a3',11)
     dot(g,'#ffe246',12);dot(z,'#ff8530',8);if(!b.hidden)dot(b,'#fa466a',7);dot(a,'#44edff',8)
   }
   frame=requestAnimationFrame(draw)
-  return {update:s=>world=s,toggle:()=>{
+  return {update:s=>world=s,
+    direction:(dx,dy)=>top?{x:dx,z:dy}:{x:-dx*Math.cos(yaw)-dy*Math.sin(yaw),z:dx*Math.sin(yaw)-dy*Math.cos(yaw)},
+    face(){const a=world.p[i],b=world.p[1-i];if(!b.hidden)yaw=Math.atan2(b.x-a.x,b.z-a.z);tilt=0},
+    toggle:()=>{
     if(top){top=false;return '第一人称'}
     if(first){first=false;top=true;return '跟随视角'}
     first=true;return '俯视地图'

@@ -15,36 +15,33 @@ export function outfit(save){
   const {high}=progress(save)
   return options.map((list,k)=>list.findIndex((v,i)=>i===save.outfit?.[k]&&v[1]<=high)).map(i=>Math.max(i,0))
 }
-export const themes=[
- ['钟楼密室',0x30263c,0xfcb753,'齿轮'],['星舰甲板',0x10243c,0x58eeff,'卫星'],
- ['熔岩谷',0x441e21,0xff652e,'熔岩'],['孤岛遗迹',0x124c52,0xa0fc95,'风暴'],
- ['烽火城楼',0x562630,0xffcf6a,'火球'],['冰晶迷宫',0x24497a,0xa3efff,'冰球'],
- ['极速赛道',0x322955,0xff64db,'赛车'],['远古森林',0x194135,0xa0ef54,'滚石'],
- ['未来都市',0x1a2452,0x00e7e7,'无人机'],['沉船宝库',0x13364d,0xffcc6d,'水雷'],
- ['异星基地',0x322153,0xb991ff,'陨石'],['竹林道场',0x163940,0xa1f4c6,'飞轮']
-]
-const districts=['北门','双桥','回廊','中央庭','东塔','西港','环道','断崖','暗巷','终点站']
+const skies=[['晨曦','dawn'],['金秋','gold'],['雪关','winter'],['暮色','sunset'],['月夜','night'],['晴昼','day']]
 export const objectives=['抢宝箱','夺旗回营','穿越三道门','占领信标']
-export const guide=['跑进金环夺宝，宝箱会转移。','取到金旗后，带回蓝色出生点。','按顺序穿过三道金门。','独自站在金环里，每三秒得分。']
+export const guide=['跑进金环夺宝，宝箱会转移。','取到金旗后，带回出生点。','按顺序穿过三道金门。','独自站在金环里，每三秒得分。']
 export function layout(id){
-  const t=Math.floor(id/10),v=id%10,theme=themes[t],mode=(t+v)%4
-  const obstacles=[]
-  for(let j=0;j<4;j++){
-    const x=(j%2?1:-1)*(2.6+((v+2*j)%5)*.63)
-    const z=(j<2?1:-1)*(2.35+((v+t+j)%4)*.66)
-    obstacles.push({x,z})
-  }
-  if(v>=5)obstacles.push({x:0,z:3},{x:0,z:-3})
-  return {id,theme,mode,obstacles,name:theme[0]+' · '+districts[v],speed:.36+.035*v}
+  const [title,m]=skies[id%6],mode=Math.floor(id/6)%4
+  const side=id%2?1:-1
+  const obstacles=[-17,-4,4,17].map((z,j)=>({z,x:1.68*side*(j%2?-1:1)}))
+  return {id,name:'长城 · '+title,mode,obstacles,theme:[title,0,0xeab460,'流火'],speed:.41,
+    zone:{k:'wall',m,v:m==='winter'?'snow':undefined,s:37+id}}
 }
 export function chooseMaps(seed,stage){
   let n=0
   for(const c of seed)n=(n*31+c.charCodeAt(0))>>>0
-  return [0,1,2].map(i=>((n+stage*3+i)%themes.length)*10+((n>>>4)+stage*3+i*7)%10)
+  return [0,1,2].map(i=>(n+2*stage+i)%6+6*((stage+i)%4))
+}
+// Two stepped platforms inside the watchtowers. Both devices use the same elevation.
+export function rise(x,z){
+  const d=Math.min(Math.abs(z-13),Math.abs(z+14))
+  return Math.max(0,Math.min(10,Math.ceil((6-d)*2)))*.16
+}
+export function floorAt(x,z){
+  const u=z-38
+  return Math.sin(u*.085+.6)*1.5+Math.sin(u*.037)*2.4+rise(x,z)
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const base=i=>({x:i?8:-8,z:0})
-const goals=[[0,0],[0,6],[0,-6],[7,6],[-7,-6],[7,-6],[-7,6]]
+const base=i=>({x:0,z:i?-21:21})
+const goals=[[0,0],[0,13],[0,-14],[0,-20],[0,20],[0,-8],[0,8]]
 export const target=(s,i)=>{
   const p=s.p[i],mode=layout(s.map).mode
   if(mode===1&&s.flag===i)return base(i)
@@ -53,14 +50,19 @@ export const target=(s,i)=>{
 }
 export function hazard(s){
   const a=s.elapsed*layout(s.map).speed
-  return {x:7.7*Math.cos(a),z:5.6*Math.sin(a*(s.map%3+1))}
+  return {x:2.3*Math.cos(a),z:19*Math.sin(a*(s.map%3+1))}
 }
 export function shot(s,i){
   const a=s.p[i],b=s.p[1-i],d=dist(a,b)
   if(!a.ammo)return '请先答题装弹'
   if(a.jam>0)return '武器受干扰'
   if(b.protect||b.readShield||b.hidden)return '对方受保护'
-  if(d>11)return '靠近到 11 米内'
+  if(d>18)return '靠近到 18 米内'
+  const y0=floorAt(a.x,a.z)+1.45,y1=floorAt(b.x,b.z)+1.45
+  for(let j=1;j<d*3;j++){
+    const t=j/(d*3)
+    if(floorAt(0,a.z+t*(b.z-a.z))>y0+t*(y1-y0))return '台阶遮挡'
+  }
   for(const h of layout(s.map).obstacles){
     const f=Math.max(0,Math.min(1,((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z))/(d*d||1)))
     if(dist(h,{x:a.x+f*(b.x-a.x),z:a.z+f*(b.z-a.z)})<1)return '掩体阻挡'
@@ -103,14 +105,14 @@ export function createMatch(seed){
   return s
 }
 function move(s,a,b,u,dt,map){
-  if(a.freeze||!a.fuel||u.busy)return
+  if(a.freeze||u.busy)return
   const x=Number.isFinite(u.x)?u.x:0,z=Number.isFinite(u.z)?u.z:0
   if(!x&&!z)return
-  const used=Math.min(dt,a.fuel),scale=used*4.2/Math.max(1,Math.hypot(x,z))
-  for(const [axis,d,edge] of [['x',x,9.5],['z',z,7.5]]){
+  const used=Math.min(dt,a.fuel),scale=dt*(a.fuel?5.8:2.9)/Math.max(1,Math.hypot(x,z))
+  for(const [axis,d,edge] of [['x',x,2.55],['z',z,23]]){
     const old=a[axis]
     a[axis]=Math.min(edge,Math.max(-edge,old+d*scale))
-    if(dist(a,b)<.85||map.obstacles.some(h=>dist(a,h)<1.35))a[axis]=old
+    if(dist(a,b)<.85||map.obstacles.some(h=>dist(a,h)<1.25))a[axis]=old
   }
   a.fuel=Math.max(0,a.fuel-used)
 }
@@ -132,7 +134,7 @@ function command(s,i,u){
   a.tries++
   if(u.cmd==='miss'){a.combo=0;return}
   a.right++;a.score+=10;a.combo++;a.hp=Math.min(100,a.hp+8)
-  if(!b.protect&&!b.readShield&&!b.shield)damage(s,1-i,5)
+  if(!s.training&&!b.protect&&!b.readShield&&!b.shield)damage(s,1-i,5)
   if(u.cmd==='move')a.fuel=Math.min(24,a.fuel+8)
   if(u.cmd==='load')a.ammo=Math.min(4,a.ammo+1)
   if(u.cmd==='guard'||a.combo%2===0)a.shield=12
@@ -185,6 +187,7 @@ export function advance(s,inputs,dt,q){
   }
   for(const [i,a] of s.p.entries()){
     const b=s.p[1-i],u=inputs[i]
+    if(s.training&&i===1)continue
     command(s,i,u);move(s,a,b,u,dt,map)
     if(!u.busy&&!a.hurt&&!a.protect&&!a.shield&&dist(a,hazard(s))<1.15){
       damage(s,i,12);a.hurt=3
@@ -197,7 +200,9 @@ export function advance(s,inputs,dt,q){
       a.gate=(a.gate+1)%3;a.score+=a.gate?4:16
     }else if(map.mode===3){
       if(dist(b,target(s,i))>1.18&&(a.hold+=dt)>=3){a.score+=5;s.goal=(s.goal+1)%7;a.hold=0}
-    }else{a.score+=9;s.goal=(s.goal+1)%7}
+    }else{
+      if(s.training){if(!a.ammo)continue;a.ammo--;a.chests=(a.chests||0)+1}
+      a.score+=9;s.goal=(s.goal+1)%7}
   }
   if(s.round<s.stage*3+3&&s.elapsed>=70+90*(s.round%3)){
     s.mode='rush';s.clock=0;s.p.forEach(p=>{p.pick=null;p.ms=0})

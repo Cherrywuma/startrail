@@ -12,8 +12,8 @@ test('练习够数且近期正确率达标才能穿，联赛分数不解锁',()=
  save.uniformBest=12;save.sk.c.r='00000'
  assert.deepEqual(outfit(save),[1,0,1])
 })
-test('120 张地图与三场九轮，抢答不占用实战时间',()=>{
- assert.equal(new Set(Array.from({length:120},(_,i)=>layout(i).name)).size,120)
+test('长城天气与任务组合与三场九轮，抢答不占用实战时间',()=>{
+ assert.equal(new Set(Array.from({length:24},(_,i)=>layout(i).name+layout(i).mode)).size,24)
  const s=createMatch('m_abcdef'),q=deck(s.seed)
  assert.equal(new Set(q.map(x=>x.q)).size,9)
  let play=0,stages=0
@@ -32,7 +32,7 @@ test('120 张地图与三场九轮，抢答不占用实战时间',()=>{
 })
 test('无弹不能打，保护期、动作重传、暂停和复活',()=>{
  const s=createMatch('m_abcdef'),[a,b]=s.p
- s.mode='play';a.x=-3;b.x=3
+ s.mode='play';a.x=-2;b.x=2;a.z=b.z=-1.5
  const tick=(cmd,seq,u={})=>advance(s,[{cmd,seq},u],.1)
  tick('fire',1);assert.equal(b.hp,100)
  tick('load',2,{busy:true});assert.match(shot(s,0),/保护/)
@@ -102,5 +102,20 @@ test('所有科目走同一 3D 邀请通道，拒绝旧版平面赛',()=>{
  }
  assert.equal(opened.length,8)
  assert.ok(opened.every(o=>!o.training&&o.id==='m_test'))
- assert.match(src,/msg.sub!=='league'\|\|msg.player\?\.league!==2/)
+ assert.match(src,/msg.sub!=='league'\|\|msg.player\?\.league!==3/)
+})
+test('自由走过城楼，开箱要先答对',()=>{
+ const s=createMatch('field'),u=[{z:-1},{}]
+ Object.assign(s,{training:true,map:1,mode:'play'})
+ s.p[1].z=-100
+ let high=0
+ for(let i=0;i<72;i++){advance(s,u,.1);high=Math.max(high,rules.rise(0,s.p[0].z))}
+ assert.ok(s.p[0].z<1&&high>1.5)
+ assert.equal(s.goal,0)
+ advance(s,[{cmd:'miss',seq:1},{}],.1)
+ assert.equal(s.goal,0)
+ advance(s,[{cmd:'load',seq:2},{}],.1)
+ assert.equal(s.goal,1)
+ assert.equal(s.p[0].ammo,0)
+ assert.equal(s.p[0].chests,1)
 })

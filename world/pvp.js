@@ -1,10 +1,9 @@
-import {kit,league} from './league.js'
+import {league} from './league.js'
 import {outfit} from './league-rules.js'
 // 双人跨年级实时对战（二年级 vs 五年级）：打开游戏自动感应彼此在线，一键发起/接受 PK，零复制零输码
 // 采用纯前端零依赖 MQTT over WebSocket 公共通道（多节点自动容灾），无需自建服务器
 import {GRADE,isG2} from './grades.js'
-import {stageView} from './league-view.js'
-import {createMatch,layout} from './league-rules.js'
+import {rec} from './skill.js'
 import {attachListening,canHear,hush} from './listen.js'
 import {dealer,mark} from './bank.js'
 import {HERO,hero,img} from './meta.js'
@@ -219,7 +218,7 @@ const subName = (k) => SUB_OPT.find((x) => x[0] === k)?.[1] || '全科混战'
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const defaultNick = () => (saveRef?.pkName || (isG2 ? '二年级小勇士' : '五年级大侠'))
 const myInfo = () => ({
-  league:2, outfit:outfit(saveRef||{}),
+  league:3, outfit:outfit(saveRef||{}),
   name: defaultNick(),
   grade: GRADE.short,
   gradeId: GRADE.id,
@@ -279,7 +278,7 @@ function renderPeerList(container) {
       S.get()
       const target = list.find((x) => x.id === b.dataset.chal)
       if (!target) return
-      if(target.player.league!==2)return openPvp('对方还在旧版。两台设备都打开新版 3D 链接再邀请。')
+      if(target.player.league!==3)return openPvp('对方还在旧版。两台设备都打开新版 3D 链接再邀请。')
       sendInvite(target.id,target.player,curSelectedSub)
     }
   })
@@ -289,7 +288,7 @@ let curSelectedSub = 'all'
 
 function showInvitePopup(msg) {
   if (inBattle || waitingMatch || isResting()) return
-  if(msg.sub!=='league'||msg.player?.league!==2||!/^m_[a-z0-9]{1,12}$/.test(msg.matchId)){
+  if(msg.sub!=='league'||msg.player?.league!==3||!/^m_[a-z0-9]{1,12}$/.test(msg.matchId)){
     presenceRoom?.send({type:'decline',to:msg.from,matchId:msg.matchId})
     const line=$('#lineState')
     if(line)line.textContent='已拒绝旧版邀请。请对方打开新版 3D 链接。'
@@ -426,7 +425,7 @@ export function startPresence() {
         if (!pendingInvite || pendingInvite.matchId !== msg.matchId) showInvitePopup(msg)
         return
       }
-      if (msg.type === 'accept' && waitingMatch && msg.matchId === waitingMatch.matchId && msg.player?.league===2 && msg.from===waitingMatch.targetId) {
+      if (msg.type === 'accept' && waitingMatch && msg.matchId === waitingMatch.matchId && msg.player?.league===3 && msg.from===waitingMatch.targetId) {
         waitingMatch.onAccept(msg)
         return
       }
@@ -475,53 +474,16 @@ export function openPvp(tip = '') {
   battleRoom?.close()
   battleRoom = null
   inBattle = false
-  const myName = defaultNick()
-  sheet(`
-    <div class="battleHead"><button class="dim" id="pkBk">‹ 大厅</button><b>全境对抗 · 3D 集结区</b></div>
-    <div class="lg" id="gather"><div class="scene"><canvas id="field" aria-label="3D 训练场"></canvas><span id="locationName"></span></div>
-    <div class="battleHead"><button class="gold" id="tryScene">单人试跑 · 练习靶</button><button class="dim" id="nextScene">换场景</button></div></div>
-    <h2>双人联机 · 点对手进入战场</h2>
-    <div class="pka-feed" id="lineState"></div><div id="pkPeers"></div>
-    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k,n,d])=>`<button class="dim" data-ps="${k}" aria-pressed="${k===curSelectedSub}">${n}</button>`).join('')}</div>
-    <small>选择个人题科目，所有科目都在 3D 场景中对战。</small>
-    ${tip ? `<p class="nt g2-tip">${esc(tip)}</p>` : ''}
-    <div class="pk-me">
-      <img src="${img(hero)}" alt="">
-      <div>
-        <small>我的名字（当前：<b>${GRADE.short}</b> · ${HERO[hero].n}）</small>
-        <input id="pkNick" class="pk-in" maxlength="10" value="${esc(myName)}" placeholder="输入你的昵称">
-      </div>
-    </div>
-    <details class="kit" id="locker"></details>
-    <div id="leagueRules" class="pka-feed">
-      三场各 5 分钟，血量归零可以复活。各做本年级题，答对后移动、装弹或防守。个人答对至少 15 题才能争冠。每场还有 3 道人文抢答，抢赢得道具。<br>
-      <b>想换队员、战服和武器外观？平时去练功房或远征认真做题，近期正确率达到 80%，再看上方换装进度！</b></div>
-    <p class="nt">两台设备看不到彼此？选同一条线路再试。使用公共联机服务，请用游戏昵称。</p>
+  curSelectedSub=subjectOf(saveRef.sub)
+  const lobby=`<details id="partners" ${tip?"open":""}><summary>邀请对手 · ${GRADE.short} · ${subName(curSelectedSub)}</summary>
+    ${tip?`<p>${esc(tip)}</p>`:''}
+    <div id="lineState"></div><div id="pkPeers"></div>
+    <small>各做本年级的题。三场各 5 分钟，个人答对 15 题才有资格获胜。收起面板可先探索长城。</small>
+    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k,n])=>`<button class="dim" data-ps="${k}" aria-pressed="${k===curSelectedSub}">${n}</button>`).join('')}</div>
+    <label>公共线路请用昵称 <input id="pkNick" class="pk-in" maxlength="10" value="${esc(defaultNick())}"></label>
     <div class="pk-subs">${['自动','线路 1 · EMQX','线路 2 · HiveMQ','线路 3 · Eclipse'].map((name,i)=>`<button class="dim" data-line="${i-1}" aria-pressed="${route===i-1}">${name}</button>`).join('')}</div>
-    <p class="nt">抢答双方同题，个人题按年级出题。</p>
-  `, 'map')
-
-  let scene,preview=createMatch('preview')
-  preview.map=80
-  preview.p[0].x=-3
-  preview.p[1].hidden=1
-  function display(){
-    scene?.dispose()
-    const field=$('#field')
-    const canvas=field.cloneNode(false)
-    field.replaceWith(canvas)
-    scene=stageView(canvas,null,0,[outfit(saveRef),[0,0,0]],true)
-    scene.update(preview)
-    $('#locationName').textContent=layout(preview.map).name+' · 预览'
-  }
-  battleCleanup=()=>{scene?.dispose();scene=null}
-  kit(saveRef,keepRef,$,()=>{battleCleanup();C.hub.open('train')},display)
-  $('#nextScene').onclick=()=>{preview.map=(preview.map+11)%120;scene.update(preview);$('#locationName').textContent=layout(preview.map).name+' · 预览'}
-  $('#tryScene').onclick=()=>{
-    C.unlock()
-    enterBattleChannel('drill_'+Date.now(),myInfo(),{name:'练习靶',outfit:[2,6,0]},{subject:curSelectedSub,training:true,map:preview.map},true)
-  }
-  display()
+    <small>看不到对手时，两台设备选同一条线路。</small></details>`
+  enterBattleChannel('wall_'+Date.now(),myInfo(),{name:'长城寻宝',outfit:[0,0,0]},{subject:curSelectedSub,training:true,map:1,lobby},true)
   showLine()
   $$('[data-line]').forEach(b=>b.onclick=()=>{
     switchLine(+b.dataset.line)
@@ -531,6 +493,9 @@ export function openPvp(tip = '') {
     b.onclick = () => {
       S.ui()
       curSelectedSub = b.dataset.ps
+      saveRef.sub=curSelectedSub==='all'?saveRef.sub:curSelectedSub
+      keepRef()
+      $('#partners summary').textContent='邀请对手 · '+GRADE.short+' · '+subName(curSelectedSub)
       $$('[data-ps]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
     }
   })
@@ -538,11 +503,6 @@ export function openPvp(tip = '') {
     const v = ($('#pkNick').value || '').trim() || defaultNick()
     if (saveRef) { saveRef.pkName = v; keepRef?.() }
     presenceRoom?.send({ type: 'here', player: myInfo(), status: 'online' })
-  }
-  $('#pkBk').onclick = () => {
-    battleCleanup?.()
-    S.ui()
-    C.hub.open('map')
   }
 }
 
@@ -569,22 +529,27 @@ function makePvpDealer(sub) {
 function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   battleCleanup?.()
   battleRoom?.close()
-  inBattle = true
+  inBattle = !cfg.training
   inviteEl?.remove()
   inviteEl = null
   pendingInvite = null
 
   curSelectedSub=subjectOf(cfg.subject)
-  const original=makePvpDealer(curSelectedSub),retry=[]
+  let chosen=curSelectedSub,original=makePvpDealer(chosen)
+  const retry=[]
   let turn=0
-  const dl={next(){turn++;return retry[0]?.when<=turn?retry.shift().x:original.next()}}
+  const dl={next(){if(chosen!==curSelectedSub){chosen=curSelectedSub;original=makePvpDealer(chosen);retry.length=0}turn++;return retry[0]?.when<=turn?retry.shift().x:original.next()}}
   battleRoom=cfg.training?{connect(){},close(){},send(){}}:new MqttRoom(matchId)
   battleRoom.brokerIdx=line()
-  battleCleanup=league({room:battleRoom,id:matchId,host:isHost,sheet,$,sound:S,exit:openPvp,
+  battleCleanup=league({room:battleRoom,id:matchId,host:isHost,sheet,$,sound:S,exit:cfg.training?()=>{battleCleanup=null;battleRoom=null;C.hub.open('map')}:openPvp,lobby:cfg.lobby,
     training:cfg.training,mapId:cfg.map,
     names:[esc(me.name),esc(opp.name)],looks:isHost?[me.outfit,opp.outfit]:[opp.outfit,me.outfit],
     rest:isResting,save:saveRef,keep:keepRef,
     question:(result,pause)=>showQuestion(dl,(ok,review,x)=>{
+      if(cfg.training&&x&&(ok||review)){
+        rec(x,ok)
+        if(ok)mark(x,true)
+      }
       if(review&&x)retry.push({when:turn+3,x})
       result(ok,review,x)
     },pause)})

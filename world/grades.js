@@ -41,7 +41,7 @@ export const GRADES = [
     theme: 'g5',
     mathPrefix: 'sj-2026-5a-m',
     units: { zh: [1, 2, 3, 4, 5, 6, 7, 8, 9], en: [1, 2, 3, 4, 5, 6, 7, 8], math: [1, 2, 3, 4, 5, 6, 7, 8] },
-    editions: { zh: '统编2025新版', en: '译林2A', math: '苏教2025新版' },
+    editions: { zh: '统编2025新版', en: '译林5A', math: '苏教2025新版' },
     mathNames: ['图形的运动', '统计', '多边形的面积', '小数乘除法', '可能性', '因数与倍数', '用字母表示数', '观察物体'],
     rules: {
       startShield: 0,

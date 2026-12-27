@@ -47,3 +47,48 @@
 .lg #personal{max-height:48dvh;overflow:auto;overscroll-behavior:contain}
 .lg #personal .card{font-size:18px}
 .lg #personal button{min-height:42px}
+#menu nav{grid-template-columns:repeat(4,1fr)}
+#menu .review-tabs{display:grid;grid-template-columns:repeat(4,1fr)}
+#menu .review-tabs button{padding:8px 2px;font-size:15px}
+#menu.wall-play{padding:0;overflow:hidden;background:#0c1b2c}
+#menu.wall-play .in,#menu .lg.battleground{position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block;overflow:hidden}
+.battleground{--top:calc(34px + env(safe-area-inset-top));--bt:calc(12px + env(safe-area-inset-bottom));--glass:#061328db}
+#menu .lg.battleground #battleViewport,#menu .battleground .scene,#menu .battleground #field{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:0;display:block;z-index:auto;touch-action:none}
+.battleground #battleViewport .bar2,.battleground>.bar2,.battleground #totals,.battleground #link2,.battleground #partners,.battleground #mission,.battleground #personal,.battleground #rush,.battleground #vote,.battleground #report2{position:absolute;z-index:2;left:3%;right:3%;max-width:660px;margin:auto}
+.battleground>.bar2{top:var(--top);font-size:14px;text-shadow:0 1px 4px #001}
+.battleground #totals{top:calc(var(--top) + 42px);background:var(--glass);border-radius:14px;padding:7px 12px}
+.battleground #totals .hpbox{min-width:0;gap:2px;font-size:12px}
+.battleground #totals .hpbox b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battleground #battleViewport .bar2{top:calc(var(--top) + 112px);text-shadow:0 1px 5px #000;font-size:14px}
+.battleground #leagueGoal{background:#061328b8;border-radius:10px;padding:7px}
+#menu .battleground #radar2{top:calc(var(--top) + 161px);width:70px;height:116px;pointer-events:none}
+#menu .battleground #partners,.battleground #link2{top:calc(var(--top) + 158px);background:var(--glass);padding:10px 12px;border-radius:14px;right:auto;max-width:min(450px,69%);font-size:14px;cursor:pointer}
+#menu .battleground #partners[open]{right:3%;max-width:550px;z-index:6;max-height:calc(95dvh - var(--top) - 160px);overflow-y:auto}
+#partners summary{color:#ffdc84;font-weight:bold;padding:4px}
+#partners[open]>*{margin-bottom:8px}
+#menu .battleground #mission{bottom:var(--bt);pointer-events:none;gap:6px}
+#menu .battleground #mission button,#menu .battleground #mission details{pointer-events:auto}
+#menu .battleground #mission>small{display:none}
+#menu .battleground #mission details{background:var(--glass);border-radius:10px;padding:4px 10px;font-size:12px;max-height:28dvh;overflow:auto}
+#menu .battleground #mission .info2{background:#061328bc;font-size:12px;padding:5px 10px;line-height:1.4}
+#menu .battleground #mission #effect{color:#98edff}
+#menu .battleground #stick3{position:absolute;bottom:calc(100% + 14px);width:96px;height:96px;left:6px;border-radius:50%;background:#08213c60;border:2px solid #fff9;touch-action:none;box-shadow:none;display:grid;place-items:center;padding:0}
+#stick3 i{display:block;width:38px;height:38px;background:#f0fbffba;border-radius:50%;box-shadow:0 2px 12px #052944a6;pointer-events:none}
+#menu .battleground #fire2{position:absolute;bottom:calc(100% + 16px);right:0;width:88px!important;height:88px;background:#992b22ce;border:2px solid #ffd59b;border-radius:50%;color:white;font-size:14px}
+#menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote,#menu .battleground #report2{bottom:var(--bt);max-height:54dvh;overflow-y:auto;overscroll-behavior:contain;z-index:5;border:1px solid #b8d5ff75;border-radius:20px;padding:14px;background:#061328ef}
+#menu .battleground #report2{max-height:75dvh}
+#menu .battleground #vote h2{margin:0}
+#menu .battleground #vote button{min-height:54px}
+#menu .battleground #vote small{font-size:13px}
+#menu .battleground #personal .card{margin:5px 0}
+@media(max-height:560px){
+.battleground{--top:5px;--bt:4px}
+#menu .battleground #totals{width:45%;top:0;left:22%;right:auto}
+#menu .battleground #battleViewport .bar2{top:62px}
+#menu .battleground #partners,#menu .battleground #link2{top:102px}
+#menu .battleground #radar2{display:none}
+#menu .battleground #mission .info2{max-width:50%;margin:auto}
+#menu .battleground #mission details{display:none}
+#menu .battleground #stick3,#menu .battleground #fire2{bottom:48px}
+#menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;width:52%;max-height:70dvh}
+}

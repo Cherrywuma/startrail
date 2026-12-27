@@ -68,11 +68,11 @@ export function height(x,z,k=zone?.k){const s=SET[k];if(!s)return 0;const d=Math
  if(k==='lava'){const edge=smooth(s.wall,s.wall+2.4,d),isl=smooth(.56,.7,fbm(x*.07+9,z*.07+4));return f+(-3.6+isl*7.5+n*2)*edge+smooth(26,48,d)*16}
  if(s.h)return s.h(x,z,d,n,f)
  return f*(k==='sand'?.6:1)+smooth(s.wall-1.4,s.wall+15,d)*s.amp*(.35+n*1.15)+(k==='sand'?Math.sin(x*.5+z*.16+n*6)*.10:0)}
-function terrain(k,z0){const s={...SET[k],...z0.set},g=new THREE.PlaneGeometry(130,170,104,136);g.rotateX(-Math.PI/2);g.translate(0,0,-LEN/2-6);const p=g.attributes.position,uv=g.attributes.uv,col=new Float32Array(p.count*3)
+function terrain(k,z0){const offset=straight?-99:ph;const s={...SET[k],...z0.set},g=new THREE.PlaneGeometry(130,170,104,136);g.rotateX(-Math.PI/2);g.translate(0,0,-LEN/2-6);const p=g.attributes.position,uv=g.attributes.uv,col=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=height(x,z,k);p.setY(i,y);uv.setXY(i,x*s.rep,z*s.rep);const v=.72+fbm(x*.12+3,z*.12)*.55;col.set([v,v,v],i*3)}
  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals()
  const m=stone(s.ground,{color:s.tint,vertexColors:true,roughness:s.rough??(k==='sea'?.8:.96)});m.normalScale?.setScalar(s.bump??(k==='sand'?1.5:1.2))
- m.onBeforeCompile=h=>{h.uniforms.uT=U.time;h.uniforms.uMix={value:T(s.mix)};h.uniforms.uPh={value:straight?-99:ph};h.uniforms.uWay={value:T(s.way||s.ground)};h.uniforms.uMt={value:new THREE.Color(s.mt??0xffffff)}
+ m.onBeforeCompile=h=>{h.uniforms.uT=U.time;h.uniforms.uMix={value:T(s.mix)};h.uniforms.uPh={value:offset};h.uniforms.uWay={value:T(s.way||s.ground)};h.uniforms.uMt={value:new THREE.Color(s.mt??0xffffff)}
   h.vertexShader=h.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying float vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vS=normal.y;')
   h.fragmentShader=h.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying float vS;uniform float uT,uPh;uniform vec3 uMt;uniform sampler2D uMix,uWay;'+NOISE_GLSL)
    // 两种大小叠加，看不出重复；陡坡露出岩石
@@ -164,3 +164,23 @@ export function render(t,player){U.time.value=t;zone.tick?.(t);onEye.f?.(camera.
 // 进场前先把着色器编译好，免得打起来一顿一顿
 export const warm=()=>Promise.race([renderer.compileAsync(scene,camera).catch(()=>{}),new Promise(r=>setTimeout(r,6000))])
 setTier(gfx.tier)
+
+
+// Reuse the campaign's wall, terrain, sky and vegetation without replacing the active adventure.
+export function wallField(scene,o){
+ const before={sd,ph,straight,zone}
+ try{
+  straight=true;zone=null;sd=o.s*7919;ph=0
+  const z={k:'wall',o,g:new THREE.Group(),dens:SET.wall.dens}
+  const sky=skyBall(o,z)
+  BUILD.wall(z,obj=>z.g.add(obj),o)
+  z.g.add(terrain('wall',z))
+  const sun=new THREE.DirectionalLight(z.sun[1],z.sun[2])
+  sun.position.copy(z.sun[0])
+  scene.add(z.g,sky,sun,new THREE.HemisphereLight(z.hemi[0],z.hemi[1],z.hemi[2]*1.5))
+  scene.fog=z.fog
+  return (t,cam)=>{
+   U.time.value=t;z.tick?.(t);sky.position.copy(cam.position);onEye.f?.(cam.position,z.sun[0])
+  }
+ }finally{sd=before.sd;ph=before.ph;straight=before.straight;zone=before.zone}
+}
