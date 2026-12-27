@@ -68,9 +68,14 @@ test('双端控制器同步地图、个人题、抢答、错题和结算',()=>{
   return {$,nodes,save}
  })
  const next=n=>{while(n--){now+=100;ticks.forEach(f=>f())}}
- next(130)
+ next(4)
+ assert.equal(screens[0].$('#field').state.mode,'vote')
+ next(126)
  const [a,b]=screens
- b.$('#load2').onclick();b.nodes.answer(false,true,{q:'错题',t:'答案'});next(3)
+ b.$('#load2').onclick()
+ assert.equal(b.$('#battleViewport').className,'compact')
+ assert.ok(!b.$('#battleViewport').hidden)
+ b.nodes.answer(false,true,{q:'错题',t:'答案'});next(3)
  b.nodes.answer(false,false);b.$('#load2').onclick();b.nodes.answer(true,false);next(4)
  assert.equal(a.$('#field').state.p[1].ammo,1)
  assert.deepEqual(a.$('#field').state,b.$('#field').state)
@@ -80,4 +85,22 @@ test('双端控制器同步地图、个人题、抢答、错题和结算',()=>{
  assert.equal(b.save.leagueLast.total,2)
  assert.match(b.$('#report2').innerHTML,/正确答案：答案/)
  assert.equal(a.save.leagueLast.right,0)
+})
+test('所有科目走同一 3D 邀请通道，拒绝旧版平面赛',()=>{
+ const src=source('pvp')
+ assert.doesNotMatch(src,/必杀技充能|id="pka"|duration: 180/)
+ const subjectOf=Function(src.slice(src.indexOf('const SUB_OPT'),src.indexOf('const subName'))+';return subjectOf')()
+ const opened=[],noop=()=>{}
+ const enter=Function('league','subjectOf','makePvpDealer','MqttRoom',`
+ let battleCleanup,battleRoom,inBattle,inviteEl,pendingInvite,curSelectedSub
+ const line=()=>0,sheet=null,$=null,S=null,openPvp=null,esc=String,isResting=null,saveRef={},keepRef=null
+ ${src.slice(src.indexOf('function enterBattleChannel'),src.indexOf('function showQuestion'))}
+ return enterBattleChannel
+ `)(o=>{opened.push(o);return noop},subjectOf,sub=>({next:()=>sub}),class{close(){}})
+ for(const subject of ['zh','math','en','all']){
+  for(const host of [true,false])enter('m_test',{name:'A'},{name:'B'},{subject},host)
+ }
+ assert.equal(opened.length,8)
+ assert.ok(opened.every(o=>!o.training&&o.id==='m_test'))
+ assert.match(src,/msg.sub!=='league'\|\|msg.player\?\.league!==2/)
 })

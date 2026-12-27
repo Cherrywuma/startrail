@@ -32,3 +32,18 @@
 .lg details{padding:8px 0}
 .lg #pkQ:empty{display:none}
 #menu .lg button{touch-action:manipulation}
+.battleHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gather #field{height:clamp(210px,38dvh,400px)}
+#gather #locationName{position:absolute;top:12px;left:10px;padding:6px 12px;background:#051328d9;border-radius:14px;font-size:14px}
+#menu #pkSubs{grid-template-columns:repeat(4,1fr)}
+#menu #pkSubs button{min-width:0;padding:8px;font-size:16px}
+.lg #battleViewport{display:grid;gap:5px}
+.lg #battleViewport.compact{position:sticky;top:0;z-index:5;background:#091932;border-radius:12px;padding:4px}
+.lg .compact #field{height:clamp(110px,23dvh,240px)}
+.lg .compact #radar2{width:20%;pointer-events:none}
+.lg #camera{white-space:nowrap}
+.lg #mission{display:grid;gap:8px}
+.lg #personal,.lg #rush,.lg #pkQ>*{scroll-margin-top:calc(23dvh + 65px)}
+.lg #personal{max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.lg #personal .card{font-size:18px}
+.lg #personal button{min-height:42px}

@@ -105,8 +105,8 @@ function setting(scene,map){
   for(let i=0;i<4;i++){
     const wall=group(scene);wall.rotation.y=i*Math.PI/2
     const z=i%2?10.5:8.5
-    box(wall,bg,0,1,z,23,2,.38)
-    box(wall,highlight,0,1.89,z-.21,23,.047,.06,true)
+    box(wall,bg,0,.64,z,23,1.28,.38)
+    box(wall,highlight,0,1.19,z-.21,23,.047,.06,true)
     for(let j=-5;j<=5;j++){
       const x=j*2,h=2.3+((j*j+i*3+map.id)%6)*.74
       if([3,7,11].includes(t)){
@@ -128,9 +128,9 @@ function setting(scene,map){
       part(scene,new T.CylinderGeometry(r,r,height,10),color,h.x,y,h.z,color===highlight)
   }
 }
-export function stageView(canvas,radar,i,looks){
+export function stageView(canvas,radar,i,looks,preview=false){
   const r=engine(canvas),scene=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.035,75)
-  let yaw=0,map,actors,ring,token,trap,flash,weapon,frame,world,top=false
+  let yaw=0,map,actors,ring,token,trap,flash,weapon,frame,world,top=false,first=false
   const times=[0,0],shots=[0,0],last=[{},{}]
   function setup(){
     dispose(scene);cam.clear();scene.add(cam);lights(scene)
@@ -167,17 +167,35 @@ export function stageView(canvas,radar,i,looks){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(cam.aspect!==w/h||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
     const a=world.p[i],b=world.p[1-i],g=target(world,i),z=hazard(world)
-    if(!b.hidden)yaw=Math.atan2(b.x-a.x,b.z-a.z)
-    if(top){cam.position.set(0,Math.max(14,16/cam.aspect),5);cam.lookAt(0,0,0)}
+    if(preview){
+      world.elapsed=t*.001
+      yaw=1.35
+    }else if(!b.hidden)yaw=Math.atan2(b.x-a.x,b.z-a.z)
+    if(preview){
+      const angle=.48+.42*Math.sin(t*.00063)
+      cam.position.set(a.x+3.3*Math.cos(angle),1.4,3.3*Math.sin(angle))
+      cam.lookAt(a.x,.96,0)
+    }else if(top){cam.position.set(0,Math.max(14,16/cam.aspect),5);cam.lookAt(0,0,0)}
+    else if(!first){
+      const x=Math.sin(yaw),z=Math.cos(yaw)
+      let back=2.9
+      while(back>.4){
+        const cx=a.x-back*x+z*.48,cz=a.z-back*z-x*.48
+        if(Math.abs(cx)<10.25&&Math.abs(cz)<8.25&&!map.obstacles.some(h=>Math.hypot(cx-h.x,cz-h.z)<1.1))break
+        back-=.2
+      }
+      cam.position.set(a.x-back*x+z*.48,2.32,a.z-back*z-x*.48)
+      cam.lookAt(a.x+4*x,1.1,a.z+4*z)
+    }
     else{cam.position.set(a.x,1.52,a.z);cam.lookAt(a.x+Math.sin(yaw),1.52-.2/Math.max(1,Math.hypot(b.x-a.x,b.z-a.z)),a.z+Math.cos(yaw))}
-    weapon.visible=!top
+    weapon.visible=first
     actors.forEach((actor,k)=>{
       const p=world.p[k]
       if(p.shots!==shots[k]){shots[k]=p.shots;times[k]=t+145}
       if(last[k].x!==p.x||last[k].z!==p.z)last[k]={x:p.x,z:p.z,until:t+165}
       actor.body.position.set(p.x,0,p.z)
       actor.body.rotation.y=yaw+(k===i?0:Math.PI)
-      actor.body.visible=k===i?top:!p.hidden
+      actor.body.visible=k===i?!first:!p.hidden
       actor.pose(t*.012,last[k].until>t,times[k]>t)
     })
     flash.visible=times[i]>t;weapon.position.z=flash.visible?-.33:-.39
@@ -190,6 +208,7 @@ export function stageView(canvas,radar,i,looks){
     token.rotation.y=map.mode===3?t*.002:yaw
     trap.position.set(z.x,.69,z.z);trap.rotation.y=t*.003
     r.render(scene,cam)
+    if(!radar)return
     const c=radar.getContext('2d')
     c.fillStyle='#051128';c.fillRect(0,0,220,180)
     function dot(o,color,size){c.fillStyle=color;c.beginPath();c.arc(110+o.x*10,90+o.z*10,size,0,Math.PI*2);c.fill()}
@@ -197,5 +216,9 @@ export function stageView(canvas,radar,i,looks){
     dot(g,'#ffe246',12);dot(z,'#ff8530',8);if(!b.hidden)dot(b,'#fa466a',7);dot(a,'#44edff',8)
   }
   frame=requestAnimationFrame(draw)
-  return {update:s=>world=s,toggle:()=>top=!top,dispose(){cancelAnimationFrame(frame);dispose(scene);r.dispose();r.forceContextLoss()}}
+  return {update:s=>world=s,toggle:()=>{
+    if(top){top=false;return '第一人称'}
+    if(first){first=false;top=true;return '跟随视角'}
+    first=true;return '俯视地图'
+  },dispose(){cancelAnimationFrame(frame);dispose(scene);r.dispose();r.forceContextLoss()}}
 }

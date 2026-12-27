@@ -3,7 +3,7 @@ import {deck} from './cup.js'
 import {portrait,stageView} from './league-view.js'
 import {hush} from './listen.js'
 
-export function kit(save,keep,$,train){
+export function kit(save,keep,$,train,changed=()=>{}){
   const root=$('#locker')
   const stat=progress(save)
   if(stat.high>(save.uniformBest||0)){save.uniformBest=stat.high;keep()}
@@ -30,7 +30,7 @@ export function kit(save,keep,$,train){
     if(stat.high<need){
       draw('仅试穿 · 还需答对 '+Math.max(0,need-stat.n)+' 题，'+(stat.missing?'至少再练 '+stat.missing+' 题，':'')+'近期正确率达到 80%。')
     }else{
-      save.outfit=selected=[...preview];keep();draw('已装备 · 下局生效')
+      save.outfit=selected=[...preview];keep();changed();draw('已装备 · 下局生效')
     }
   })
   $('#practiceNow').onclick=train
@@ -38,21 +38,27 @@ export function kit(save,keep,$,train){
 
 const validLook=a=>options.map((list,k)=>Number.isInteger(a?.[k])&&list[a[k]]?a[k]:0)
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
-export function league({room,id,host,names,looks,$,sheet,question,exit,sound,rest,save,keep}){
+export function league({room,id,host,names,looks,$,sheet,question,exit,sound,rest,save,keep,training=false,mapId=0}){
   const i=host?0:1,questions=deck(id),now=()=>performance.now()
   let s=createMatch(id),peer,closed=false,last=0,prev=now(),opened=prev,phase='',asking=false,reading=false,
     rushStart=0,view,connected=false,report=false,ending=false,timer,failed=[],personal=null,seenShot=0,seenDown=0,prevHp=100
+  if(training){
+    s.mode='play';s.map=mapId;s.p[0].x=-4;s.p[1].x=4
+    peer={seq:0};last=now()||1
+  }
   const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
   sheet(`<div class="lg">
     <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
     <div id="link2" role="status">等待另一台设备连接…</div>
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
     <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
+    <div id="battleViewport">
+      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="camera">第一人称</button></div>
+      <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
+    </div>
     <div id="vote" class="voting"></div>
     <div id="rush" hidden></div>
     <div id="mission" hidden>
-      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="camera">俯视地图</button></div>
-      <div class="scene"><canvas id="field"></canvas><span id="aim">＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
       <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
       <div class="row3"><button class="gold" id="run2">答题移动</button><button class="gold" id="load2">答题装弹</button><button class="gold" id="guard2">答题防守</button></div>
       <button class="dim" id="fire2" style="width:100%">开火</button>
@@ -88,13 +94,26 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   }
   function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}
   el('leaveLeague').onclick=()=>leave(report?'':'已退出，练习记录保留。')
-  el('camera').onclick=()=>write('camera',view?.toggle()?'第一人称':'俯视地图')
+  el('camera').onclick=()=>{
+    const next=view.toggle()
+    write('camera',next);el('aim').hidden=next!=='俯视地图'
+  }
+  view=stageView(el('field'),radar,i,looks.map(validLook))
+  function scene(){
+    const vote=s.mode==='vote'
+    const map=vote?chooseMaps(id,s.stage)[input.stage===s.stage?input.vote:0]:s.map
+    const f=layout(map)
+    write('leagueGoal',(vote?'候选场景':objectives[f.mode])+' · '+f.name)
+    view.update(vote?{...s,map,flag:-1,goal:0}:s)
+    el('battleViewport').className=asking||s.mode!=='play'?'compact':''
+  }
+  scene()
   function act(cmd){idle();input.seq++;input.cmd=cmd}
   function ask(cmd,label){
     if(!usable())return
     asking=input.busy=true;idle()
     write('briefing',label+' · 个人题，前 12 秒受保护')
-    el('mission').hidden=true;el('personal').hidden=false
+    el('battleViewport').className='compact';el('mission').hidden=true;el('personal').hidden=false;el('personal').scrollTop=0
     question((ok,review,x)=>{
       if(closed||!asking)return
       if(!reading){
@@ -116,7 +135,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   el('fire2').onclick=()=>{if(usable()&&!shot(s,i))act('fire')}
   function finish(){
     if(report)return
-    report=true;idle();hush();view?.dispose();view=null
+    el('battleViewport').hidden=true;report=true;idle();hush();view?.dispose();view=null
     const a=s.p[i]
     save.leagueLast={right:a.right,total:a.tries,fast:a.fast,score:a.score}
     keep()
@@ -164,15 +183,15 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
         el('rush').innerHTML=`<b>${q.q}</b><p>正确答案：${q.answer}</p><strong>${a.prize>=0?'抢答获奖 · '+prizes[a.prize]+' · '+rewardInfo[a.prize]:a.correct?'答对 +8 分':a.pick<0?'本次超时':'再接再厉'}</strong>
           <small>${b.prize>=0?'对手获得 '+prizes[b.prize]:'下一题继续争取'} · 即将回到战场</small>`
       }else if(s.mode==='play'){
-        if(!view)view=stageView(el('field'),radar,i,looks.map(validLook))
-        write('leagueGoal',objectives[m.mode]+' · '+m.name)
+
         if(asking&&input.listening)el('normal')?.click()
       }
     }
-    write('roundName','第 '+(s.stage+1)+' 场 / 3 · '+(s.mode==='play'?'个人答对 '+a.right+'/15':s.mode==='vote'?'地图投票':'公共竞答'))
-    write('clock',s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
+    scene()
+    write('roundName',training?'训练场 · 单人试跑':'第 '+(s.stage+1)+' 场 / 3 · '+(s.mode==='play'?'个人答对 '+a.right+'/15':s.mode==='vote'?'地图投票':'公共竞答'))
+    write('clock',training?'练习':s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
     if(s.mode!=='play')return
-    view?.update(s)
+
     if(a.shots>seenShot)sound.gun()
     if(a.down>seenDown||a.hp<prevHp)sound.hurt()
     seenShot=a.shots;seenDown=a.down;prevHp=a.hp
@@ -200,6 +219,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   function tick(){
     if(closed)return
     const t=now(),dt=(t-prev)/1000;prev=t
+    if(training)last=t
     if(rest())opened=t
     if(!report&&t-Math.max(last,opened)>35000&&!rest())return leave('联机中断，请在同一条线路重新邀请。')
     input.paused=rest()||document.hidden
@@ -208,6 +228,10 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(!connected||asking)idle()
     else if(pointer){input.x=pointer.x-s.p[i].x;input.z=pointer.z-s.p[i].z}
     if(host&&connected&&!report)advance(s,[input,peer],dt,questions[s.round])
+    if(training){
+      s.elapsed%=60
+      s.p[1].x=4;s.p[1].protect=0
+    }
     room.send({type:'league1',host,...(host?{s,paused:input.paused}:{input})})
     if(report&&t-ending>6000){close();return}
     el('link2').hidden=connected||report
