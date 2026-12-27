@@ -16,8 +16,35 @@ const buf=new Map;async function clip(u){if(buf.has(u))return buf.get(u);const p
 export const prefetch=L=>L.filter(Boolean).forEach(u=>clip(u).catch(()=>{}))
 // 放慢但不变调：切成小片重叠着排开
 function stretch(b,r){const x=b.getChannelData(0),R=b.sampleRate,W=Math.floor(R*.036),H=W>>1,S=Math.floor(R*.009),n=Math.floor(x.length/r)+W,o=ac.createBuffer(1,n,R),y=o.getChannelData(0),w=new Float32Array(W);for(let i=0;i<W;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/W);let prev=0;for(let k=0,t=0;t+W<n;k++,t+=H){let p=Math.floor(k*H*r);if(k){let best=-1e9,bp=p;const a=prev+H;for(let d=-S;d<=S;d+=2){const q=p+d;if(q<0||q+W>x.length)continue;let c=0;for(let i=0;i<H;i+=4)c+=x[q+i]*(x[a+i]||0);if(c>best){best=c;bp=q}}p=bp}if(p<0||p+W>x.length)break;for(let i=0;i<W;i++)y[t+i]+=x[p+i]*w[i];prev=p}return o}
-let voice=null;export function stopSay(){if(voice){const v=voice;voice=null;try{v.s.stop()}catch{}v.go()}}
-export async function sayClip(u,r=1,vol=1.5){let b;try{b=await clip(u)}catch{return false}if(!ac)return false;if(r<.97)b=stretch(b,r);stopSay();return new Promise(ok=>{const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol;s.buffer=b;s.connect(g).connect(ac.destination);const me=voice={s,go(){ok(true)}};s.onended=()=>{if(voice===me)voice=null;ok(true)};s.start();setTimeout(()=>ok(true),b.duration*1000+1500)})}
+let voice=null,clipId=0
+export function stopSay(){
+  clipId++
+  voice?.finish(false)
+}
+export async function sayClip(u,r=1,vol=1.5){
+  stopSay()
+  const id=clipId
+  let b,timeout
+  try{
+    unlock()
+    b=await Promise.race([clip(u),new Promise(resolve=>{timeout=setTimeout(resolve,4500)})])
+  }catch{return false}finally{clearTimeout(timeout)}
+  if(!b||id!==clipId||ac?.state!=='running')return false
+  if(r<.97)b=stretch(b,r)
+  return new Promise(resolve=>{
+    const source=ac.createBufferSource(),gain=ac.createGain()
+    gain.gain.value=vol;source.buffer=b;source.connect(gain).connect(ac.destination)
+    const current=voice={finish(ok){
+      if(voice!==current)return
+      voice=null;clearTimeout(timer)
+      if(!ok)try{source.stop()}catch{}
+      resolve(ok)
+    }}
+    const timer=setTimeout(()=>current.finish(false),b.duration*1000+1500)
+    source.onended=()=>current.finish(true)
+    try{source.start()}catch{current.finish(false)}
+  })
+}
 const env=(v,a,d,t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g}
 function noise(f,q,v,d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=nb;s.loop=true;s.playbackRate.value=o.r||rnd(1.1,.9);b.type=o.type||'bandpass';b.frequency.setValueAtTime(f,t);if(o.to)b.frequency.exponentialRampToValueAtTime(o.to,t+d);b.Q.value=q;s.connect(b).connect(env(v,o.a||.002,d,t));s.start(t,rnd(1.5));s.stop(t+d+.1)}
 function tone(f,to,v,d,type='sine',at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);o.connect(env(v,.002,d,t));o.start(t);o.stop(t+d+.1)}
@@ -47,3 +74,4 @@ const BASE={sand:[620,.17,330,.9,1],sea:[260,.32,90],lava:[150,.36,50],forest:[9
 const chirp=()=>{const f=rnd(4200,2600),n=2+Math.random()*3|0;for(let i=0;i<n;i++)tone(f*rnd(1.1,.92),f*rnd(1.35,.8),.022,rnd(.1,.05),'sine',i*rnd(.17,.1))},cricket=()=>{for(let i=0;i<5;i++)tone(4300,4350,.012,.035,'sine',i*.06)},drip=()=>tone(rnd(1500,900),rnd(2600,1900),.05,.09),pop=()=>{noise(700,.5,.25,.5,{type:'lowpass',to:90});for(let i=0;i<5;i++)noise(4200,2,.03,.05,{at:.25+rnd(.5)})},thunder=()=>noise(150,.5,.7,2.6,{type:'lowpass',a:.1,to:45}),gull=()=>tone(1500,950,.03,.35,'triangle'),wave=()=>noise(500,.5,.3,1.6,{type:'lowpass',a:.7,to:180}),hum=()=>noise(300,.7,.12,1.5,{a:.6,to:160})
 export function ambience(k,m){last=k?[k,m]:null;if(!ac)return;if(amb){const a=amb;clearInterval(a.h);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+1.2);setTimeout(()=>a.n.forEach(n=>n.stop()),1500);amb=null}if(!k)return;const B=[...(BASE[k]||BASE.forest)],rainy=m==='storm';if(rainy)B[0]=1500,B[1]=.3,B[2]=300,B[4]=1;const g=ac.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(B[1],ac.currentTime+2);g.connect(out);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();s.buffer=nb;s.loop=true;f.type=B[4]?'bandpass':'lowpass';f.frequency.value=B[0];f.Q.value=rainy?.3:B[3]||.6;l.frequency.value=.11;lg.gain.value=B[2];l.connect(lg).connect(f.frequency);s.connect(f).connect(g);s.start();l.start()
  const nt=m==='night'||m==='dusk',E=[];if(['forest','meadow','bamboo','lake','town','ruins','wall'].includes(k)&&!rainy)E.push(nt?cricket:chirp,nt?cricket:chirp);if(k==='cave')E.push(drip);if(k==='ship'){E.push(wave,wave);if(!rainy)E.push(gull)}if(rainy)E.push(thunder);if(k==='city')E.push(hum);if(k==='town'&&m==='night')E.push(pop,pop);if(k==='sea')E.push(()=>tone(rnd(190,120),rnd(330,90),.06,rnd(2.4,1.2)));const h=E.length?setInterval(()=>{if(Math.random()<.34&&!document.hidden)E[Math.random()*E.length|0]()},900):0;amb={g,n:[s,l],h}}
+

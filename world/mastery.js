@@ -100,7 +100,11 @@ export function challenge({pan,task,boss,progress,keep,sound,leave}){
         if(error){
           task.missed=true;state.retry=true;keep();sound.bad()
           if(!item.math){
-            get('master-msg').textContent=error
+            render('订正',`<div class="card">${q.q}</div>
+              <b id="master-msg">${error}</b>
+              <div class="master-note">正确答案<br>${q.answer}</div>
+              <button class="gold" id="master-next">记住了，重新${oral?'背诵':'默写'}</button>`)
+            get('master-next').onclick=()=>ask(round)
             return
           }
           render('错题图解',`<div class="card">${q.q}</div>

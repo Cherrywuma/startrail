@@ -43,14 +43,14 @@ test('3D 充能：漏点、只背没写、错字、首领空答均不能继续',
  const item=bank('zh',2).find(x=>x.q.startsWith('蔺相如的三个'))
  const t={item,seed:1},p=open(t)
  p.submit('机智勇敢，不畏强权');await Promise.resolve()
- assert.ok(!p.cleared());assert.ok(t.missed)
+ assert.ok(!p.cleared());assert.ok(t.missed);p.click('next')
  p.submit(item.answer);p.submit('机智勇敢，不畏强权，顾全大菊');await Promise.resolve()
- assert.ok(!p.cleared());assert.ok(p.progress[item.key].retry)
+ assert.ok(!p.cleared());assert.ok(p.progress[item.key].retry);p.click("next")
  p.submit(item.answer);assert.ok(p.html().includes(item.answer));p.click('next');await p.pending
  assert.equal(p.progress[item.key].wins,1)
  const b=open(t,true,p.progress)
  b.submit('');b.submit('顾全大局');await Promise.resolve();assert.ok(!b.cleared())
- b.submit(item.answer);b.click('next');await b.pending
+ b.click('next');b.submit(item.answer);b.click('next');await b.pending
  assert.equal(p.progress[item.key].wins,1);assert.equal(p.progress[item.key].retry,false)
 })
 test('3D 母题：两轮变式及首领题均换数，两步都对才充能',async()=>{
@@ -69,14 +69,14 @@ test('3D 母题：两轮变式及首领题均换数，两步都对才充能',asy
    const b=open(t,true);b.submit(...question(t,3).answers);b.click('next');await b.pending
  }
 })
-test('语文先背再写，空答、漏答和中间环节均不展示答案',async()=>{
+test('语文先背再写，空答不揭晓，答错后显示答案再重试',async()=>{
  for(let i=1;i<=7;i++)for(const item of bank('zh',i)){
    const p=open({item,seed:0})
    for(let j=0;j<2;j++){
      assert.ok(!p.html().includes(item.answer))
      assert.doesNotMatch(p.html(),/参考答案|master-next/)
-     p.submit('');p.submit('不会')
-     assert.ok(!p.html().includes(item.answer))
+     p.submit('');assert.ok(!p.html().includes(item.answer));p.submit('不会')
+     assert.ok(p.html().includes(item.answer));p.click('next');assert.ok(!p.html().includes(item.answer))
      p.submit(item.answer)
    }
    assert.ok(p.html().includes(item.answer));p.click('next');await p.pending

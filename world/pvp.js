@@ -2,7 +2,9 @@
 // 采用纯前端零依赖 MQTT over WebSocket 公共通道（多节点自动容灾），无需自建服务器
 import {playCup,compare} from './cup.js'
 import {GRADE,isG2} from './grades.js'
-import {dealer} from './bank.js'
+import {arena} from './arena.js'
+import {attachListening,canHear,hush} from './listen.js'
+import {dealer,mark} from './bank.js'
 import {HERO,hero,img} from './meta.js'
 import {isResting} from './rest.js'
 
@@ -113,6 +115,7 @@ class MqttRoom {
     if (this.closed) return
     const url = BROKERS[this.brokerIdx % BROKERS.length]
     this.onState?.('connecting', '正在感应在线对手…')
+    this.rx=new Uint8Array(0)
     let settled = false
     try {
       const ws = new WebSocket(url, 'mqtt')
@@ -121,16 +124,21 @@ class MqttRoom {
       const timer = setTimeout(() => {
         if (!settled && !this.closed) {
           try { ws.close() } catch {}
-          this.brokerIdx++
-          this.connect()
+          retry()
         }
       }, 5500)
+      const retry=()=>{
+        if(settled||this.closed||this.ws!==ws)return
+        settled=true;clearTimeout(timer)
+        this.brokerIdx++
+        this.onState?.('reconnecting','网络未连接，正在重试…')
+        setTimeout(()=>this.connect(),this.brokerIdx%2?900:3000)
+      }
       ws.onopen = () => {
-        settled = true
-        clearTimeout(timer)
         ws.send(buildConnect(this.clientId))
       }
       ws.onmessage = (e) => {
+        if(this.closed||ws!==this.ws||settled&&!this.ready)return
         const chunk = new Uint8Array(e.data)
         const merged = new Uint8Array(this.rx.length + chunk.length)
         merged.set(this.rx, 0)
@@ -142,6 +150,7 @@ class MqttRoom {
           } catch {}
         })
         if (!this.ready && chunk[0] >> 4 === 2) {
+          settled=true;clearTimeout(timer)
           this.ready = true
           ws.send(buildSubscribe(1, this.topic))
           this.onState?.('connected', '已连上感应频道')
@@ -150,16 +159,10 @@ class MqttRoom {
           }, 25000)
         }
       }
-      ws.onerror = () => {
-        if (!settled && !this.closed) {
-          settled = true
-          clearTimeout(timer)
-          this.brokerIdx++
-          if (this.brokerIdx < BROKERS.length * 2) setTimeout(() => this.connect(), 800)
-          else this.onState?.('error', '暂时连不上网络，稍后自动重试')
-        }
-      }
+      ws.onerror = retry
       ws.onclose = () => {
+        if(this.ws!==ws)return
+        if(!settled)return retry()
         clearInterval(this.ping)
         if (!this.closed && this.ready) {
           this.ready = false
@@ -197,6 +200,7 @@ let pendingInvite = null
 const peers = new Map() // clientId -> { player, status, lastSeen }
 
 const SUB_OPT = [
+  ['arena','机甲追击 · 3D 实战','同图追击 · 答题移动和装弹'],
   ['cup','🏆 人文历史锦标赛','同题抢答 · 雷霆炮 · 连对回血'],
   ['all', '全科混战', '语数英轮番'],
   ['math', '数学竞速', '口算与应用'],
@@ -208,7 +212,7 @@ const subName = (k) => SUB_OPT.find((x) => x[0] === k)?.[1] || '全科混战'
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const defaultNick = () => (saveRef?.pkName || (isG2 ? '二年级小勇士' : '五年级大侠'))
 const myInfo = () => ({
-  cup: 1,
+  cup: 1, arena: 1,
   name: defaultNick(),
   grade: GRADE.short,
   gradeId: GRADE.id,
@@ -235,10 +239,10 @@ function updateBannerUI() {
   const other = list.find((p) => p.player.gradeId !== GRADE.id) || list[0]
   if (other) {
     btn.classList.add('live')
-    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>可邀请参加人文历史锦标赛</small></span><u>发起 PK ›</u>`
+    btn.innerHTML = `<span><b>🟢 ${esc(other.player.name)}（${esc(other.player.grade)}）在线！</b><small>可以邀请对方进入机甲战场</small></span><u>发起 PK ›</u>`
   } else {
     btn.classList.remove('live')
-    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>新增人文历史锦标赛 · 同题抢答赢雷霆炮</small></span><u>去看看 ›</u>`
+    btn.innerHTML = `<span><b>⚔️ 双人 PK 对打（自动感应对手）</b><small>机甲追击 · 答题解锁移动和开火</small></span><u>去看看 ›</u>`
   }
 }
 
@@ -250,12 +254,12 @@ function renderPeerList(container) {
   }
   container.innerHTML = list.map((p) => `
     <div class="pk-peer">
-      <img src="${p.player.heroImg}" alt="">
+      <img src="${esc(p.player.heroImg)}" alt="">
       <div>
         <b><i class="dot"></i>${esc(p.player.name)}</b>
         <small>${esc(p.player.grade)} · ${esc(p.player.heroName)} · ${p.status === 'battling' ? '对战中' : '在线可挑战'}</small>
       </div>
-      <button type="button" class="gold pk-chal" data-chal="${p.id}" ${p.status === 'battling' ? 'disabled' : ''}>${p.status === 'battling' ? '忙' : '直接挑战'}</button>
+      <button type="button" class="gold pk-chal" data-chal="${esc(p.id)}" ${p.status === 'battling' ? 'disabled' : ''}>${p.status === 'battling' ? '忙' : '直接挑战'}</button>
     </div>
   `).join('')
   container.querySelectorAll('[data-chal]').forEach((b) => {
@@ -264,6 +268,7 @@ function renderPeerList(container) {
       S.get()
       const target = list.find((x) => x.id === b.dataset.chal)
       if (!target) return
+      if(curSelectedSub==='arena'&&target.player.arena!==1){openPvp('请对方刷新游戏，更新后即可参加机甲追击。');return}
       if(curSelectedSub==='cup'&&target.player.cup!==1){
         openPvp('请对方刷新游戏，更新后即可参加锦标赛。');return
       }
@@ -272,10 +277,10 @@ function renderPeerList(container) {
   })
 }
 
-let curSelectedSub = 'all'
+let curSelectedSub = 'arena'
 
 function showInvitePopup(msg) {
-  if (inBattle || isResting()) return
+  if (inBattle || waitingMatch || isResting()) return
   pendingInvite = msg
   inviteEl?.remove()
   const p = msg.player || {}
@@ -283,7 +288,7 @@ function showInvitePopup(msg) {
   inviteEl.id = 'pk-invite'
   inviteEl.innerHTML = `
     <div class="pi-box">
-      <img src="${p.heroImg || img(hero)}" alt="">
+      <img src="${esc(p.heroImg || img(hero))}" alt="">
       <div>
         <b>⚔️ ${esc(p.name || '小伙伴')}（${esc(p.grade || '')}）邀请你 PK！</b>
         <small>科目：${subName(msg.sub || 'all')} · ${msg.sub==='cup'?'同题抢答，连对回血':'各做各年级的题'}</small>
@@ -329,7 +334,7 @@ function sendInvite(targetId, targetPlayer, sub) {
     <div class="pk-vs">
       <div class="pk-p on"><img src="${info.heroImg}" alt=""><b>${esc(info.name)}</b><span>${esc(info.grade)}</span></div>
       <div class="pk-mid">VS</div>
-      <div class="pk-p wait"><img src="${targetPlayer.heroImg}" alt=""><b>${esc(targetPlayer.name)}</b><span>等待点击接受…</span></div>
+      <div class="pk-p wait"><img src="${esc(targetPlayer.heroImg)}" alt=""><b>${esc(targetPlayer.name)}</b><span>等待点击接受…</span></div>
     </div>
   `, 'map')
   let active = true
@@ -457,8 +462,8 @@ export function openPvp(tip = '') {
         <input id="pkNick" class="pk-in" maxlength="10" value="${esc(myName)}" placeholder="输入你的昵称">
       </div>
     </div>
-    <h2>选择对战科目</h2>
-    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" ${k==='cup'?'style="grid-column:1/-1"':''} aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <h2>选择对战模式</h2>
+    <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k, n, d]) => `<button type="button" data-ps="${k}" ${k==='cup'||k==='arena'?'style="grid-column:1/-1"':''} aria-pressed="${k === curSelectedSub}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div id="cupRules" class="pka-feed" ${curSelectedSub==='cup'?'':'hidden'}>
       三关九题 · 每题 15 秒，点选即提交。双方答对才比速度，快至少 0.2 秒多打 6 点。<br>
       答对打 10 点、回 5 点。连对两题起自动发射雷霆炮，打 20 点。连对第 3 题回满血，答错或超时断连。<br>
@@ -516,9 +521,20 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   inviteEl = null
   pendingInvite = null
 
+  if(cfg.sub==='arena'){
+    curSelectedSub='arena'
+    const dl=makePvpDealer('all')
+    battleRoom=new MqttRoom(matchId)
+    battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
+    battleCleanup=arena({room:battleRoom,host:isHost,sheet,$,sound:S,exit:openPvp,
+      names:[esc(me.name),esc(opp.name)],rest:isResting,
+      question:(result,pause)=>showQuestion(dl,result,pause)})
+    return
+  }
   if(cfg.sub==='cup'){
     curSelectedSub='cup'
     battleRoom=new MqttRoom(matchId)
+    battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
     battleCleanup=playCup({
       id:matchId,room:battleRoom,host:isHost,names:[esc(me.name),esc(opp.name)],
       sheet,$,$$,sound:S,rest:isResting,exit:openPvp,
@@ -549,7 +565,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   let rightN = 0, wrongN = 0
   let oppRight = 0, oppWrong = 0, oppMaxCombo = 0
   let leftSec = DUR
-  let ended = false
+  let ended = false, listening=false, otherListening=false, reviewing=false, pendingEnd=''
   const dl = makePvpDealer(cfg.sub || 'all')
 
   sheet(`
@@ -565,7 +581,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
           <button type="button" class="dim pka-quit" id="pkQuit">退出</button>
         </div>
         <div class="pka-side opp">
-          <div class="pka-hd"><span><b>${esc(opp.name)}</b><small>${esc(opp.grade)}</small></span><img src="${opp.heroImg}" alt=""></div>
+          <div class="pka-hd"><span><b>${esc(opp.name)}</b><small>${esc(opp.grade)}</small></span><img src="${esc(opp.heroImg)}" alt=""></div>
           <div class="pka-hp opp"><i id="oppHpBar" style="width:100%"></i><b id="oppHpTxt">${MAX_HP}</b></div>
           <div class="pka-meta"><span id="oppCb">连击 0</span><span id="oppSc">对 0 题</span></div>
         </div>
@@ -604,6 +620,8 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   }
 
   const finish = (reason) => {
+    if(reviewing){pendingEnd=reason;return}
+    hush()
     if (ended) return
     ended = true
     inBattle = false
@@ -632,7 +650,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
           <div>最高连击：<b>${maxCombo}</b></div>
         </div>
         <div class="pk-rc ${!myWin && !draw ? 'win' : ''}">
-          <img src="${opp.heroImg}" alt="">
+          <img src="${esc(opp.heroImg)}" alt="">
           <b>${esc(opp.name)}（${esc(opp.grade)}）</b>
           <div>剩余血量：<b>${Math.max(0, Math.round(oppHp))}</b></div>
           <div>答对题数：<b>${oppRight} 题</b></div>
@@ -660,6 +678,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
 
   battleRoom = new MqttRoom(matchId, (msg) => {
     if (ended) return
+    if(msg.type==='hearing'){otherListening=!!msg.active;return}
     if (msg.type === 'hit') {
       const dmg = Number(msg.dmg) || 15
       myHp = Math.max(0, myHp - dmg)
@@ -698,6 +717,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
       finish(oppHp <= 0 ? `你击败了 ${opp.name}！` : '对战结束！')
     }
   })
+  battleRoom.brokerIdx=presenceRoom?.brokerIdx||0
   battleRoom.connect()
 
   $('#ultBtn').onclick = () => {
@@ -727,39 +747,27 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
 
   const timer = setInterval(() => {
     if (ended || isResting()) return
+    battleRoom.send({type:'hearing',active:listening})
+    if(listening||otherListening)return
     leftSec--
     const m = Math.floor(leftSec / 60)
     const s = leftSec % 60
     if ($('#pkTm')) $('#pkTm').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
     if (leftSec <= 0) finish('3 分钟时间到！按血量与战绩结算')
   }, 1000)
-  battleCleanup = () => clearInterval(timer)
+  battleCleanup = () => {ended=true;hush();clearInterval(timer)}
 
-  const AB = 'ABCDEF'
-  const renderQ = () => {
-    if (ended) return
-    const qBox = $('#pkQ')
-    if (!qBox) return
-    const x = dl.next()
-    if (!x || !x.ch) { qBox.innerHTML = '<p class="nt">题库加载中…</p>'; return }
-    const c = x.ch, W = c.w
-    let sel = W === 'multi' ? new Set() : W === 'tile' ? [] : ''
-    qBox.innerHTML = `
-      <div class="card q ${x.kind === 'math' ? '' : 'tx'}">
-        ${x.pic ? `<div class="board">${x.pic}</div>` : ''}
-        ${x.ps ? `<div class="ps">${x.ps.split('／').join('<br>')}</div>` : ''}
-        <p>${x.q}</p>
-      </div>
-      ${W === 'num'
-        ? `<div class="nb"><b>？</b><span>${c.unit || ''}</span></div><div class="keys">${[7, 8, 9, 'del', 4, 5, 6, '.', 1, 2, 3, 0].map((k) => `<button type="button" data-k="${k}">${k === 'del' ? '⌫' : k}</button>`).join('')}<button type="button" class="gold" id="pqOk" disabled>发射攻击</button></div>`
-        : W === 'tile'
-        ? `<div class="slots ${c.sep ? 'wd' : ''} ${c.en ? 'en' : ''}" id="pqSo"></div><div class="tls ${c.sep ? 'wd' : ''} ${c.en ? 'en' : ''}">${c.T.map((t, k) => `<button type="button" data-t="${k}">${t}</button>`).join('')}</div><button type="button" class="gold" id="pqOk" disabled>发射攻击</button>`
-        : `<div class="opts ${c.pic ? 'pc' : 'long'} ${W}">${c.L.map((o, k) => `<button type="button" data-o="${k}">${c.pic || W === 'multi' ? o.h : `<i>${AB[k]}</i><span>${o.h}</span>`}</button>`).join('')}</div>${W === 'multi' ? '<button type="button" class="gold" id="pqOk" disabled>发射攻击</button>' : ''}`}
-      <div id="pqRes"></div>
-    `
-    const judge = (ok) => {
-      if (ended) return
-      qBox.querySelectorAll('button').forEach((b) => (b.disabled = true))
+  function renderQ(){
+    if(ended)return
+    showQuestion(dl,(ok,reading)=>{
+      if(ended)return
+      if(reviewing&&!reading){
+        reviewing=false
+        if(pendingEnd)finish(pendingEnd)
+        else renderQ()
+        return
+      }
+      reviewing=reading
       if (ok) {
         rightN++
         combo++
@@ -780,10 +788,76 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
         battleRoom?.send({ type: 'miss', hp: myHp })
         feed('✗ 答错了！看清答案，下一题追回来！', 'bad')
         syncBars()
-        const rEl = $('#pqRes')
-        if (rEl) rEl.innerHTML = `<div class="why"><b>正确答案：${x.t}</b>${x.why ? `<p>${x.why}</p>` : ''}</div>`
-        setTimeout(renderQ, 1300)
       }
+    },value=>{
+      listening=value
+      battleRoom?.send({type:'hearing',active:value})
+    })
+  }
+  syncBars()
+  renderQ()
+}
+
+function showQuestion(dl,result,pause,silent=false){
+    const AB='ABCDEF'
+    const qBox = $('#pkQ')
+    if (!qBox) return
+    let x
+    for(let j=0;j<16;j++){
+      x=dl.next()
+      if(x?.ch&&x.ch.w!=='tap'&&(!silent||!canHear(x)))break
+    }
+    if(x?.ch?.w==='tap'||(silent&&x&&canHear(x)))x=null
+    if(!x?.ch){
+      qBox.innerHTML='<button class="dim">换一道题</button>'
+      qBox.firstElementChild.onclick=()=>showQuestion(dl,result,pause,silent)
+      return
+    }
+    const c = x.ch, W = c.w
+    let sel = W === 'multi' ? new Set() : W === 'tile' ? [] : ''
+    qBox.innerHTML = `
+      <div class="card q ${x.kind === 'math' ? '' : 'tx'}">
+        ${x.pic ? `<div class="board">${x.pic}</div>` : ''}
+        ${x.ps ? `<div class="ps">${x.ps.split('／').join('<br>')}</div>` : ''}
+        <p>${x.q}</p>
+      </div>
+      ${canHear(x)?'<div class="yn sm"><button class="dim" id="normal">再听一遍</button><button class="dim" id="slow">慢一点</button></div><button class="dim" id="voiceState">播放中</button>':''}
+      ${W === 'num'
+        ? `<div class="nb"><b>？</b><span>${c.unit || ''}</span></div><div class="keys">${[7, 8, 9, 'del', 4, 5, 6, '.', 1, 2, 3, 0].map((k) => `<button type="button" data-k="${k}">${k === 'del' ? '⌫' : k}</button>`).join('')}<button type="button" class="gold" id="pqOk" disabled>提交答案</button></div>`
+        : W === 'tile'
+        ? `<div class="slots ${c.sep ? 'wd' : ''} ${c.en ? 'en' : ''}" id="pqSo"></div><div class="tls ${c.sep ? 'wd' : ''} ${c.en ? 'en' : ''}">${c.T.map((t, k) => `<button type="button" data-t="${k}">${t}</button>`).join('')}</div><button type="button" class="gold" id="pqOk" disabled>提交答案</button>`
+        : `<div class="opts ${c.pic ? 'pc' : 'long'} ${W}">${c.L.map((o, k) => `<button type="button" data-o="${k}">${c.pic || W === 'multi' ? o.h : `<i>${AB[k]}</i><span>${o.h}</span>`}</button>`).join('')}</div>${W === 'multi' ? '<button type="button" class="gold" id="pqOk" disabled>提交答案</button>' : ''}`}
+      <div id="pqRes"></div>
+    `
+    let submitted=false
+    qBox.scrollIntoView({block:'nearest'})
+    if(canHear(x)){
+      attachListening(x,$('#normal'),$('#slow'),locked=>{
+        if(submitted)return
+        if(!locked)$("#replaceAudio")?.remove()
+        pause(locked)
+        qBox.querySelectorAll('[data-o]').forEach(b=>b.disabled=locked)
+      },$('#voiceState'),()=>{
+        if($('#replaceAudio'))return
+        $('#voiceState').insertAdjacentHTML('afterend','<button class="dim" id="replaceAudio">仍听不到？换一道非听力题，不扣分</button>')
+        $('#replaceAudio').onclick=()=>{
+          submitted=true;hush();pause(false);showQuestion(dl,result,pause,true)
+        }
+      })
+    }
+    const judge = ok => {
+      if(submitted||!qBox.isConnected||isResting())return
+      submitted=true
+      hush();pause(false)
+      qBox.querySelectorAll('button').forEach(b=>b.disabled=true)
+      if(ok)return result(true,false)
+      mark(x,false)
+      const steps=(x.steps||[]).map(([line,fig],k)=>`<div class="step"><b>${k+1}</b><p>${line}</p>${fig||''}</div>`).join('')
+      qBox.innerHTML=`<div class="card q tx">${x.q}</div><div class="why"><b>正确答案：${x.t}</b>${x.why?`<p>${x.why}</p>`:''}</div>${steps}
+        <button class="gold" id="understood">记住了，继续</button>`
+      qBox.scrollIntoView({block:'start'})
+      result(false,true)
+      $('#understood').onclick=()=>result(false,false)
     }
     if (W === 'pick') {
       qBox.querySelectorAll('[data-o]').forEach((b) => {
@@ -840,6 +914,3 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
       $('#pqOk').onclick = () => judge(Math.abs(+sel - x.ans) < 1e-9)
     }
   }
-  syncBars()
-  renderQ()
-}

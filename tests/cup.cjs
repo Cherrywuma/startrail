@@ -72,10 +72,10 @@ test('双机丢包和重复发包时，锁定一次，提交前不揭晓，双�
  assert.deepEqual(a.results[0],[...b.results[0]].reverse())
  assert.ok(a.results[0][0].right>3)
 })
-test('两台手机超时不揭晓，退出不奖励',t=>{
+test('两台手机超时揭晓，退出不奖励',t=>{
  const {phones:[a,b],advance}=match(t)
  advance(202)
- assert.match(a.nodes['#cupQ'].html,/超时未作答/)
+ assert.match(a.nodes['#cupQ'].html,/超时未作答 · 正确答案/)
  a.nodes['#cupQuit'].onclick()
  assert.ok(a.exit&&b.exit);assert.equal(a.results.length+b.results.length,0)
 })

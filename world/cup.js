@@ -116,7 +116,9 @@ export function playCup({id,room,host,names,sheet,$,$$,sound,rest,exit,finish,no
     const ms=Math.min(limit,Math.round(now()-start))
     mine.push({pick:ms===limit?-1:pick,ms})
     $$('[data-cup]').forEach(b=>{b.disabled=true;b.classList.toggle('on',+b.dataset.cup===mine[round].pick)})
-    feed(ms===limit?'时间到，等待结算':'已锁定，等对手提交')
+    const q=questions[round]
+    const wrong=ms===limit||q.options[pick]!==q.answer
+    feed(wrong?'正确答案：'+q.answer+' · 等对方提交':'已锁定，等对手提交')
     send()
   }
   function ask(){
@@ -135,7 +137,7 @@ export function playCup({id,room,host,names,sheet,$,$$,sound,rest,exit,finish,no
     players[0].combo?sound.get():sound.bad()
     $('#cupTime').textContent='VS'
     feed(players[0].combo?'答对了！':ans[0].pick<0?'本题超时':'这题答错了')
-    $('#cupQ').innerHTML=`<div class="card q tx">${q.q}<br><strong>${ans[0].pick<0?'超时未作答':q.answer}</strong></div>`+
+    $('#cupQ').innerHTML=`<div class="card q tx">${q.q}<br><strong>${ans[0].pick<0?'超时未作答 · ':''}正确答案：${q.answer}</strong></div>`+
       players.map((p,i)=>`<div class="pka-feed ${p.combo?'good':'bad'}">${i?'对方':'我方'} · ${ans[i].pick<0?'超时':(ans[i].ms/1000).toFixed(2)+' 秒'} · ${p.weapon}${p.damage?' −'+p.damage:''}${p.quick?'（抢答 +6）':''}${p.combo===3?' · 满血！':p.healed?' · 回血 +'+p.healed:''}</div>`).join('')
     finished=round===questions.length-1||players.some(p=>!p.hp)
     reviewUntil=now()+3200

@@ -21,7 +21,7 @@ test('二下独立存档，各地图均有剧情、遭遇战、口述和首领�
    for(let i=0;i<4;i++)assert.ok(d.enc(i).length>=3,l.id)
    assert.ok(d.say().length,l.id)
    assert.equal(d.boss().length,3,l.id)
-   for(const x of d.duel(2)){assert.ok(x.auto);assert.notEqual(x.cat,'选择·听力')}
+   for(const x of d.duel(2)){assert.ok(x.auto);if(x.cat==='选择·听力')assert.ok(x.tts||x.c?.length)}
  }
 })
 test('逐题判分，检查选项、填空字块和播放所需文本',()=>{
