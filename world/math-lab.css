@@ -1,0 +1,23 @@
+#ml{color:#f1f7ff;font-size:16px;line-height:1.5;text-align:left;padding:8px 0 110px}
+#ml button,.mlentry{border:1px solid #5072a2;background:#203963;color:white;font:600 15px/1.35 system-ui;border-radius:13px;padding:10px 8px;min-height:44px;width:100%;margin:3px 0;touch-action:manipulation}
+#ml button:active,#ml button[aria-pressed=true],#ml form button,#ml .mlhero button,.mlentry{background:linear-gradient(120deg,#ffe8ac,#ffbf55);color:#30200c;border-color:#ffdb8d}
+#ml h3,#ml h2{color:#ffda85;margin:12px 0 5px;font-weight:bold}
+#ml small{color:#bdd6ec;font-size:13px;display:block}
+#ml strong{display:block;margin:10px 0;font-size:18px}
+#ml svg{display:block;width:100%;max-height:180px;background:#0c1d38;border-radius:16px}
+#ml .mlrow,#ml form:not([hidden]),#ml .mlviews,#ml .mlhero{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#ml .mlrow>* ,#ml form>* ,#ml .mlviews div{flex:1;min-width:0;text-align:center}
+#ml .mlrow button{padding:7px 2px;font-size:14px}
+#ml .mlhero{background:#0c1d38;padding:14px;border-radius:18px;margin:10px 0}
+#ml .mlhero svg{width:48%}
+#ml .mlgrid,#mlpad{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#mlpad{grid-template-columns:repeat(3,1fr);gap:2px}
+#ml #mlpad button{margin:0}
+#ml .mlviews svg{max-height:82px;background:transparent}
+#mlstage{touch-action:none;cursor:grab;margin:6px 0}
+#ml #mlstage svg{max-height:225px}
+#ml details,#ml form,#mlresult:not(:empty){padding:10px;background:#102849;border-radius:14px;margin:8px 0}
+#ml summary{cursor:pointer;color:#88f1dc;padding:4px}
+#ml input{width:48%;padding:10px;border:0;border-radius:10px;font-size:18px;background:white;color:#102849}
+#mlresult p{color:#f1f7ff;text-align:left;margin:7px 0}
+#mlresult{scroll-margin-bottom:100px}
