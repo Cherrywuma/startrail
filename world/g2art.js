@@ -1,29 +1,5 @@
-// 二年级童话风 Q 版角色/宠物/向导矢量头像（纯 SVG Data URI，离线秒显、绝不裂图）
+// 二年级国风三国名将与美女立绘（透明 RGBA WebP，与 3D 战场同画风）+ 童话萌宠/向导矢量图
 const enc = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/\s+/g, ' ').trim())
-
-function heroSvg(bg1, bg2, hair, hat, acc, icon) {
-  return enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient>
-      <radialGradient id="gl" cx="50%" cy="38%" r="48%"><stop offset="0%" stop-color="#fff" stop-opacity=".45"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="240" height="300" rx="28" fill="url(#bg)"/>
-    <circle cx="120" cy="115" r="95" fill="url(#gl)"/>
-    <circle cx="46" cy="52" r="7" fill="#fff" opacity=".6"/><circle cx="196" cy="68" r="5" fill="#fff" opacity=".7"/>
-    <path d="M58 286c6-58 34-88 62-88s56 30 62 88z" fill="${hat}"/>
-    <path d="M84 212l36 26 36-26-10 74H94z" fill="#fff" opacity=".88"/>
-    <circle cx="120" cy="134" r="56" fill="${hair}"/>
-    <ellipse cx="120" cy="144" rx="46" ry="44" fill="#ffe6d4"/>
-    <path d="M72 132c8-30 28-44 48-44s40 14 48 44c-14-12-30-16-48-16s-34 4-48 16z" fill="${hair}"/>
-    <ellipse cx="101" cy="146" rx="7" ry="9" fill="#2c1e38"/><ellipse cx="139" cy="146" rx="7" ry="9" fill="#2c1e38"/>
-    <circle cx="99" cy="142" r="2.8" fill="#fff"/><circle cx="137" cy="142" r="2.8" fill="#fff"/>
-    <ellipse cx="89" cy="158" rx="8" ry="4.5" fill="#ff8fa8" opacity=".65"/><ellipse cx="151" cy="158" rx="8" ry="4.5" fill="#ff8fa8" opacity=".65"/>
-    <path d="M111 163q9 9 18 0" fill="none" stroke="#c96472" stroke-width="3.5" stroke-linecap="round"/>
-    <path d="M68 106q52-44 104 0l-12-26q-40-22-80 0z" fill="${hat}"/>
-    <circle cx="120" cy="76" r="14" fill="${acc}"/>
-    <text x="120" y="266" text-anchor="middle" font-size="34">${icon}</text>
-  </svg>`)
-}
 
 function petSvg(bg1, bg2, body, ear, accent, emoji) {
   return enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
@@ -40,37 +16,14 @@ function petSvg(bg1, bg2, body, ear, accent, emoji) {
   </svg>`)
 }
 
+// 内部 ID 保持 sprout/sugar/pinwheel/pudding/cloud/lego，兼容已有二年级存档与被动特性
 export const G2_HERO_ART = {
-  sprout: [
-    heroSvg('#56d8a8', '#22967a', '#4a3022', '#2fc48c', '#ffe45e', '🌱'),
-    heroSvg('#ff9ed2', '#d95aa0', '#5a2d4c', '#ff6eb4', '#fff07c', '🌸'),
-    heroSvg('#64b5ff', '#2b6de0', '#203864', '#3da5ff', '#a8ffea', '⭐')
-  ],
-  sugar: [
-    heroSvg('#ff9bb8', '#ff648c', '#6a2c48', '#ff5a8a', '#ffe670', '🍭'),
-    heroSvg('#ffd26a', '#ff8c42', '#7a3a1c', '#ff9f43', '#fff4a8', '🍯'),
-    heroSvg('#b892ff', '#7a52e0', '#3d2270', '#9b6dff', '#ffd2f4', '🧁')
-  ],
-  pinwheel: [
-    heroSvg('#62d8ff', '#2b9be8', '#244b7a', '#35b4ff', '#ffde59', '🎐'),
-    heroSvg('#7be88a', '#34b56a', '#265c3a', '#48cc78', '#ffe970', '🍀'),
-    heroSvg('#ffb36b', '#f26a4b', '#6b2c1a', '#ff8547', '#fff08a', '☀️')
-  ],
-  pudding: [
-    heroSvg('#ffe066', '#f7a531', '#6e4214', '#ffb830', '#ff6b8b', '🍮'),
-    heroSvg('#a8e6cf', '#4bc29a', '#255948', '#56d4a8', '#ffe45e', '🥝'),
-    heroSvg('#ffc4d6', '#f27999', '#6e2a42', '#ff8fb1', '#fff28a', '🍓')
-  ],
-  cloud: [
-    heroSvg('#b39ddb', '#6c63ff', '#3a2c7a', '#8c7bff', '#ffe066', '🌈'),
-    heroSvg('#80deea', '#26a69a', '#1d5256', '#38c4b8', '#fff176', '☁️'),
-    heroSvg('#ffab91', '#ff7043', '#6b2c1c', '#ff8a65', '#ffe57f', '🎨')
-  ],
-  lego: [
-    heroSvg('#ff7675', '#d63031', '#4d1b1b', '#ff5252', '#ffeaa7', '🧱'),
-    heroSvg('#74b9ff', '#0984e3', '#193b6b', '#389bff', '#ffd32a', '🚀'),
-    heroSvg('#55efc4', '#00b894', '#165446', '#20d9a8', '#ffe66d', '🤖')
-  ]
+  sprout: ['h/hero_zhaoyun.webp', 'h/gen1.webp?v=hero2', 'h/gen2.webp?v=hero2'],
+  sugar: ['../battle/art/moon.webp', 'h/moon1.webp', 'h/moon2.webp'],
+  pinwheel: ['h/hero_zhouyu.webp', 'h/gen0.webp?v=hero2', 'h/gen1.webp?v=hero2'],
+  pudding: ['../battle/art/fire.webp', 'h/fire1.webp', 'h/fire2.webp'],
+  cloud: ['h/hero_zhuge.webp', 'h/mage0.webp?v=hero2', 'h/mage1.webp?v=hero2'],
+  lego: ['h/wind0.webp', 'h/wind1.webp', 'h/wind2.webp']
 }
 
 export const G2_PET_ART = {

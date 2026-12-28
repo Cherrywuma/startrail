@@ -107,35 +107,50 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     box.textContent=msg;box.hidden=false
     clearTimeout(tipTimer);tipTimer=setTimeout(()=>{if(!closed)box.hidden=true},2800)
   }
-  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
-  const syncFs=()=>write('fs2',isFs()?'退全屏':(typeof innerWidth==='number'&&innerWidth>innerHeight?'全屏':'横屏'))
+  const land=()=>globalThis.__land
+  const softLand=()=>land()?.isSoftLand?.()||!!(document.body?.classList?.contains?.('force-land')&&typeof innerWidth==='number'&&innerWidth<innerHeight)
+  const pt=e=>land()?.pt?land().pt(e):(softLand()?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY})
+  const vSize=()=>land()?.viewSize?land().viewSize():(softLand()?{w:innerHeight,h:innerWidth}:{w:typeof innerWidth==='number'?innerWidth:0,h:typeof innerHeight==='number'?innerHeight:0})
+  const rCenter=b=>land()?.rectCenter?land().rectCenter(b):(softLand()?{x:b.top+b.height/2,y:innerWidth-(b.left+b.width/2)}:{x:b.left+b.width/2,y:b.top+b.height/2})
+  const isFs=()=>land()?.isFs?land().isFs():!!(document.fullscreenElement||document.webkitFullscreenElement)
+  const syncFs=()=>write('fs2',land()?.landLabel?land().landLabel():(softLand()?'竖屏':isFs()?'退全屏':(typeof innerWidth==='number'&&innerWidth>innerHeight?'全屏':'横屏')))
   syncFs()
   el('fs2').onclick=async()=>{
+    if(land()?.toggleLand){await land().toggleLand(showTip);syncFs();return}
     try{
-      if(isFs()){
+      if(softLand()){
+        document.body?.classList?.remove?.('force-land')
+        showTip('已切回竖屏模式')
+      }else if(isFs()){
         await (document.exitFullscreen?.()||document.webkitExitFullscreen?.())
         try{globalThis.screen?.orientation?.unlock?.()}catch{}
       }else{
         const root=document.documentElement
         const req=root?.requestFullscreen||root?.webkitRequestFullscreen
         if(req)await req.call(root)
-        try{await globalThis.screen?.orientation?.lock?.('landscape')}catch{
-          if(typeof innerWidth==='number'&&innerWidth<innerHeight)showTip('请横握手机，自动切换全屏横屏视野')
+        try{await globalThis.screen?.orientation?.lock?.('landscape')}catch{}
+        if(typeof innerWidth==='number'&&innerWidth<innerHeight){
+          document.body?.classList?.add?.('force-land')
+          showTip('已切换横屏模式，请横握手机；再点「竖屏」可切回')
         }
       }
     }catch{
-      showTip('请横握手机，自动切换全屏横屏视野')
+      if(typeof innerWidth==='number'&&innerWidth<innerHeight){
+        document.body?.classList?.add?.('force-land')
+        showTip('已切换横屏模式，请横握手机；再点「竖屏」可切回')
+      }
     }
     syncFs()
   }
   document.addEventListener?.('fullscreenchange',syncFs)
   addEventListener('resize',syncFs)
+  addEventListener('landchange',syncFs)
   const keys=new Set(),radar=el('radar2')
   const stick=el('stick3'),joyZone=el('joyZone')
   let joy=null,joyId=null,joyOx=0,joyOy=0
   function moveStick(e){
     if(!usable()||e.pointerId!==joyId)return
-    const x=e.clientX-joyOx,y=e.clientY-joyOy
+    const p=pt(e),x=p.x-joyOx,y=p.y-joyOy
     const maxR=36,r=Math.max(maxR,Math.hypot(x,y))
     joy=[x/r,y/r]
     if(stick.firstElementChild)stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
@@ -144,15 +159,16 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(!usable()||joyId!==null)return
     joyId=e.pointerId
     try{e.currentTarget?.setPointerCapture?.(e.pointerId)}catch{}
-    if(fromZone&&typeof innerWidth==='number'){
+    const p=pt(e),vs=vSize()
+    if(fromZone&&vs.w>0){
       const sw=stick.offsetWidth||104,sh=stick.offsetHeight||104
-      const cx=Math.max(sw/2+8,Math.min(innerWidth*.45,e.clientX))
-      const cy=Math.max(sh/2+56,Math.min(innerHeight-sh/2-8,e.clientY))
+      const cx=Math.max(sw/2+8,Math.min(vs.w*.45,p.x))
+      const cy=Math.max(sh/2+56,Math.min(vs.h-sh/2-8,p.y))
       joyOx=cx;joyOy=cy
       if(stick.style){stick.style.position='fixed';stick.style.left=(cx-sw/2)+'px';stick.style.top=(cy-sh/2)+'px';stick.style.bottom='auto'}
     }else{
-      const b=stick.getBoundingClientRect?.()||{left:0,top:0,width:96,height:96}
-      joyOx=b.left+b.width/2;joyOy=b.top+b.height/2
+      const b=stick.getBoundingClientRect?.()||{left:0,top:0,width:96,height:96},c=rCenter(b)
+      joyOx=c.x;joyOy=c.y
     }
     stick.classList?.add('active')
     moveStick(e)
@@ -183,6 +199,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     closed=true;clearTimeout(tipTimer);sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
     document.removeEventListener?.('fullscreenchange',syncFs)
     removeEventListener('resize',syncFs)
+    removeEventListener('landchange',syncFs)
     removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',idle)
   }
   function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}

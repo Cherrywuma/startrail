@@ -108,27 +108,27 @@
 @media(orientation:landscape),(max-height:560px){
  .battleground{--top:max(6px,env(safe-area-inset-top));--bt:max(8px,env(safe-area-inset-bottom));--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--glass:#061328b8}
  .battleground>.bar2,.battleground #totals,.battleground #battleViewport .bar2,.battleground #link2,.battleground #partners,.battleground #mission{max-width:none;margin:0}
- .battleground #totals{top:var(--top);left:var(--sl);right:auto;width:clamp(224px,33vw,320px);padding:5px 10px;border-radius:12px;border:1px solid #8fb4ff38;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ .battleground #totals{top:var(--top);left:var(--sl);right:auto;width:clamp(224px,33%,320px);padding:5px 10px;border-radius:12px;border:1px solid #8fb4ff38;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
  .battleground #totals .hpbox{font-size:11px;gap:1px}
  .battleground #totals progress{height:7px}
  .battleground #totals #clock{font-size:12px;padding:0 4px;color:#ffe9b0}
- #menu .battleground #partners,#menu .battleground #link2{top:calc(var(--top) + 58px);left:var(--sl);right:auto;width:auto;max-width:min(300px,36vw);padding:5px 10px;font-size:12px;border-radius:10px;border:1px solid #ffd98a44;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
- #menu .battleground #partners[open]{left:var(--sl);right:auto;width:min(400px,54vw);max-width:none;max-height:calc(100dvh - var(--top) - 70px);padding:10px 12px}
+ #menu .battleground #partners,#menu .battleground #link2{top:calc(var(--top) + 74px);left:var(--sl);right:auto;width:auto;max-width:min(300px,36%);padding:5px 10px;font-size:12px;border-radius:10px;border:1px solid #ffd98a44;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ #menu .battleground #partners[open]{left:var(--sl);right:auto;width:min(400px,54%);max-width:none;max-height:calc(100% - var(--top) - 84px);padding:10px 12px}
  #partners summary{padding:2px 0;font-size:12.5px}
  .battleground>.bar2{top:var(--top);left:var(--sl);right:var(--sr);pointer-events:none;align-items:flex-start}
  .battleground #roundName{position:fixed;left:50%;top:calc(var(--top) + 24px);translate:-50% 0;background:#061328a8;border:1px solid #8fb4ff30;border-radius:999px;padding:2px 10px;font-size:11.5px;color:#dbeaff;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
  .battleground #leaveLeague{pointer-events:auto;margin-left:auto;height:34px;min-height:34px;padding:0 10px;font-size:12px;border-radius:10px;background:#081834cc;border:1px solid #ff8c9e66;color:#ffd5dc}
  .battleground #battleViewport .bar2{top:var(--top);left:auto;right:calc(var(--sr) + 54px);width:auto;gap:5px;pointer-events:none}
  .battleground #battleViewport .bar2 button{pointer-events:auto;height:34px;min-height:34px;padding:0 9px;font-size:12px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
- .battleground #leagueGoal{position:fixed;left:var(--sl);top:calc(var(--top) + 96px);font-size:11.5px;padding:3px 9px;border-radius:999px;background:#06132899;border:1px solid #ffd98a33;color:#ffe6a8;pointer-events:none}
+ .battleground #leagueGoal{position:fixed;left:var(--sl);top:calc(var(--top) + 114px);font-size:11.5px;padding:3px 9px;border-radius:999px;background:#06132899;border:1px solid #ffd98a33;color:#ffe6a8;pointer-events:none}
  #menu .battleground #radar2{display:block;top:calc(var(--top) + 42px);right:var(--sr);width:66px;height:82px;opacity:.88;border-radius:10px;border:1px solid #8bb8cf99;box-shadow:0 4px 14px #0007}
  #menu .battleground #mission{inset:0;left:0;right:0;top:0;bottom:0;display:block;pointer-events:none}
  #menu .battleground #mission details{display:none}
- #menu .battleground #mission .info2{position:absolute;left:50%;bottom:var(--bt);translate:-50% 0;max-width:min(330px,38vw);padding:5px 12px;border-radius:999px;background:#061328ad;border:1px solid #8fb4ff30;text-align:center;font-size:11.5px;line-height:1.3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ #menu .battleground #mission .info2{position:absolute;left:50%;bottom:var(--bt);translate:-50% 0;max-width:min(330px,38%);padding:5px 12px;border-radius:999px;background:#061328ad;border:1px solid #8fb4ff30;text-align:center;font-size:11.5px;line-height:1.3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
  #menu .battleground #mission #duelMsg{display:none}
  #menu .battleground #mission #stock{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#eef6ff}
  #menu .battleground #mission #effect{font-size:11px}
- #menu .battleground #joyZone{width:40vw;height:62dvh}
+ #menu .battleground #joyZone{width:40%;height:62%}
  #menu .battleground #stick3{left:calc(var(--sl) + 12px);bottom:calc(var(--bt) + 12px);width:104px;height:104px;opacity:.68}
  #menu .battleground .l-full{display:none}
  #menu .battleground .l-rad{display:grid;place-items:center;gap:1px;line-height:1.05}
@@ -146,9 +146,56 @@
  #menu .battleground.training #mission #load2 .l-rad b{font-size:13.5px}
  #menu .battleground.training #mission #run2{right:calc(var(--sr) + 106px);bottom:calc(var(--bt) + 18px)}
  #menu .battleground.training #mission #guard2{right:calc(var(--sr) + 46px);bottom:calc(var(--bt) + 104px)}
- #menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;right:var(--sr);top:calc(var(--top) + 52px);bottom:var(--bt);width:min(440px,54vw);max-height:none;padding:12px;border-radius:16px}
- #menu .battleground #report2{left:50%;right:auto;translate:-50% 0;top:calc(var(--top) + 48px);bottom:var(--bt);width:min(620px,90vw);max-height:none}
- #menu .battleground #heroPicker{max-width:min(680px,88vw);top:calc(var(--top) + 42px)}
+ #menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;right:var(--sr);top:calc(var(--top) + 52px);bottom:var(--bt);width:min(440px,54%);max-height:none;padding:12px;border-radius:16px}
+ #menu .battleground #report2{left:50%;right:auto;translate:-50% 0;top:calc(var(--top) + 48px);bottom:var(--bt);width:min(620px,90%);max-height:none}
+ #menu .battleground #heroPicker{max-width:min(680px,88%);top:calc(var(--top) + 42px)}
  #menu .battleground .hp-grid{grid-template-columns:repeat(6,1fr);gap:6px}
  #menu .battleground .hp-grid img{height:82px}
+}
+/* 强制 90° 软横屏下的长城全屏手游 HUD（仅物理竖屏 + body.force-land 时生效） */
+@media(orientation:portrait){
+ body.force-land .battleground{--top:max(6px,env(safe-area-inset-right));--bt:max(8px,env(safe-area-inset-left));--sl:max(12px,env(safe-area-inset-top));--sr:max(12px,env(safe-area-inset-bottom));--glass:#061328b8}
+ body.force-land .battleground>.bar2,body.force-land .battleground #totals,body.force-land .battleground #battleViewport .bar2,body.force-land .battleground #link2,body.force-land .battleground #partners,body.force-land .battleground #mission{max-width:none;margin:0}
+ body.force-land .battleground #totals{top:var(--top);left:var(--sl);right:auto;width:clamp(224px,33%,320px);padding:5px 10px;border-radius:12px;border:1px solid #8fb4ff38;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ body.force-land .battleground #totals .hpbox{font-size:11px;gap:1px}
+ body.force-land .battleground #totals progress{height:7px}
+ body.force-land .battleground #totals #clock{font-size:12px;padding:0 4px;color:#ffe9b0}
+ body.force-land #menu .battleground #partners,body.force-land #menu .battleground #link2{top:calc(var(--top) + 74px);left:var(--sl);right:auto;width:auto;max-width:min(300px,36%);padding:5px 10px;font-size:12px;border-radius:10px;border:1px solid #ffd98a44;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ body.force-land #menu .battleground #partners[open]{left:var(--sl);right:auto;width:min(400px,54%);max-width:none;max-height:calc(100% - var(--top) - 84px);padding:10px 12px}
+ body.force-land #partners summary{padding:2px 0;font-size:12.5px}
+ body.force-land .battleground>.bar2{top:var(--top);left:var(--sl);right:var(--sr);pointer-events:none;align-items:flex-start}
+ body.force-land .battleground #roundName{position:fixed;left:50%;top:calc(var(--top) + 24px);translate:-50% 0;background:#061328a8;border:1px solid #8fb4ff30;border-radius:999px;padding:2px 10px;font-size:11.5px;color:#dbeaff;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ body.force-land .battleground #leaveLeague{pointer-events:auto;margin-left:auto;height:34px;min-height:34px;padding:0 10px;font-size:12px;border-radius:10px;background:#081834cc;border:1px solid #ff8c9e66;color:#ffd5dc}
+ body.force-land .battleground #battleViewport .bar2{top:var(--top);left:auto;right:calc(var(--sr) + 54px);width:auto;gap:5px;pointer-events:none}
+ body.force-land .battleground #battleViewport .bar2 button{pointer-events:auto;height:34px;min-height:34px;padding:0 9px;font-size:12px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ body.force-land .battleground #leagueGoal{position:fixed;left:var(--sl);top:calc(var(--top) + 114px);font-size:11.5px;padding:3px 9px;border-radius:999px;background:#06132899;border:1px solid #ffd98a33;color:#ffe6a8;pointer-events:none}
+ body.force-land #menu .battleground #radar2{display:block;top:calc(var(--top) + 42px);right:var(--sr);width:66px;height:82px;opacity:.88;border-radius:10px;border:1px solid #8bb8cf99;box-shadow:0 4px 14px #0007}
+ body.force-land #menu .battleground #mission{inset:0;left:0;right:0;top:0;bottom:0;display:block;pointer-events:none}
+ body.force-land #menu .battleground #mission details{display:none}
+ body.force-land #menu .battleground #mission .info2{position:absolute;left:50%;bottom:var(--bt);translate:-50% 0;max-width:min(330px,38%);padding:5px 12px;border-radius:999px;background:#061328ad;border:1px solid #8fb4ff30;text-align:center;font-size:11.5px;line-height:1.3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ body.force-land #menu .battleground #mission #duelMsg{display:none}
+ body.force-land #menu .battleground #mission #stock{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#eef6ff}
+ body.force-land #menu .battleground #mission #effect{font-size:11px}
+ body.force-land #menu .battleground #joyZone{width:40%;height:62%}
+ body.force-land #menu .battleground #stick3{left:calc(var(--sl) + 12px);bottom:calc(var(--bt) + 12px);width:104px;height:104px;opacity:.68}
+ body.force-land #menu .battleground .l-full{display:none}
+ body.force-land #menu .battleground .l-rad{display:grid;place-items:center;gap:1px;line-height:1.05}
+ body.force-land #menu .battleground .l-rad i{font-style:normal;font-size:16px;line-height:1}
+ body.force-land #menu .battleground .l-rad b{font-size:11.5px;font-weight:800}
+ body.force-land #menu .battleground #mission .row3{display:contents}
+ body.force-land #menu .battleground #mission .row3 button{position:absolute;z-index:3;width:58px;height:58px;min-height:58px;padding:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffeaa8e6,#d89026dd);border:2px solid #fff3c8cc;color:#2e1a04;box-shadow:0 6px 18px #0008,inset 0 1px 0 #fff9}
+ body.force-land #menu .battleground #fire2{right:calc(var(--sr) + 8px);bottom:calc(var(--bt) + 10px);width:84px!important;height:84px;font-size:12.5px;padding:6px}
+ body.force-land #menu .battleground #run2{right:calc(var(--sr) + 106px);bottom:calc(var(--bt) + 14px)}
+ body.force-land #menu .battleground #load2{right:calc(var(--sr) + 92px);bottom:calc(var(--bt) + 84px)}
+ body.force-land #menu .battleground #guard2{right:calc(var(--sr) + 22px);bottom:calc(var(--bt) + 108px)}
+ body.force-land #menu .battleground.training #mission #load2{right:calc(var(--sr) + 8px);bottom:calc(var(--bt) + 10px);width:84px;height:84px;min-height:84px;background:radial-gradient(circle at 35% 30%,#fff2c2f5,#e69828ee);border:2.5px solid #fff7d4;box-shadow:0 8px 24px #e6982866,inset 0 1px 0 #fff}
+ body.force-land #menu .battleground.training #mission #load2 .l-rad i{font-size:22px}
+ body.force-land #menu .battleground.training #mission #load2 .l-rad b{font-size:13.5px}
+ body.force-land #menu .battleground.training #mission #run2{right:calc(var(--sr) + 106px);bottom:calc(var(--bt) + 18px)}
+ body.force-land #menu .battleground.training #mission #guard2{right:calc(var(--sr) + 46px);bottom:calc(var(--bt) + 104px)}
+ body.force-land #menu .battleground #personal,body.force-land #menu .battleground #rush,body.force-land #menu .battleground #vote{left:auto;right:var(--sr);top:calc(var(--top) + 52px);bottom:var(--bt);width:min(440px,54%);max-height:none;padding:12px;border-radius:16px}
+ body.force-land #menu .battleground #report2{left:50%;right:auto;translate:-50% 0;top:calc(var(--top) + 48px);bottom:var(--bt);width:min(620px,90%);max-height:none}
+ body.force-land #menu .battleground #heroPicker{max-width:min(680px,88%);top:calc(var(--top) + 42px)}
+ body.force-land #menu .battleground .hp-grid{grid-template-columns:repeat(6,1fr);gap:6px}
+ body.force-land #menu .battleground .hp-grid img{height:82px}
 }
