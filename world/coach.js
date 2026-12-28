@@ -6,6 +6,7 @@ import {SK,SID,TIER,state,hint,acc,errs,fixed,setTaught,weak,inkOf,sync} from '.
 import {listPhotos,openPhotoModal} from './paper.js'
 import {hero,img} from './meta.js'
 import {openPrintSheet} from './print-book.js'
+import {buildDailyReportHtml,buildDailyReportText} from './study-loop.js'
 let C,$,$$,page,UI={};export const init=(c,p,ui={})=>{C=c;({$,$$}=c);page=p;UI=ui}
 const CN='零一二三四五六七八九',pct=v=>Math.round(v*100)+'%',NQ={c:'15 题',f:'10 题',w:'10 题',r:'6 题',s:'2 次'}
 export const unitName=u=>u==='zh9'?'全册古诗文':u[0]==='z'?'语文第'+CN[u.slice(2)]+'单元':u[0]==='e'?'英语 Unit '+u.slice(2):'数学第'+CN[u.slice(1)]+'单元'
@@ -28,6 +29,7 @@ const list=()=>errs().filter(e=>fixed(e)===done&&(!fs||subU(uOf(e))===fs)&&item(
 const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,d.getDate()]}
 export function wrongs(){sync();const W7=[-6,-5,-4,-3,-2,-1,0].map(o=>{const [k,n]=day(o),v=save.days[k];return{o,n,a:v?.n||0,b:v?.ok||0}}),mx=Math.max(10,...W7.map(d=>d.a)),sum=W7.reduce((s,d)=>[s[0]+d.a,s[1]+d.b],[0,0]),L=list(),all=errs().filter(item),open=all.filter(e=>!fixed(e)),wk=weak(null,5),sc=save.sayc||{},T=W7[6]
  page('wrong',`<div class="land"><h1 class="s">${GRADE.short} · 错题本</h1><p>给爸爸妈妈看。每道错题、错过几次、哪里最弱，都记在这里。</p></div>
+ ${buildDailyReportHtml(save,GRADE)}
  <div class="nums"><div><b>${T.a}</b><small>今天做的题</small></div><div><b>${T.a?pct(T.b/T.a):'—'}</b><small>今天正确率</small></div><div><b>${open.length}</b><small>还没改好</small></div><div><b>${all.length-open.length}</b><small>已经改好</small></div></div>
  ${all.length?`<button class="gold" id="prBookTop">🖨️ 打印全部错题本（A4 预览 / 存 PDF · 共 ${open.length||all.length} 题）</button>`:''}
  <h2>最近七天</h2><div class="d7">${W7.map(d=>`<div><small>${d.a||''}</small><span><i style="height:${100*d.a/mx}%"><u style="height:${d.a?100*d.b/d.a:0}%"></u></i></span><small>${d.o?d.n+' 日':'今天'}</small></div>`).join('')}</div><p class="nt">${sum[0]?`七天做了 ${sum[0]} 题，对了 ${sum[1]} 题。金色是做对的，灰色是做错的。`:'还没有记录。去闯关或者练功，这里就会有数字。'}</p>
@@ -43,6 +45,8 @@ export function wrongs(){sync();const W7=[-6,-5,-4,-3,-2,-1,0].map(o=>{const [k,
  if($('#cp'))$('#cp').onclick=async()=>{const t=text(L.slice(0,40));let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:0;top:0;opacity:.01';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}$('#cp').textContent=ok?'复制好了，去粘贴吧':'这个浏览器不让复制'}
  if($('#prBookTop'))$('#prBookTop').onclick=()=>{C.S.ui();openPrintSheet({defaultScope:'all',subject:fs})}
  if($('#pr'))$('#pr').onclick=()=>{C.S.ui();openPrintSheet({defaultScope:'all',subject:fs})}
+ if($('#cpRep'))$('#cpRep').onclick=async()=>{const t=buildDailyReportText(save,GRADE);let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:0;top:0;opacity:.01';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}$('#cpRep').textContent=ok?'✓ 已复制今日战报':'复制失败，请截屏'}
+ if($('#goRankFromRep'))$('#goRankFromRep').onclick=()=>{C.unlock();C.S.ui();C.hub?.openRanked?.(fs||'all')}
  listPhotos(GRADE.id,12).then(P=>{const el=$('#phLog');if(!el||!el.isConnected)return;if(!P.length){el.innerHTML='<p class="nt">还没有纸上写拍照记录。答题写字时选「纸上写」并拍照上传，记录就会留在这里。</p>';return}el.innerHTML=`<div class="ph-grid">${P.map((r,i)=>`<button type="button" class="ph-card" data-pi="${i}"><img src="${r.dataUrl}" alt="作业照" loading="lazy"><span><b>${r.lvName||r.title||'纸上写'}</b><small>${r.date?.slice(5)||''} ${r.time||''} · ${r.checked?(r.okCount===r.totalCount?`全对 ${r.okCount}/${r.totalCount}`:`对 ${r.okCount}/${r.totalCount}`):`共 ${r.totalCount||0} 题`}</small></span></button>`).join('')}</div>`;$$('[data-pi]').forEach(b=>b.onclick=()=>openPhotoModal(P[+b.dataset.pi],()=>again()))})}
 const opts=x=>x.ch?.L&&!x.ch.pic?x.ch.L.map((o,i)=>'ABCDEF'[i]+'. '+plain(o.h)).join('　　'):x.ch?.w==='tile'?(x.ch.sep?x.ch.T.join(' / '):''):''
 const ans=(x,p)=>x.ch?.L&&(p||!x.ch.pic)?x.ch.L.map((o,i)=>o.ok?'ABCDEF'[i]+' '+(x.ch.pic?'':plain(o.h)):'').filter(Boolean).join('、'):/<svg/.test(x.t)?'见游戏里的图':x.t

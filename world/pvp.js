@@ -477,6 +477,7 @@ export function openPvp(tip = '') {
   curSelectedSub=subjectOf(saveRef.sub)
   const lobby=`<details id="partners" ${tip?"open":""}><summary>邀请对手 · ${GRADE.short} · ${subName(curSelectedSub)}</summary>
     ${tip?`<p>${esc(tip)}</p>`:''}
+    <button type="button" class="gold pk-ai-btn" id="pkAiRank">⚔️ 单人 3D 名将排位赛（AI 1v1 随时上分）</button>
     <div id="lineState"></div><div id="pkPeers"></div>
     <small>各做本年级的题。三场各 5 分钟，个人答对 15 题才有资格获胜。收起面板可先探索长城。</small>
     <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k,n])=>`<button class="dim" data-ps="${k}" aria-pressed="${k===curSelectedSub}">${n}</button>`).join('')}</div>
@@ -485,6 +486,12 @@ export function openPvp(tip = '') {
     <small>看不到对手时，两台设备选同一条线路。</small></details>`
   enterBattleChannel('wall_'+Date.now(),myInfo(),{name:'长城寻宝',outfit:[0,0,0]},{subject:curSelectedSub,training:true,map:1,lobby},true)
   showLine()
+  if($('#pkAiRank'))$('#pkAiRank').onclick=()=>{
+    C.unlock();S.get()
+    battleCleanup?.();battleCleanup=null
+    battleRoom?.close();battleRoom=null
+    C.hub.openRanked?.(curSelectedSub)
+  }
   $$('[data-line]').forEach(b=>b.onclick=()=>{
     switchLine(+b.dataset.line)
     $$('[data-line]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)))
