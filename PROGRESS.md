@@ -293,5 +293,6 @@ main 44a307c 没有开发分支的配乐和携装展示。目标为单独发布�
 - 正式站 `main` 全量 `node --test tests/*.cjs` **189 / 189 全部通过**，Chrome `390×844` 强制软横屏实测 3D 名将排位赛二段跳与蓄力月牙剑气波均流畅无报错。
 - 正式站 `main` 继续保留原有 `world/pvp.js` 稳定联机通道与无闪避战斗规则；本提交同步将入口缓存版本（`index.html`、`entrance.js`、`world/index.html`、`tests/entrance.cjs`）对齐至 `act4`。
 
-## 进行中 · 五上数学专项
+## 已编码 · 五上数学专项
 world/hub.js、world/index.html、world/math-lab.js 与专项测试。验收数学地图入口、三视图旋转搭建、错后保留原题模拟、母题图解。
+lab8a 通过专项与入口测试。#lab 直达，错题分开本机保存；待真机触控验证。
