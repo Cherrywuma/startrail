@@ -12,6 +12,7 @@ import {canHear,attachListening,hush} from './listen.js'
 import {pt,viewSize,landLabel,toggleLand} from './land.js'
 import {openPrintSheet,collectSessionWrongItems,collectAllWrongItems} from './print-book.js'
 import {RANKS,rankOf,dailyState,syncDailyRewards,consumeTicket,recordRankedResult,pushRevengeItem,microTipOf} from './study-loop.js'
+import {createActionFx,buildChargeHalo} from './action-fx.js'
 
 const V3=THREE.Vector3,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a=1,b=0)=>b+Math.random()*(a-b)
 const place=(m,x,y,z)=>{m.position.set(x,y,z);return m}
@@ -160,6 +161,7 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   root.id='rkRoot';root.className='rk-root'
   root.innerHTML=`
     <canvas id="rkGl"></canvas>
+    <div class="spd-vig" id="rkSpd"></div>
     <div class="rk-hud" id="rkHud">
       <div class="rk-top">
         <div class="rk-hp me"><b>${myH.n} <em id="rkEnch"></em></b><div class="bar"><i id="rkMyHp"></i></div><small id="rkMySt">弹药 30 · 连对 0</small></div>
@@ -167,6 +169,7 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
         <div class="rk-hp foe"><b>${aiH.n}（守擂名将）</b><div class="bar"><i id="rkAiHp"></i></div><small id="rkAiSt">${rkInfo.ico} ${rkInfo.n}</small></div>
       </div>
       <div class="rk-tools"><button class="dim" id="rkLand">${landLabel()}</button><button class="dim" id="rkQuit">退出</button></div>
+      <div class="rk-act-tag" id="rkActTag"></div>
       <div class="rk-warn" id="rkWarn"></div>
       <div class="rk-toast" id="rkToast"></div>
       <div class="rk-stick" id="rkStick"><i></i></div>
@@ -248,7 +251,9 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   const meBladePivot=new THREE.Group;meBladePivot.position.set(.36,.34,-.28);meBladePivot.visible=false
   meBladePivot.add(buildSaber(myH.c));meUpper.add(meBladePivot)
   const meArc=buildArc(myH.c);meG.add(meArc)
+  const meChargeHalo=buildChargeHalo(myH.c);meG.add(meChargeHalo)
   scene.add(meG)
+  const afx=createActionFx(scene)
 
   // ───── AI 三国名将劲敌 ─────
   const aiG=new THREE.Group,aiBody=new THREE.Group;aiG.add(aiBody)
@@ -271,13 +276,24 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   scene.add(chestG)
 
   // ───── 对局状态 ─────
-  const ME={x:0,z:7.5,yaw:0,hp:100,max:100,ammo:30,ult:0,sh:0,crouch:false,crouchK:0,jumpY:0,jumpVy:0,airSlam:false,roll:0,dash:0,dx:0,dz:0,inv:0,slashT:0,slashCool:0,slashCombo:0,slashLast:-9,slashStyle:0,slashDir:1,fireCool:0,actT:0,overheat:0,streak:0,maxStreak:0,ench:0,ko:0,dodges:0,dmg:0,bob:0,move:0}
+  const ME={x:0,z:7.5,yaw:0,hp:100,max:100,ammo:30,ult:0,sh:0,crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,slideX:0,slideZ:0,slideSpk:0,chargeHold:false,chargeT:0,counterT:0,ghostCd:0,fovKick:0,dash:0,dx:0,dz:0,inv:0,slashT:0,slashCool:0,slashCombo:0,slashLast:-9,slashStyle:0,slashDir:1,fireCool:0,actT:0,overheat:0,streak:0,maxStreak:0,ench:0,ko:0,dodges:0,dmg:0,bob:0,move:0}
   const AI={x:0,z:-7.5,hp:100,max:100,ko:0,fireCd:1.4,waveCd:rkInfo.aiWave*.7,strafe:1,strafeT:2,hurt:0,froze:0,burn:0,slashT:0,jumpY:0,jumpVy:0,inv:0}
   const shots=[],waves=[],fx=[]
   const goodQs=[],badQs=[]
-  let closed=false,asking=false,ended=false,tLeft=120,T=0,chestCd=11,chestOn=false,chestLock=false,warnT=0,shake=0
+  let closed=false,asking=false,ended=false,tLeft=120,T=0,chestCd=11,chestOn=false,chestLock=false,warnT=0,shake=0,slow=1,hitStop=0,actTagTimer=0
   const J={on:false,x:0,y:0},keys={}
   let sid=null,lid=null,sx=0,sy=0,lx=0,firing=false
+
+  const showAct=(txt,gold=false)=>{
+    const e=q('#rkActTag');if(!e)return
+    e.textContent=txt;e.classList.toggle('gold-act',!!gold)
+    e.classList.remove('on');void e.offsetWidth;e.classList.add('on')
+    clearTimeout(actTagTimer);actTagTimer=setTimeout(()=>e.classList.remove('on'),1600)
+  }
+  const spdFlash=(ms=320)=>{q('#rkSpd')?.animate([{opacity:.9},{opacity:0}],{duration:ms})}
+  const spawnGhost=(col)=>{
+    afx.spawnAfterimage({pos:new V3(ME.x,ME.jumpY,ME.z),yaw:ME.yaw,tex:meTex,sx:meUC.scale.x||1,color:col||myH.c,crouchK:ME.slideT>0?.82:ME.crouchK,tiltX:ME.slideT>0?-.44:0,flipX:ME.flipT>0?-(1-ME.flipT/.44)*Math.PI*2:0})
+  }
 
   const toast=(msg,big)=>{
     const e=q('#rkToast');if(!e)return
@@ -365,38 +381,98 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
     shots.push({g:orb,v:dir.multiplyScalar(28),from:'me',dmg:ME.ench>0?13:9,col,l:1.4})
     updateHud()
   }
+  function fireChargeWave(){
+    if(asking||ended)return
+    ME.crouch=false;ME.slideT=0;ME.slashStyle=3;ME.slashT=.46;ME.slashCool=.36;ME.fovKick=Math.max(ME.fovKick,6.8);shake=Math.max(shake,.22)
+    S.chargeWave();spdFlash(380);spawnGhost(0xffd970);showAct('⚡ 蓄力月牙剑气波！',true)
+    meArc.visible=true;meArc.material.uniforms.c.value.set(0xffd970);meArc.material.uniforms.k.value=.01;meArc.rotation.set(0,0,.18);meArc.scale.set(1.45,1.25,1.45)
+    const dir=new V3(-Math.sin(ME.yaw),0,-Math.cos(ME.yaw))
+    const toAi=new V3(AI.x-ME.x,0,AI.z-ME.z)
+    if(toAi.lengthSq()>.01&&toAi.clone().normalize().dot(dir)>.45)dir.copy(toAi.normalize())
+    const orig=new V3(ME.x,1.1+ME.jumpY,ME.z).addScaledVector(dir,.8)
+    const dmg=ME.ench>0?38:30
+    afx.spawnChargeWave({pos:orig,dir,color:myH.c,speed:24,radius:2.4,life:.76,onStep(w){
+      if(!w.hit.has(AI)&&Math.hypot(AI.x-w.pos.x,AI.z-w.pos.z)<w.radius+.8){
+        w.hit.add(AI);afx.spawnCrossSlash(new V3(AI.x,1.15,AI.z),0xffd970,1.25);hitStop=.045;hitAi(dmg,0xffd970)
+      }
+    }})
+    updateHud()
+  }
   function doMelee(){
     if(asking||ended||ME.slashCool>0)return
+    if(ME.counterT>0){
+      ME.counterT=0;ME.crouch=false;ME.slideT=0;ME.slashStyle=3;ME.slashT=.46;ME.slashCool=.30;ME.inv=Math.max(ME.inv,.5);ME.fovKick=Math.max(ME.fovKick,7.2)
+      spawnGhost(0xffd970);S.chargeWave();spdFlash(400);showAct('⚡ 刹那瞬斩反击！',true)
+      const dx=AI.x-ME.x,dz=AI.z-ME.z,l=Math.hypot(dx,dz)||1
+      if(l>2&&l<16){ME.x=AI.x-dx/l*2.0;ME.z=AI.z-dz/l*2.0;clampArena(ME,.55);spawnGhost(myH.c)}
+      afx.spawnCrossSlash(new V3(AI.x,1.15,AI.z),0xffd970,1.35);afx.spawnImpactBurst(new V3(AI.x,0,AI.z),myH.c,true)
+      hitStop=.05;hitAi(ME.ench>0?42:34,0xffd970)
+      meArc.visible=true;meArc.material.uniforms.c.value.set(0xffd970);meArc.material.uniforms.k.value=.01;meArc.rotation.set(0,0,.05);meArc.scale.set(1.45,1.25,1.45)
+      updateHud();return
+    }
     if(ME.jumpY>.26){
+      if(ME.jumpCount===1&&ME.jumpVy>.5){
+        ME.jumpVy=2.8;ME.slashStyle=3;ME.slashT=.38;ME.slashCool=.26;S.sword(2);spawnGhost(myH.c);showAct('🌀 空中旋斩！')
+        meArc.visible=true;meArc.material.uniforms.c.value.set(myH.c);meArc.material.uniforms.k.value=.01;meArc.rotation.set(0,0,.08);meArc.scale.set(1.25,1.1,1.25)
+        if(Math.hypot(AI.x-ME.x,AI.z-ME.z)<5.8){afx.spawnCrossSlash(new V3(AI.x,1.15,AI.z),myH.c,.9);hitAi(18*(ME.ench>0?1.3:1),myH.c)}
+        updateHud();return
+      }
       ME.airSlam=true;ME.jumpVy=Math.min(ME.jumpVy,-16.5);ME.slashStyle=3;ME.slashT=.42;ME.slashCool=.38
-      S.sword(3);meArc.visible=true;meArc.material.uniforms.c.value.set(0xffd970);meArc.material.uniforms.k.value=.01;meArc.rotation.set(.42,0,0);meArc.scale.set(1.25,1.25,1.25)
+      S.sword(3);spawnGhost(0xffd970);showAct('☄ 流星坠地斩！',true)
+      meArc.visible=true;meArc.material.uniforms.c.value.set(0xffd970);meArc.material.uniforms.k.value=.01;meArc.rotation.set(.42,0,0);meArc.scale.set(1.25,1.25,1.25)
       return
     }
     ME.slashCombo=(T-ME.slashLast<1.15)?(ME.slashCombo%3)+1:1
     ME.slashLast=T;ME.slashStyle=ME.slashCombo;ME.slashDir=ME.slashCombo===2?-1:1
     ME.slashT=ME.slashCombo===3?.46:.34;ME.slashCool=ME.slashCombo===3?.34:.22
-    if(ME.crouch)ME.crouch=false
+    if(ME.crouch){ME.crouch=false;ME.slideT=0}
     S.sword(ME.slashCombo)
     const spin=ME.slashCombo===3
+    if(spin){showAct('🔥 360° 旋风斩！',true);ME.fovKick=Math.max(ME.fovKick,4.5);spawnGhost(0xffd970)}
     meArc.visible=true;meArc.material.uniforms.c.value.set(spin?0xffd970:myH.c);meArc.material.uniforms.k.value=.01
     meArc.rotation.set(0,0,spin?.05:ME.slashDir*.34);meArc.scale.set(ME.slashDir*(spin?1.35:1.08),1.1,spin?1.35:1.08)
     const dist=Math.hypot(AI.x-ME.x,AI.z-ME.z)
     if(dist<5.6){
       const dmg=(spin?24:14)*(ME.ench>0?1.3:1)
-      setTimeout(()=>{if(!ended&&Math.hypot(AI.x-ME.x,AI.z-ME.z)<5.8){S.slash();hitAi(dmg,spin?0xffd970:myH.c);if(spin)addRing(new V3(ME.x,0,ME.z),0xffd970,4.8)}},90)
+      setTimeout(()=>{if(!ended&&Math.hypot(AI.x-ME.x,AI.z-ME.z)<5.8){S.slash();if(spin){afx.spawnCrossSlash(new V3(AI.x,1.1,AI.z),0xffd970,1.0);afx.spawnImpactBurst(new V3(ME.x,0,ME.z),0xffd970,false);hitStop=.04}hitAi(dmg,spin?0xffd970:myH.c)}},90)
     }
     updateHud()
   }
-  function doCrouch(v){if(asking||ended)return;ME.crouch=v===undefined?!ME.crouch:!!v;S.crouch(ME.crouch);updateHud()}
-  function doJump(){if(asking||ended||ME.jumpY>.06)return;ME.crouch=false;ME.jumpVy=7.4;ME.jumpY=.07;ME.airSlam=false;S.jump();updateHud()}
+  function doSlide(){
+    if(asking||ended||ME.jumpY>.08||ME.slideT>0)return
+    const m=moveVec(),fx=-Math.sin(ME.yaw),fz=-Math.cos(ME.yaw)
+    ME.slideX=m.l>.15?m.x:fx;ME.slideZ=m.l>.15?m.z:fz
+    ME.slideT=.44;ME.slideSpk=0;ME.crouch=true;ME.inv=Math.max(ME.inv,.36);ME.fovKick=Math.max(ME.fovKick,5.5)
+    S.slide();spdFlash(320);spawnGhost();showAct('💨 疾风滑铲！');updateHud()
+  }
+  function doCrouch(v){
+    if(asking||ended)return
+    if(v===undefined&&ME.jumpY>.35&&!ME.airSlam){
+      ME.airSlam=true;ME.jumpVy=Math.min(ME.jumpVy,-17);ME.slashStyle=3;ME.slashT=.44;ME.slashCool=.38;S.sword(3);showAct('☄ 流星坠地斩！',true);return
+    }
+    if(v===undefined&&!ME.crouch&&ME.jumpY<=.08&&ME.move>.32&&ME.slideT<=0)return doSlide()
+    ME.crouch=v===undefined?!ME.crouch:!!v
+    if(!ME.crouch)ME.slideT=0
+    S.crouch(ME.crouch);updateHud()
+  }
+  function doJump(){
+    if(asking||ended)return
+    if(ME.jumpY<=.06&&ME.jumpCount===0){
+      ME.crouch=false;ME.slideT=0;ME.jumpCount=1;ME.jumpVy=7.4;ME.jumpY=.07;ME.airSlam=false;ME.flipT=0;S.jump();updateHud();return
+    }
+    if(ME.jumpCount===1&&ME.jumpY>.06&&!ME.airSlam){
+      ME.jumpCount=2;ME.jumpVy=7.7;ME.flipT=.44;ME.inv=Math.max(ME.inv,.28);ME.fovKick=Math.max(ME.fovKick,4.2)
+      S.doubleJump();afx.spawnDoubleJumpRing(new V3(ME.x,ME.jumpY,ME.z),myH.c);spawnGhost(0xffe484);showAct('✦ 踏云二段跳！');updateHud()
+    }
+  }
   function doDash(){
     if(asking||ended||ME.dash>-.45)return
-    ME.dash=.26
+    ME.dash=.26;ME.ghostCd=0;ME.fovKick=Math.max(ME.fovKick,5.2);spdFlash(260);spawnGhost()
     const m=moveVec()
     if(!m.l){ME.dx=ME.crouch?-Math.sin(ME.yaw):Math.cos(ME.yaw);ME.dz=ME.crouch?-Math.cos(ME.yaw):-Math.sin(ME.yaw)}
     else{ME.dx=m.x;ME.dz=m.z}
-    if(ME.crouch){ME.roll=.36;ME.inv=.52;S.roll();spark(new V3(ME.x,.2,ME.z),myH.c,8)}
-    else{ME.inv=.38;S.blade()}
+    if(ME.crouch){ME.roll=.36;ME.inv=.52;S.roll();spark(new V3(ME.x,.2,ME.z),myH.c,8);showAct('🌀 战术前滚翻！')}
+    else{ME.inv=.38;S.blade();showAct('⚡ 瞬影闪避！')}
   }
   function doUlt(){
     if(asking||ended||ME.ult<100)return
@@ -524,7 +600,12 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   }
   gl.addEventListener('pointerdown',onDown);gl.addEventListener('pointermove',onMove);gl.addEventListener('pointerup',onUp);gl.addEventListener('pointercancel',onUp)
   const fb=q('#rkFire');fb.onpointerdown=e=>{e.preventDefault();firing=true;fb.classList.add('dn');doShoot()};fb.onpointerup=fb.onpointercancel=()=>{firing=false;fb.classList.remove('dn')}
-  q('#rkMelee').onpointerdown=e=>{e.preventDefault();doMelee()}
+  const rmb=q('#rkMelee')
+  const startRkMelee=()=>{if(asking||ended)return;ME.chargeHold=true;ME.chargeT=0;rmb.classList.add('dn')}
+  const endRkMelee=()=>{if(!ME.chargeHold)return;const ch=ME.chargeT>=.34;ME.chargeHold=false;ME.chargeT=0;rmb.classList.remove('dn','chg');rmb.style.removeProperty('--chg');if(asking||ended)return;if(ch)fireChargeWave();else doMelee()}
+  rmb.onpointerdown=e=>{e.preventDefault();startRkMelee()}
+  rmb.onpointerup=()=>endRkMelee()
+  rmb.onpointercancel=()=>{ME.chargeHold=false;ME.chargeT=0;rmb.classList.remove('dn','chg');rmb.style.removeProperty('--chg')}
   q('#rkCrouch').onpointerdown=e=>{e.preventDefault();doCrouch()}
   q('#rkJump').onpointerdown=e=>{e.preventDefault();doJump()}
   q('#rkDash').onpointerdown=e=>{e.preventDefault();doDash()}
@@ -533,8 +614,8 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   q('#rkLand').onclick=async()=>{await toggleLand(m=>toast(m));q('#rkLand').textContent=landLabel();resize()}
   q('#rkQuit').onclick=()=>{S.ui();cleanup();openRankedLobby(C,{sub})}
 
-  const onKeyDown=e=>{keys[e.code]=1;if(asking||ended)return;if(e.code==='Space'){firing=true;doShoot()}if(e.code==='KeyE')doMelee();if(e.code==='KeyC')doCrouch();if(e.code==='KeyV')doJump();if(e.code==='ShiftLeft')doDash();if(e.code==='KeyQ')doUlt();if(e.code==='KeyR')askQuestion(chestOn)}
-  const onKeyUp=e=>{keys[e.code]=0;if(e.code==='Space')firing=false}
+  const onKeyDown=e=>{const rep=!!keys[e.code];keys[e.code]=1;if(asking||ended)return;if(e.code==='Space'){firing=true;doShoot()}if(!rep&&e.code==='KeyE')startRkMelee();if(!rep&&e.code==='KeyC')doCrouch();if(!rep&&e.code==='KeyV')doJump();if(!rep&&e.code==='ShiftLeft')doDash();if(!rep&&e.code==='KeyQ')doUlt();if(!rep&&e.code==='KeyR')askQuestion(chestOn)}
+  const onKeyUp=e=>{keys[e.code]=0;if(e.code==='Space')firing=false;if(e.code==='KeyE')endRkMelee()}
   addEventListener('keydown',onKeyDown);addEventListener('keyup',onKeyUp);addEventListener('resize',resize);addEventListener('landchange',resize)
 
   const moveVec=()=>{
@@ -593,35 +674,47 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   function step(now){
     if(closed)return
     rafId=requestAnimationFrame(step)
-    const dt=Math.min(.06,(now-last)/1000);last=now
+    const raw=Math.min(.06,(now-last)/1000);last=now
     if(asking||ended||isResting()){S.score('pause',0);return}
-    T+=dt;tLeft-=dt
+    let dt=raw*slow
+    if(hitStop>0){hitStop=Math.max(0,hitStop-raw);dt*=.14}
+    T+=dt;tLeft-=raw
     S.score(tLeft<30?'boss':'duel',MUSIC_LV[musicLv()])
     if(tLeft<=0){finishMatch(ME.ko>AI.ko||(ME.ko===AI.ko&&ME.hp>=AI.hp));return}
 
     // 冷却与状态
     ME.fireCool=Math.max(0,ME.fireCool-dt);ME.slashCool=Math.max(0,ME.slashCool-dt);ME.slashT=Math.max(0,ME.slashT-dt)
     ME.dash-=dt;ME.roll=Math.max(0,ME.roll-dt);ME.inv=Math.max(0,ME.inv-dt);ME.actT=Math.max(0,ME.actT-dt*3.4)
+    ME.flipT=Math.max(0,ME.flipT-dt);ME.landSquash=Math.max(0,ME.landSquash-dt*5.5);ME.counterT=Math.max(0,ME.counterT-dt);ME.fovKick*=Math.exp(-dt*7)
+    if(ME.chargeHold){ME.chargeT=Math.min(1,ME.chargeT+dt);if(ME.chargeT>.12){rmb.classList.add('chg');rmb.style.setProperty('--chg',Math.min(100,Math.round(ME.chargeT/.34*100))+'%')}}
     ME.overheat=Math.max(0,ME.overheat-dt);ME.ench=Math.max(0,ME.ench-dt);shake*=Math.exp(-dt*8)
     AI.inv=Math.max(0,AI.inv-dt);AI.hurt=Math.max(0,AI.hurt-dt);AI.froze=Math.max(0,AI.froze-dt);AI.slashT=Math.max(0,AI.slashT-dt)
     if(AI.burn>0){AI.burn-=dt;AI.hp=Math.max(1,AI.hp-3.5*dt)}
     if(warnT>0){warnT-=dt;if(warnT<=0)q('#rkWarn')?.classList.remove('on')}
 
-    // 我方移动、蹲、跳、翻滚
-    ME.crouchK+=((ME.crouch&&ME.jumpY<.08?1:0)-ME.crouchK)*Math.min(1,dt*13)
+    // 我方移动、蹲、滑铲、二段跳、翻滚
+    ME.crouchK+=(((ME.crouch&&ME.jumpY<.08)||ME.slideT>0?1:0)-ME.crouchK)*Math.min(1,dt*14)
     if(ME.jumpY>0||ME.jumpVy>0){
       ME.jumpY+=ME.jumpVy*dt;ME.jumpVy-=(ME.airSlam?32:21)*dt
       if(ME.jumpY<=0){
-        ME.jumpY=0;ME.jumpVy=0
+        ME.jumpY=0;ME.jumpVy=0;ME.jumpCount=0;ME.flipT=0;ME.landSquash=Math.max(ME.landSquash,.78)
         if(ME.airSlam){
-          ME.airSlam=false;S.slam();shake=.34;addRing(new V3(ME.x,0,ME.z),0xffd970,6.2)
-          if(Math.hypot(AI.x-ME.x,AI.z-ME.z)<6.2)hitAi(28,0xffd970)
+          ME.airSlam=false;S.slam();shake=.38;ME.fovKick=Math.max(ME.fovKick,6.5);ME.landSquash=1;spdFlash(340)
+          afx.spawnImpactBurst(new V3(ME.x,0,ME.z),myH.c,true);afx.spawnCrossSlash(new V3(ME.x,.9,ME.z),0xffd970,1.2)
+          if(Math.hypot(AI.x-ME.x,AI.z-ME.z)<6.2){hitStop=.045;hitAi(32,0xffd970)}
         }else S.land()
       }
     }
     const mv=moveVec(),sp=5.6*(1-ME.crouchK*.35)
     let vx=mv.x*sp,vz=mv.z*sp
-    if(ME.dash>0){vx=ME.dx*13.5;vz=ME.dz*13.5}
+    if(ME.slideT>0){
+      ME.slideT=Math.max(0,ME.slideT-dt);vx=ME.slideX*11.4;vz=ME.slideZ*11.4
+      ME.slideSpk-=dt;if(ME.slideSpk<=0){ME.slideSpk=.065;afx.spawnSlideSparks(new V3(ME.x,0,ME.z),new V3(ME.slideX,0,ME.slideZ),myH.c)}
+      ME.ghostCd-=dt;if(ME.ghostCd<=0){ME.ghostCd=.14;spawnGhost()}
+    }else if(ME.dash>0){
+      vx=ME.dx*13.5;vz=ME.dz*13.5
+      ME.ghostCd-=dt;if(ME.ghostCd<=0){ME.ghostCd=.085;spawnGhost()}
+    }
     ME.x+=vx*dt;ME.z+=vz*dt;clampArena(ME,.55)
     ME.move+=(mv.l-ME.move)*Math.min(1,dt*10);ME.bob+=dt*9.5*ME.move*(ME.jumpY<.08?1:0)
     // 软锁定转向对手（拖动镜头时自由转）
@@ -682,16 +775,20 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
       w.g.position.set(w.x,w.yOff,w.z)
       if(!w.done&&Math.hypot(w.x-ME.x,w.z-ME.z)<1.25){
         w.done=true
-        const dodged=(w.kind==='high'&&(ME.crouchK>.42||ME.inv>0))||(w.kind==='low'&&(ME.jumpY>.36||ME.inv>0))
+        const dodged=(w.kind==='high'&&(ME.crouchK>.42||ME.slideT>0||ME.inv>0))||(w.kind==='low'&&(ME.jumpY>.36||ME.inv>0))
         if(dodged){
-          ME.dodges++;ME.ult=Math.min(100,ME.ult+18);S.dodgeOk();spark(new V3(ME.x,1,ME.z),0xffd970,14)
-          toast(w.kind==='high'?'完美下蹲躲避！绝招 +18%':'完美跳跃躲避！绝招 +18%','漂亮闪避')
+          ME.dodges++;ME.ult=Math.min(100,ME.ult+22);ME.counterT=2.6;ME.fovKick=Math.max(ME.fovKick,6)
+          S.perfectDodge();slow=.28;setTimeout(()=>{if(!ended)slow=1},220)
+          spdFlash(380);spawnGhost(0xffd970);afx.spawnImpactBurst(new V3(ME.x,0,ME.z),0x74e8ff,false);spark(new V3(ME.x,1,ME.z),0xffd970,14)
+          showAct('⚡ 极限闪避 · 挥刀瞬斩！',true)
+          toast(w.kind==='high'?'完美下蹲/滑铲闪避！绝招 +22%！':'完美跳跃闪避！绝招 +22%！','极限闪避')
         }else hitMe(14*rkInfo.aiPower)
       }
       if(w.l<=0||Math.hypot(w.x,w.z)>ARENA_R+3){scene.remove(w.g);waves.splice(waves.indexOf(w),1)}
     }
 
     // 特效步进
+    afx.step(dt)
     for(const e of[...fx]){
       e.l-=dt
       if(e.ring){const k=1-e.l/e.maxL;e.m.scale.setScalar(1+k*e.ring);e.m.material.opacity=(1-k)*.85}
@@ -700,12 +797,22 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
     }
 
     // 更新我方与 AI 3D 姿态
-    const ck=ME.crouchK,air=clamp(ME.jumpY/1.1,0,1),lowerSY=1-ck*.58-air*.14,rollP=ME.roll>0?1-ME.roll/.36:0
+    const ck=ME.crouchK,air=clamp(ME.jumpY/1.1,0,1),rollP=ME.roll>0?1-ME.roll/.36:0,flipP=ME.flipT>0?1-ME.flipT/.44:0,slideK=ME.slideT>0?Math.min(1,ME.slideT*4):0,sq=ME.landSquash
+    const lowerSY=Math.max(.34,1-ck*.58-air*.14-sq*.22-slideK*.16)
     meG.position.set(ME.x,ME.jumpY,ME.z);meG.rotation.y=ME.yaw
     meSh.position.y=.03-ME.jumpY;meRing.position.y=.045-ME.jumpY;meSh.scale.setScalar(clamp(1-ME.jumpY*.22,.42,1))
-    meLower.scale.set(1+ck*.12,lowerSY,1);meUpper.position.y=.845*lowerSY-ck*.08
+    meLower.scale.set(1+ck*.12+sq*.14,lowerSY,1);meUpper.position.y=.845*lowerSY-ck*.08-sq*.06
     meBody.position.y=ME.roll>0?Math.sin(rollP*Math.PI)*.5:Math.abs(Math.sin(ME.bob))*.06*ME.move*(1-air)
-    meBody.rotation.x=ME.roll>0?-rollP*Math.PI*2:0
+    meBody.rotation.x=ME.roll>0?-rollP*Math.PI*2:ME.flipT>0?-flipP*Math.PI*2:slideK>0?-.44*slideK:(air?clamp(-ME.jumpVy*.024,-.20,.24):0)
+    const chgOn=ME.chargeHold&&ME.chargeT>.12
+    meChargeHalo.visible=chgOn||ME.counterT>0
+    if(meChargeHalo.visible){
+      const k=chgOn?Math.min(1,ME.chargeT/.34):1
+      meChargeHalo.userData.r1.rotation.z+=dt*(chgOn?6+k*10:4)
+      meChargeHalo.userData.r2.rotation.z-=dt*(chgOn?8+k*12:5)
+      meChargeHalo.userData.r2.scale.setScalar(.85+k*.42)
+      meChargeHalo.userData.core.scale.setScalar(chgOn?1.1+k*1.3:1.4+Math.sin(T*12)*.25)
+    }
     const slashing=ME.slashT>0
     meBladePivot.visible=slashing;meWepPivot.visible=!slashing
     let twistY=0
@@ -718,7 +825,7 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
       const actSin=Math.sin(ME.actT*Math.PI)
       meWepPivot.position.set(.38,.28,-.34-actSin*.45)
     }
-    meUpper.rotation.set(ck*.26,twistY,0)
+    meUpper.rotation.set(ck*.26-(chgOn?.24:0),twistY,0)
     if(meArc.visible){meArc.position.y=1.12-ck*.38;if(ME.slashStyle===3&&!ME.airSlam)meArc.rotation.y+=dt*14;meArc.material.uniforms.k.value+=dt*(ME.slashStyle===3?2.5:3.8);if(meArc.material.uniforms.k.value>=1){meArc.visible=false;meArc.rotation.y=0}}
     meMat.color.setHex(ME.inv>.2?0xff8c98:ME.ench>0?0xfff2c0:0xffffff)
 
@@ -727,7 +834,9 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
     aiMat.color.setHex(AI.hurt>0?0xff9090:AI.froze>0?0x98dcff:0xffffff)
     if(aiArc.visible){aiArc.material.uniforms.k.value+=dt*3.8;if(aiArc.material.uniforms.k.value>=1)aiArc.visible=false}
 
-    // 越肩相机
+    // 越肩相机与动态动作 FOV
+    const baseFov=camera.aspect<1?76:62,tgtFov=baseFov+ME.fovKick-(chgOn?4.5*Math.min(1,ME.chargeT/.34):0)
+    if(Math.abs(camera.fov-tgtFov)>.08){camera.fov+=(tgtFov-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix()}
     const fx2=-Math.sin(ME.yaw),fz2=-Math.cos(ME.yaw),rx=Math.cos(ME.yaw),rz=-Math.sin(ME.yaw)
     const cx=ME.x-fx2*3.3+rx*.68,cz=ME.z-fz2*3.3+rz*.68,cy=2.05+ME.jumpY*.55-ck*.26
     camera.position.set(cx+rnd(shake,-shake)*.15,cy+rnd(shake,-shake)*.15,cz)
@@ -739,7 +848,7 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
 
   function cleanup(){
     if(closed)return
-    closed=true;cancelAnimationFrame(rafId);hush();S.score(null)
+    closed=true;cancelAnimationFrame(rafId);hush();S.score(null);afx.clear()
     document.body.classList.remove('rk-on')
     removeEventListener('keydown',onKeyDown);removeEventListener('keyup',onKeyUp)
     removeEventListener('resize',resize);removeEventListener('landchange',resize)
@@ -749,7 +858,7 @@ export function startRankedMatch(C,{sub='all',practice=false}={}){
   }
   activeCleanup=cleanup
   updateHud()
-  toast(`对手：${rkInfo.ico} ${aiH.n}！先手抢攻或点左下答题蓄力！`,'3D 名将排位开始！')
+  toast(`对手：${rkInfo.ico} ${aiH.n}！长按挥刀发剑气波 · 连按跳二段空翻 · 跑动按蹲滑铲！`,'3D 名将排位开始！')
   rafId=requestAnimationFrame(step)
-  window.__rk={ME,AI,waves,doMelee,doCrouch,doJump,doDash,doShoot,doUlt,askQuestion,spawnAiWave,finishMatch,cleanup}
+  window.__rk={ME,AI,waves,afx,doMelee,fireChargeWave,doSlide,doCrouch,doJump,doDash,doShoot,doUlt,askQuestion,spawnAiWave,finishMatch,cleanup}
 }

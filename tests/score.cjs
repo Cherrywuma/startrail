@@ -35,7 +35,7 @@ test('长城配乐随接敌加速，暂停、静音和退出停止调度',()=>{
  S.score('duel',0)
  assert.equal(gains[1].gain.value,0)
  assert.equal(run(null),0)
- for(const fn of['sword','slam','jump','land','crouch','roll','crate','combo','warn','dodgeOk']){
+ for(const fn of['sword','slam','jump','doubleJump','slide','chargeWave','perfectDodge','land','crouch','roll','crate','combo','warn','dodgeOk']){
    assert.equal(typeof S[fn],'function',fn)
  }
 })
