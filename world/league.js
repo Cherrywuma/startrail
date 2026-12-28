@@ -7,22 +7,27 @@ export function kit(save,keep,$,train,changed=()=>{}){
   const root=$('#locker')
   const stat=progress(save)
   if(stat.high>(save.uniformBest||0)){save.uniformBest=stat.high;keep()}
-  let selected=outfit(save),preview=[...selected]
-  root.innerHTML=`<summary>我的队员与换装 · 已解锁 ${options.flat().filter(o=>o[1]<=stat.high).length} / 18</summary>
-    <div class="locker"><img id="model" alt="队员试装"><div><b id="wear"></b><br><small id="unlockInfo"></small></div></div>
+  let selected=outfit(save),preview=[...selected],backView=false
+  root.innerHTML=`<summary>我的国风名将与换装 · 已解锁 ${options.flat().filter(o=>o[1]<=stat.high).length} / 18</summary>
+    <div class="locker" id="lockerStage"><img id="model" alt="名将试装"><div><b id="wear"></b><br><small id="unlockInfo"></small><br><button type="button" class="dim" id="flipHero" style="margin-top:6px;font-size:13px;padding:5px 10px">查看背面</button></div></div>
     <small>去练功房或远征认真答题，累计答对够数且近期正确率达到 80% 才能换装。PK 不计入解锁，装备不加伤害。</small>
     <div class="info2">最近 90 个练习日答对 ${stat.n} 题 · 各项最近记录合计正确率 ${stat.rate}%</div>
-    ${options.map((list,k)=>`<b>${['队员','作战服','武器外观'][k]}</b><div class="selection">${list.map(([n,need],i)=>`<button class="dim" data-lock="${Number(need>stat.high)}" data-kit="${k}-${i}">${n}${need>stat.high?' · '+need+'题':''}</button>`).join('')}</div>`).join('')}
+    ${options.map((list,k)=>`<b>${['国风名将（男 / 女）','星辉流光','国风兵器'][k]}</b><div class="selection">${list.map(([n,need,tag],i)=>`<button class="dim" data-lock="${Number(need>stat.high)}" data-kit="${k}-${i}">${n}${k===0&&tag?'·'+tag[0]:''}${need>stat.high?' · '+need+'题':''}</button>`).join('')}</div>`).join('')}
     <button id="practiceNow" class="gold">去练功房解锁</button>`
   function draw(note){
-    $('#wear').textContent=preview.map((v,k)=>options[k][v][0]).join(' · ')
+    const heroOpt=options[0][preview[0]]
+    const aura='#'+options[1][preview[1]][2].toString(16).padStart(6,'0')
+    $('#lockerStage').style.setProperty('--aura',aura)
+    $('#wear').textContent=`${heroOpt[0]}${heroOpt[3]?'（'+heroOpt[2]+' · '+heroOpt[3]+'）':''} · ${options[1][preview[1]][0]} · ${options[2][preview[2]][0]}`
     $('#unlockInfo').textContent=note
+    $('#flipHero').textContent=backView?'查看正面':'查看背面'
     root.querySelectorAll('[data-kit]').forEach(b=>{
       const [k,i]=b.dataset.kit.split('-').map(Number)
       b.setAttribute('aria-pressed',String(selected[k]===i))
     })
-    try{$('#model').src=portrait(document.createElement('canvas'),preview)}catch{$('#model').alt='试装预览暂不可用'}
+    try{$('#model').src=portrait(null,preview,backView)}catch{$('#model').alt='试装预览暂不可用'}
   }
+  $('#flipHero').onclick=()=>{backView=!backView;draw($('#unlockInfo').textContent||'当前装备 · 点击下方名称试装')}
   root.ontoggle=()=>{if(root.open&&root.isConnected&&!$('#model').src)draw('当前装备 · 点击下方名称试装')}
   root.querySelectorAll('[data-kit]').forEach(b=>b.onclick=()=>{
     const [k,i]=b.dataset.kit.split('-').map(Number),need=options[k][i][1]

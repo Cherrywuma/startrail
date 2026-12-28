@@ -113,7 +113,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-
 
 /* 多年级切换器 & 教材版本标签 & 二年级童话亮色主题 */
 .top-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.gr-btn{min-height:30px;padding:3px 10px;border-radius:999px;background:linear-gradient(#ffe9b0,#e9a63a);color:#3a2206;font-size:13px;font-weight:800;box-shadow:0 3px 12px #e9a63a55;white-space:nowrap}
+.top .gr-btn,.gr-btn{width:auto;height:auto;min-height:30px;padding:4px 11px;border:0;border-radius:999px;background:linear-gradient(#ffe9b0,#e9a63a);color:#3a2206;font-size:13px;font-weight:800;box-shadow:0 3px 12px #e9a63a55;white-space:nowrap}
 .gr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gr-card{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:16px;background:#14235c;border:2px solid #6f93dc66;min-height:76px;align-content:center}
 .gr-card b{font-size:18px;line-height:1.2}
