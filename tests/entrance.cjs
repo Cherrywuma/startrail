@@ -21,12 +21,12 @@ for(const g of ['2','5'])for(const sub of ['zh','math','en']){
  test(g+'上 '+sub+' · 直达 3D，无版本选择',()=>{
    const m=menu()
    m.click(g,sub)
-   assert.equal(m.location.href,base+'world/?g='+g+'a&v=rk1#'+sub)
+   assert.equal(m.location.href,base+'world/?g='+g+'a&v=act4#'+sub)
    assert.doesNotMatch(m.box.innerHTML,/经典|旧版|学园|玩法/)
  })
 }
 test('可退回年级选择，同年级换科重新读取地图',()=>{
- const m=menu('world/?g=2a&v=rk1')
+ const m=menu('world/?g=2a&v=act4')
  m.click('5','back','2','math')
  assert.equal(m.location.hash,'#math')
  assert.ok(m.location.reloaded)
