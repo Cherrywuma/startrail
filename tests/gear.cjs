@@ -52,3 +52,16 @@ test('国风六名将男女兼备，正反双面立绘完整且动作与复活�
     assert.ok(idleBox.y>1.55&&idleBox.y<2.15&&idleBox.x<.95)
   }
 })
+test('3D 冒险与长城对战均具备横屏全屏手游 HUD、浮动摇杆与安全区适配',()=>{
+  const fs=require('node:fs'),read=p=>fs.readFileSync(require.resolve('../'+p),'utf8')
+  const lgJs=read('world/league.js'),lgCss=read('world/league.css'),stCss=read('world/style.css'),html=read('world/index.html'),mainJs=read('world/main.js')
+  assert.match(lgJs,/id="joyZone"/)
+  assert.match(lgJs,/id="fs2"/)
+  assert.match(lgJs,/removeEventListener\?\.\('fullscreenchange'/)
+  assert.match(lgCss,/@media\(orientation:landscape\)/)
+  assert.match(lgCss,/env\(safe-area-inset-left\)/)
+  assert.match(lgCss,/\.battleground\.training #mission #load2/)
+  assert.match(html,/id="fsAdv"/)
+  assert.match(mainJs,/fsAdv\.onclick/)
+  assert.match(stCss,/#hud #fire\{right:calc\(var\(--sr\)/)
+})

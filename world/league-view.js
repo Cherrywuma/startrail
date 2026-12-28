@@ -426,8 +426,8 @@ export function stageView(canvas,radar,i,looks){
     frame=requestAnimationFrame(draw)
     if(!G.rock||!world||!canvas.clientWidth||!canvas.clientHeight)return
     if(map?.id!==world.map)setup()
-    const w=canvas.clientWidth,h=canvas.clientHeight
-    if(cam.aspect!==w/h||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
+    const w=canvas.clientWidth,h=canvas.clientHeight,fov=w>h?56:70
+    if(cam.aspect!==w/h||cam.fov!==fov||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
     const a=world.p[i],b=world.p[1-i],g=target(world,i),z=hazard(world)
     const y=floorAt(a.x,a.z),x=Math.sin(yaw),dz=Math.cos(yaw)
     if(top){

@@ -39,7 +39,7 @@ const bars=new Map;function foebars(){for(const [f,e]of bars)if(!F.foes.includes
 
 // ───── 操作 ─────
 const gl=$('#gl'),st=$('#stick');let sid=null,lid=null,lx,ly,sx,sy
-gl.addEventListener('pointerdown',e=>{if(mode!=='play')return;if(sid===null&&(e.pointerType==='mouse'?e.clientX<180&&e.clientY>innerHeight-240:e.clientX<innerWidth*.46&&e.clientY>innerHeight*.35)){sid=e.pointerId;sx=e.clientX;sy=e.clientY;st.classList.add('on');st.style.cssText=`left:${sx-59}px;top:${sy-59}px;bottom:auto`;J.on=true}else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY}grab(gl,e)})
+gl.addEventListener('pointerdown',e=>{if(mode!=='play')return;if(sid===null&&(e.pointerType==='mouse'?e.clientX<180&&e.clientY>innerHeight-240:e.clientX<innerWidth*.46&&e.clientY>innerHeight*.35)){sid=e.pointerId;const half=(st.offsetWidth||118)/2;sx=clamp(e.clientX,half+8,innerWidth*.46);sy=clamp(e.clientY,half+48,innerHeight-half-8);st.classList.add('on');st.style.cssText=`left:${sx-half}px;top:${sy-half}px;bottom:auto`;J.on=true}else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY}grab(gl,e)})
 let lookT=-9;const look=(x,y,k=1)=>{lookT=T;const s=(innerWidth<innerHeight?.0062:.0045)*k;P.yaw-=x*s;P.pitch=clamp(P.pitch-y*s,-1.1,1.1);turn=clamp(turn-x*.05,-1,1)}
 gl.addEventListener('pointermove',e=>{if(e.pointerId===sid){const x=e.clientX-sx,y=e.clientY-sy,d=Math.min(1,Math.hypot(x,y)/46),a=Math.atan2(y,x);J.x=Math.cos(a)*d;J.y=Math.sin(a)*d;st.firstElementChild.style.transform=`translate(${J.x*46}px,${J.y*46}px)`}else if(e.pointerId===lid){look(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY}})
 const up=e=>{if(e.pointerId===sid){sid=null;J.on=false;J.x=J.y=0;st.classList.remove('on');st.style.cssText='';st.firstElementChild.style.transform=''}if(e.pointerId===lid)lid=null};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)
@@ -49,6 +49,22 @@ const walk=on=>{P.stop=!on;const b=$('#walk');b.textContent=on?'停':'走';b.cla
 function auto(dt){if(P.stop||fight||mode!=='play'||T<P.hold)return null;let tz=P.z-3.6,tx=pathX(tz);const g=W.zone.gate.position;if(P.z-g.z<7){tx=g.x;tz=g.z-1}else for(const p of pick){const d=P.z-p.g.position.z;if(d>.2&&d<9){tx=p.g.position.x;tz=p.g.position.z;break}}
  let x=tx-P.x,z=Math.min(-.4,tz-P.z);for(const m of rockD)if(m.z<P.z+.6&&P.z-m.z<3.4&&Math.abs(m.x-P.x)<1.9)x+=(P.x>=m.x?1:-1)*2.6;const l=Math.hypot(x,z);x/=l;z/=l;if(lid===null&&T-lookT>.9){const y=Math.atan2(-(tx-P.x),Math.max(2.4,P.z-tz)),d=Math.atan2(Math.sin(y-P.yaw),Math.cos(y-P.yaw)),k=Math.min(1,dt*2.6);P.yaw+=d*k;P.pitch+=(.03-P.pitch)*k}return{x:x*.8,z:z*.8}}
 $('#dash').onpointerdown=e=>{e.preventDefault();dash()};$('#ult').onpointerdown=e=>{e.preventDefault();ult()};$('#load').onclick=()=>reload();$('#ps').onclick=()=>pause()
+const fsAdv=$('#fsAdv'),isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+const syncFs=()=>{if(fsAdv)fsAdv.textContent=isFs()?'退全屏':innerWidth>innerHeight?'全屏':'横屏'}
+if(fsAdv){
+  syncFs();document.addEventListener('fullscreenchange',syncFs);addEventListener('resize',syncFs)
+  fsAdv.onclick=async()=>{
+    try{
+      if(isFs()){await(document.exitFullscreen?.()||document.webkitExitFullscreen?.());try{screen?.orientation?.unlock?.()}catch{}}
+      else{
+        const root=document.documentElement,req=root.requestFullscreen||root.webkitRequestFullscreen
+        if(req)await req.call(root)
+        try{await screen?.orientation?.lock?.('landscape')}catch{if(innerWidth<innerHeight)toast('请横握手机，自动切换全屏横屏视野')}
+      }
+    }catch{toast('请横握手机，自动切换全屏横屏视野')}
+    syncFs()
+  }
+}
 addEventListener('keydown',e=>{I.keys[e.code]=1;if(mode!=='play')return;if(e.code==='Space'){I.fire=true;e.preventDefault()}if(e.code==='ShiftLeft')dash();if(e.code==='KeyQ')ult();if(e.code==='KeyR')reload();if(e.code==='KeyF')walk(P.stop);const n=/^Digit/.test(e.code)&&bar()[+e.code.slice(-1)-1];if(n)sw(n.id)});addEventListener('keyup',e=>{I.keys[e.code]=0;if(e.code==='Space')I.fire=false})
 for(const t of['gesturestart','contextmenu','dblclick'])document.addEventListener(t,e=>e.preventDefault())
 function dash(){if(mode!=='play'||P.dash>((hero==='wind'||hero==='pinwheel')?-.12:-.5))return;P.dash=.24;const m=dir();if(!m.x&&!m.z){const s=Math.random()<.5?-1:1;P.dx=Math.cos(P.yaw)*s;P.dz=-Math.sin(P.yaw)*s}else{P.dx=m.x;P.dz=m.z}P.inv=.35;S.blade()}
@@ -116,7 +132,7 @@ let tk=0
 import {say,hush,canHear,attachListening} from './listen.js'
 // 正在连点开火的时候面板弹出来，这一下不能算按到面板上的按钮
 const guard=(e,ms)=>{const k=e.gk=(e.gk||0)+1;e.style.pointerEvents='none';setTimeout(()=>{if(e.gk===k)e.style.pointerEvents=''},ms)}
-const panel=on=>{if(on)guard($('#pan'),520);$('#pan').classList.toggle('on',on);$('.ice').style.opacity=on?1:0;for(const q of['#stick','#walk','#fire','#dash','#ult','#arms','#am','.x','#load'])$(q).style.visibility=on?'hidden':''}
+const panel=on=>{if(on)guard($('#pan'),520);$('#pan').classList.toggle('on',on);$('.ice').style.opacity=on?1:0;for(const q of['#stick','#walk','#fire','#dash','#ult','#arms','#am','.x','#load','#fsAdv'])if($(q))$(q).style.visibility=on?'hidden':''}
 const mag=(n,i,ok,h)=>`<div class="mag${n>9?' s':''}" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${ok?ok[k]===true?'y':ok[k]===false?'n':'w':k<i?h?.[k]===true?'y':h?.[k]===false?'n':'w':k===i?'now':''}"></i>`).join('')}</div>`
 const ask=x=>x.kind==='math'?`<div class="card">${x.pic||''}<p>${x.q}</p>${x.op?`<p class="op">${x.op.join('　')}</p>`:''}</div>`:x.q?`<div class="qq">${x.q}</div>`:`<div class="tip">${x.tip}</div>`
 // 连报：困难以上，几个词一口气报完，记在心里再写

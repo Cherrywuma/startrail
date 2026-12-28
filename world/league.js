@@ -52,22 +52,24 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     peer={seq:0};last=now()||1
   }
   const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
-  sheet(`<div class="lg battleground">
+  sheet(`<div class="lg battleground${training?' training':''}">
     <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
     <div id="link2" role="status">等待另一台设备连接…</div>
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
     <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
     <div id="battleViewport">
-      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="music2"></button><button class="dim" id="camera">第一人称</button></div>
+      <div class="bar2"><b id="leagueGoal"></b><div class="util2"><button class="dim" id="music2"></button><button class="dim" id="fs2" aria-label="切换全屏横屏">横屏</button><button class="dim" id="camera">第一人称</button></div></div>
       <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
     </div>
+    <div id="landTip" role="status" hidden></div>
     ${lobby}
     <div id="vote" class="voting"></div>
     <div id="rush" hidden></div>
     <div id="mission" hidden>
+      <div id="joyZone" aria-hidden="true"></div>
       <button id="stick3" aria-label="拖动摇杆行走"><i></i></button>
       <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
-      <div class="row3"><button class="gold" id="run2">答题冲刺</button><button class="gold" id="load2">${training?"答题寻宝":"答题装弹"}</button><button class="gold" id="guard2">答题防守</button></div>
+      <div class="row3"><button class="gold" id="run2"><span class="l-full">答题冲刺</span><span class="l-rad"><i>⚡</i><b>冲刺</b></span></button><button class="gold" id="load2"><span class="l-full">${training?"答题寻宝":"答题装弹"}</span><span class="l-rad"><i>${training?"🗝":"✦"}</i><b>${training?"寻宝":"装弹"}</b></span></button><button class="gold" id="guard2"><span class="l-full">答题防守</span><span class="l-rad"><i>🛡</i><b>防守</b></span></button></div>
       <button class="dim" id="dodge2">闪避</button>
       <button class="dim" id="fire2" style="width:100%">开火</button>
       <small>左手摇杆行走，右手滑动转向。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。开火自动对准 18 米内无遮挡的对手。</small>
@@ -96,20 +98,78 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(!music)sound.score?.(null)
     labelMusic()
   }
-  const keys=new Set(),radar=el('radar2')
-  const stick=el('stick3')
-  let joy=null
-  let prevShield=0,wasDodging=false,lastFoot=0,footX,footZ,notice='',noticeUntil=0
-  function steer(e){
-    if(closed||!connected||asking||s.mode!=='play'||!stick.hasPointerCapture(e.pointerId))return
-    const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
-    const r=Math.max(b.width*.34,Math.hypot(x,y))
-    joy=[x/r,y/r]
-    stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
+  let tipTimer=null
+  function showTip(msg){
+    const box=el('landTip')
+    if(!box)return
+    box.textContent=msg;box.hidden=false
+    clearTimeout(tipTimer);tipTimer=setTimeout(()=>{if(!closed)box.hidden=true},2800)
   }
-  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
-  stick.onpointermove=steer;stick.onlostpointercapture=idle
-  function idle(){keys.clear();joy=null;if(stick.firstElementChild)stick.firstElementChild.style.transform='';input.x=input.z=0}
+  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+  const syncFs=()=>write('fs2',isFs()?'退全屏':(typeof innerWidth==='number'&&innerWidth>innerHeight?'全屏':'横屏'))
+  syncFs()
+  el('fs2').onclick=async()=>{
+    try{
+      if(isFs()){
+        await (document.exitFullscreen?.()||document.webkitExitFullscreen?.())
+        try{globalThis.screen?.orientation?.unlock?.()}catch{}
+      }else{
+        const root=document.documentElement
+        const req=root?.requestFullscreen||root?.webkitRequestFullscreen
+        if(req)await req.call(root)
+        try{await globalThis.screen?.orientation?.lock?.('landscape')}catch{
+          if(typeof innerWidth==='number'&&innerWidth<innerHeight)showTip('请横握手机，自动切换全屏横屏视野')
+        }
+      }
+    }catch{
+      showTip('请横握手机，自动切换全屏横屏视野')
+    }
+    syncFs()
+  }
+  document.addEventListener?.('fullscreenchange',syncFs)
+  addEventListener('resize',syncFs)
+  const keys=new Set(),radar=el('radar2')
+  const stick=el('stick3'),joyZone=el('joyZone')
+  let joy=null,joyId=null,joyOx=0,joyOy=0
+  let prevShield=0,wasDodging=false,lastFoot=0,footX,footZ,notice='',noticeUntil=0
+  function moveStick(e){
+    if(closed||!connected||asking||s.mode!=='play'||e.pointerId!==joyId)return
+    const x=e.clientX-joyOx,y=e.clientY-joyOy
+    const maxR=36,r=Math.max(maxR,Math.hypot(x,y))
+    joy=[x/r,y/r]
+    if(stick.firstElementChild)stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
+  }
+  function startStick(e,fromZone){
+    if(closed||!connected||asking||s.mode!=='play'||joyId!==null)return
+    joyId=e.pointerId
+    try{e.currentTarget?.setPointerCapture?.(e.pointerId)}catch{}
+    if(fromZone&&typeof innerWidth==='number'){
+      const sw=stick.offsetWidth||104,sh=stick.offsetHeight||104
+      const cx=Math.max(sw/2+8,Math.min(innerWidth*.45,e.clientX))
+      const cy=Math.max(sh/2+56,Math.min(innerHeight-sh/2-8,e.clientY))
+      joyOx=cx;joyOy=cy
+      if(stick.style){stick.style.position='fixed';stick.style.left=(cx-sw/2)+'px';stick.style.top=(cy-sh/2)+'px';stick.style.bottom='auto'}
+    }else{
+      const b=stick.getBoundingClientRect?.()||{left:0,top:0,width:96,height:96}
+      joyOx=b.left+b.width/2;joyOy=b.top+b.height/2
+    }
+    stick.classList?.add('active')
+    moveStick(e)
+  }
+  function endStick(e){if(e.pointerId===joyId)idle()}
+  stick.onpointerdown=e=>startStick(e,false)
+  stick.onpointermove=moveStick;stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=endStick
+  if(joyZone){
+    joyZone.onpointerdown=e=>startStick(e,true)
+    joyZone.onpointermove=moveStick;joyZone.onpointerup=joyZone.onpointercancel=joyZone.onlostpointercapture=endStick
+  }
+  function idle(){
+    keys.clear();joy=null;joyId=null
+    if(stick.firstElementChild)stick.firstElementChild.style.transform=''
+    stick.classList?.remove('active')
+    if(stick.style){stick.style.position='';stick.style.left='';stick.style.top='';stick.style.bottom=''}
+    input.x=input.z=0
+  }
   function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&!s.p[i].evade&&input.seq===s.p[i].seq}
   function key(e){
     if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
@@ -119,7 +179,9 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',idle)
   function close(){
     if(closed)return
-    closed=true;sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
+    closed=true;clearTimeout(tipTimer);sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
+    document.removeEventListener?.('fullscreenchange',syncFs)
+    removeEventListener('resize',syncFs)
     removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',idle)
   }
   function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}
@@ -260,7 +322,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
       write('score1','已开 '+(a.chests||0)+' 箱')
       el('hp1').hidden=true;el('fire2').hidden=true
     }
-    write('dodge2',a.cool?Math.ceil(a.cool)+' 秒':a.fuel<2?'闪避需冲刺':'闪避')
+    write('dodge2',a.cool?Math.ceil(a.cool)+' 秒':a.fuel<2?'闪避\n需冲刺':'闪避')
     el('dodge2').disabled=!usable()||!!a.cool||!!a.freeze||a.fuel<2
     const reason=shot(s,i)
     write('fire2',reason||'锁定对手 · 开火')
