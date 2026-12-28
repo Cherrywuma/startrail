@@ -63,9 +63,10 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
       <button id="stick3" aria-label="拖动摇杆行走"><i></i></button>
       <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
       <div class="row3"><button class="gold" id="run2">答题冲刺</button><button class="gold" id="load2">${training?"答题寻宝":"答题装弹"}</button><button class="gold" id="guard2">答题防守</button></div>
+      <button class="dim" id="dodge2">闪避</button>
       <button class="dim" id="fire2" style="width:100%">开火</button>
       <small>左手摇杆行走，右手滑动转向。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。开火自动对准 18 米内无遮挡的对手。</small>
-      <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。冲刺 +8 秒，装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
+      <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。冲刺 +8 秒。闪避消耗 2 秒动力，冷却 3 秒，推动摇杆选择方向，松手时向道路中间闪避。装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
     </div>
     <div id="personal" hidden><b id="briefing"></b><div class="pka-q" id="pkQ"></div></div>
     <div id="report2" hidden></div></div>`,'wall-play')
@@ -84,8 +85,9 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   const keys=new Set(),radar=el('radar2')
   const stick=el('stick3')
   let joy=null
+  let prevShield=0,wasDodging=false,lastFoot=0,footX,footZ,notice='',noticeUntil=0
   function steer(e){
-    if(!usable()||!stick.hasPointerCapture(e.pointerId))return
+    if(closed||!connected||asking||s.mode!=='play'||!stick.hasPointerCapture(e.pointerId))return
     const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
     const r=Math.max(b.width*.34,Math.hypot(x,y))
     joy=[x/r,y/r]
@@ -94,7 +96,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
   stick.onpointermove=steer;stick.onlostpointercapture=idle
   function idle(){keys.clear();joy=null;if(stick.firstElementChild)stick.firstElementChild.style.transform='';input.x=input.z=0}
-  function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&input.seq===s.p[i].seq}
+  function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&!s.p[i].evade&&input.seq===s.p[i].seq}
   function key(e){
     if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
     if(e.type==='keyup')keys.delete(e.key)
@@ -122,7 +124,11 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     el('battleViewport').className=asking||s.mode!=='play'?'compact':''
   }
   scene()
-  function act(cmd){idle();input.seq++;input.cmd=cmd}
+  function act(cmd){
+    // Combat buttons must not release a held joystick or arrow key.
+    if(cmd!=='fire'&&cmd!=='dodge')idle()
+    input.seq++;input.cmd=cmd
+  }
   function ask(cmd,label){
     if(!usable())return
     asking=input.busy=true;idle()
@@ -147,6 +153,14 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   el('run2').onclick=()=>ask('move','答对获得 8 秒动力')
   el('load2').onclick=()=>ask('load',training?'答对获得一把宝箱钥匙':'答对装入一发')
   el('guard2').onclick=()=>ask('guard','答对获得护盾')
+  el('dodge2').onclick=()=>{
+    const a=s.p[i]
+    if(!usable()||a.fuel<2||a.cool||a.freeze)return
+    const [x,y]=joy||[+keys.has('ArrowRight')-keys.has('ArrowLeft'),+keys.has('ArrowDown')-keys.has('ArrowUp')]
+    const d=Math.hypot(x,y)>.1?view.direction(x,y):{x:a.x>0?-1:1,z:0}
+    input.dx=d.x;input.dz=d.z
+    act('dodge')
+  }
   el('fire2').onclick=()=>{if(!training&&usable()&&!shot(s,i)){view.face();act('fire')}}
   function finish(){
     if(report)return
@@ -207,16 +221,33 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     write('clock',training?'单人':s.mode==='play'?time(Math.ceil(300-s.elapsed)):Math.max(0,Math.ceil(s.mode==='rush'?15+a.extra-s.clock:s.clock))+' 秒')
     if(s.mode!=='play')return
 
-    if(a.shots>seenShot)sound.gun()
+    const t=now()
+    if(a.shots>seenShot){
+      const fire=['gun','bow','xbow','shot'][validLook(looks[i])[2]]
+      if(!asking)(sound[fire]||sound.gun)()
+      notice=['命中','破盾','反弹'].includes(a.impact)?a.impact:'已开火'
+      noticeUntil=t+850
+    }
+    if(!asking&&connected){
+      if(a.evade&&!wasDodging)sound.warp?.()
+      if(a.shield&&!prevShield)sound.clack?.()
+      const distance=Math.hypot(a.x-footX,a.z-footZ)
+      if(distance>.01&&distance<2&&!a.evade&&t-lastFoot>(a.fuel?210:340)){
+        sound.step?.(m.name.includes('雪')?'snow':'wall');lastFoot=t
+      }
+    }
+    footX=a.x;footZ=a.z;wasDodging=!!a.evade;prevShield=a.shield
     if(a.down>seenDown||a.hp<prevHp)sound.hurt()
     seenShot=a.shots;seenDown=a.down;prevHp=a.hp
     write('duelMsg',training?'答题取钥匙，走到金环打开宝箱。左手移动，右手转向。':m.mode===1&&s.flag>=0?(s.flag===i?'已夺旗！回到金圈。':'对手已夺旗，阻止对方回营！'):guide[m.mode])
     write('stock','冲刺 '+a.fuel.toFixed(1)+(training?' 秒 · 钥匙 ':' 秒 · 弹药 ')+a.ammo+'/4 · 连对 '+a.combo+' · 复活 '+a.down)
-    write('effect',[a.protect&&'保护 '+Math.ceil(a.protect)+'秒',a.shield&&'护盾',a.freeze&&'冰冻',a.hidden&&'隐身',a.heavy&&'重炮',a.reflect&&'反弹盾',a.life&&'复活石',a.extra&&'沙漏',a.jam&&'受干扰',a.hurt&&'机关命中'].filter(Boolean).join(' · ')||'避开'+m.theme[3])
+    write('effect',[t<noticeUntil&&notice,a.evade&&'闪避中',a.protect&&'保护 '+Math.ceil(a.protect)+'秒',a.shield&&'护盾',a.freeze&&'冰冻',a.hidden&&'隐身',a.heavy&&'重炮',a.reflect&&'反弹盾',a.life&&'复活石',a.extra&&'沙漏',a.jam&&'受干扰',a.hurt&&'机关命中'].filter(Boolean).join(' · ')||'避开'+m.theme[3])
     if(training){
       write('score1','已开 '+(a.chests||0)+' 箱')
       el('hp1').hidden=true;el('fire2').hidden=true
     }
+    write('dodge2',a.cool?Math.ceil(a.cool)+' 秒':a.fuel<2?'闪避需冲刺':'闪避')
+    el('dodge2').disabled=!usable()||!!a.cool||!!a.freeze||a.fuel<2
     const reason=shot(s,i)
     write('fire2',reason||'锁定对手 · 开火')
     for(const k of ['run2','load2','guard2','fire2'])el(k).disabled=!usable()||(k==='fire2'&&!!reason)

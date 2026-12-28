@@ -54,6 +54,8 @@ export function hazard(s){
 }
 export function shot(s,i){
   const a=s.p[i],b=s.p[1-i],d=dist(a,b)
+  if(a.evade)return '闪避中'
+  if(b.evade)return '对方闪避中'
   if(!a.ammo)return '请先答题装弹'
   if(a.jam>0)return '武器受干扰'
   if(b.protect||b.readShield||b.hidden)return '对方受保护'
@@ -75,7 +77,7 @@ function damage(s,i,n){
   const p=s.p[i]
   p.hp-=n
   if(p.hp>0)return
-  p.hp=100;p.protect=4;p.down++
+  p.evade=0;p.hp=100;p.protect=4;p.down++
   if(!p.life){
     Object.assign(p,base(i));p.fuel=0;p.ammo=0
     if(s.flag===i)s.flag=-1
@@ -106,15 +108,32 @@ export function createMatch(seed){
 }
 function move(s,a,b,u,dt,map){
   if(a.freeze||u.busy)return
-  const x=Number.isFinite(u.x)?u.x:0,z=Number.isFinite(u.z)?u.z:0
+  const dash=a.evade>0
+  const x=dash?a.dx:Number.isFinite(u.x)?u.x:0
+  const z=dash?a.dz:Number.isFinite(u.z)?u.z:0
   if(!x&&!z)return
-  const used=Math.min(dt,a.fuel),scale=dt*(a.fuel?5.8:2.9)/Math.max(1,Math.hypot(x,z))
-  for(const [axis,d,edge] of [['x',x,2.55],['z',z,23]]){
+  const used=dash?0:Math.min(dt,a.fuel)
+  const travel=dash?Math.min(a.evade,dt)*8:(dt+used)*2.9
+  // Substeps preserve wall, crate and player collision even on a delayed frame.
+  const n=Math.ceil(travel/.15)
+  if(!n)return
+  const scale=travel/(n*Math.max(1,Math.hypot(x,z)))
+  for(let k=0;k<n;k++)for(const [axis,d,edge] of [['x',x,2.55],['z',z,23]]){
     const old=a[axis]
     a[axis]=Math.min(edge,Math.max(-edge,old+d*scale))
     if(dist(a,b)<.85||map.obstacles.some(h=>dist(a,h)<1.25))a[axis]=old
   }
   a.fuel=Math.max(0,a.fuel-used)
+}
+function dodge(a,u){
+  if(u.cmd!=='dodge'||u.seq!==a.seq+1)return
+  a.seq++
+  if(a.fuel<2||a.cool||a.freeze||u.busy)return
+  if(!Number.isFinite(u.dx)||!Number.isFinite(u.dz))return
+  const len=Math.hypot(u.dx,u.dz)
+  if(!Number.isFinite(len)||len<.01)return
+  a.dx=u.dx/len;a.dz=u.dz/len
+  a.fuel-=2;a.evade=.3;a.cool=3
 }
 function command(s,i,u){
   const a=s.p[i],b=s.p[1-i]
@@ -125,6 +144,8 @@ function command(s,i,u){
     a.shots++;a.ammo--;a.hidden=0
     const dmg=a.heavy?40:22
     a.heavy=false
+    a.impact=b.reflect?'反弹':b.shield?'破盾':'命中'
+    a.impactX=b.x;a.impactZ=b.z
     if(b.reflect){b.reflect=false;damage(s,i,dmg)}
     else if(b.shield)b.shield=0
     else{damage(s,1-i,dmg);a.score+=4}
@@ -150,7 +171,7 @@ export function advance(s,inputs,dt,q){
     const k=votes[(s.seed.charCodeAt(s.seed.length-2)+s.stage)%2]
     s.map=chooseMaps(s.seed,s.stage)[k>=0?k:Math.max(0,...votes)]
     Object.assign(s,{elapsed:0,mode:'play',flag:-1,goal:0})
-    s.p.forEach((a,i)=>Object.assign(a,base(i),{gate:0,hold:0,protect:3}))
+    s.p.forEach((a,i)=>Object.assign(a,base(i),{gate:0,hold:0,protect:3,evade:0,cool:0}))
     return
   }
   if(s.mode==='rush'){
@@ -181,15 +202,17 @@ export function advance(s,inputs,dt,q){
   const map=layout(s.map)
   s.elapsed+=dt
   for(const [i,p] of s.p.entries()){
-    for(const k of ['protect','shield','freeze','jam','hidden','hurt'])p[k]=Math.max(0,(p[k]||0)-dt)
+    for(const k of ['protect','shield','freeze','jam','hidden','hurt','cool'])p[k]=Math.max(0,(p[k]||0)-dt)
     p.readShield=inputs[i].busy?(p.reading?Math.max(0,p.readShield-dt):12):0
     p.reading=!!inputs[i].busy
   }
+  // Resolve both evasions before either shot, independent of who hosts.
+  for(const [i,a] of s.p.entries())if(!s.training||!i)dodge(a,inputs[i])
   for(const [i,a] of s.p.entries()){
     const b=s.p[1-i],u=inputs[i]
     if(s.training&&i===1)continue
     command(s,i,u);move(s,a,b,u,dt,map)
-    if(!u.busy&&!a.hurt&&!a.protect&&!a.shield&&dist(a,hazard(s))<1.15){
+    if(!a.evade&&!u.busy&&!a.hurt&&!a.protect&&!a.shield&&dist(a,hazard(s))<1.15){
       damage(s,i,12);a.hurt=3
     }
     if(!a.right||u.busy||dist(a,target(s,i))>1.18){a.hold=0;continue}
@@ -204,6 +227,7 @@ export function advance(s,inputs,dt,q){
       if(s.training){if(!a.ammo)continue;a.ammo--;a.chests=(a.chests||0)+1}
       a.score+=9;s.goal=(s.goal+1)%7}
   }
+  for(const a of s.p)a.evade=Math.max(0,(a.evade||0)-dt)
   if(s.round<s.stage*3+3&&s.elapsed>=70+90*(s.round%3)){
     s.mode='rush';s.clock=0;s.p.forEach(p=>{p.pick=null;p.ms=0})
   }else if(s.elapsed>=300){

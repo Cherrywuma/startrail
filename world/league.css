@@ -92,3 +92,12 @@
 #menu .battleground #stick3,#menu .battleground #fire2{bottom:48px}
 #menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;width:52%;max-height:70dvh}
 }
+#menu .battleground #music2{font-size:13px;white-space:nowrap;padding:8px}
+#menu .battleground #dodge2{position:absolute;bottom:calc(100% + 23px);right:96px;width:66px;height:66px;border-radius:50%;background:#104f72eb;color:#e5ffff;border:2px solid #97eafe;font-size:13px;padding:6px}
+#menu .battleground #dodge2:disabled{opacity:.72}
+@media(max-height:560px){
+ #menu .battleground #dodge2{bottom:143px;right:8px}
+}
+@media(max-width:355px){
+ #menu .battleground #leagueGoal,#menu .battleground #camera{font-size:12px;padding:6px}
+}

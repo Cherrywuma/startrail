@@ -44,3 +44,9 @@
 ### 长城声音检查点
 
 world/snd.js 沿用 Web Audio 现场合成。探索与接敌切换节奏，league.js 可选择音乐关、轻、开。答题、暂停和断线暂停配乐，退出清理。listen.js 在朗读时压低其余音效，换题、失败和取消均恢复音量。world/index.html 更新缓存。node --test tests/score.cjs tests/listen.cjs tests/league.cjs 通过 11 项，音频测试使用模拟音频节点，手机扬声器、蓝牙和实际听感仍待验证。下一步做消耗冲刺动力的闪避与命中反馈。
+
+### 动作与反馈检查点 · 开发分支待实测
+
+646d1c8 后更新 world/league.js、league-rules.js、league-view.js、league.css、index.html。冲刺题给动力，闪避消耗动力。行走途中开火或闪避不再主动重置摇杆。加入冲刺和受击姿态、脚步、武器音色、护盾、弹道与反馈环。tests/dodge.cjs 六个用例。完整 node --test tests/*.cjs 190 项通过。未合入 main。
+
+接手请先读 BATTLE_SYSTEM.md 末节。需在开发分支同版本双手机对局，检查竖屏按钮重叠、武器可见性、动作延迟及声音，尤其是首次播放和回到前台后的中英文听力。当前执行环境缺少 Chromium 程序，无法实测开发版 GPU 渲染与扬声器。公网配对仍待真机验证。不得将模拟结果作为发布依据。

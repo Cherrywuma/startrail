@@ -78,15 +78,19 @@ function soldier(root,look){
   const grip=group(torso,.111,.445,.38)
   grip.name='carried-weapon'
   const flash=rifle(grip,gun,c);flash.visible=false
-  return {body,pose(step,moving,firing){
-    torso.position.y=.91+(moving?.022*Math.abs(Math.sin(step)):0)
+  return {body,flash,pose(step,moving,firing,dodge=0,sprint=false,hurt=0){
+    const stride=moving?Math.sin(step):0
+    torso.position.y=.91+(sprint?.042:.022)*Math.abs(stride)-.15*Math.abs(dodge)
+    torso.rotation.z=.38*dodge+.035*stride
+    torso.rotation.y=.068*stride
     grip.rotation.y=moving&&!firing?.12+.025*Math.sin(step):0
     grip.rotation.x=moving&&!firing?.11:0
-    torso.rotation.x=firing?-.082:.02;flash.visible=firing
+    torso.rotation.x=(firing?-.082:sprint&&moving?.16:.02)-.14*hurt;flash.visible=firing
     for(const {leg,knee,side} of legs){
       const swing=side*Math.sin(step)
-      leg.rotation.x=moving?swing*.56-.17:.12*side-.08
-      knee.rotation.x=moving?.18+Math.max(0,-swing)*.68:.13
+      leg.rotation.z=-side*.27*Math.abs(dodge)
+      leg.rotation.x=moving?swing*(sprint?.74:.56)-.17:.12*side-.08
+      knee.rotation.x=(moving?.18+Math.max(0,-swing)*(sprint?.9:.68):.13)+.43*Math.abs(dodge)
     }
   }}
 }
@@ -139,15 +143,56 @@ function shoulderOffset(a,x,dz,back,obstacles){
   }
   return 0
 }
+// One set of meshes per player, reused for every frame and shot.
+function combatFx(scene){
+  const shield=part(scene,new T.SphereGeometry(1,16,10),0x47dfff,0,0,0,true)
+  shield.scale.set(.71,1.13,.71)
+  const trail=part(scene,new T.CylinderGeometry(.013,.025,1,6),0xffd57a,0,0,0,true)
+  const ripple=part(scene,new T.RingGeometry(.75,1,20),0xffc559,0,0,0,true)
+  for(const mesh of [shield,trail,ripple]){
+    mesh.visible=false
+    Object.assign(mesh.material,{transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  }
+  const up=new T.Vector3(0,1,0),start=new T.Vector3(),delta=new T.Vector3()
+  return (p,actor,muzzle,t,until,visible,cam)=>{
+    shield.visible=visible&&!!(p.shield||p.reflect||p.readShield)
+    if(shield.visible){
+      shield.position.copy(actor.body.position);shield.position.y+=.94
+      shield.material.color.setHex(p.reflect?0xe5a2ff:0x47dfff)
+      shield.material.opacity=.16+.05*Math.sin(t*.006)
+    }
+    const age=t-until+145
+    const active=visible&&until>0&&Number.isFinite(p.impactX)&&Number.isFinite(p.impactZ)
+    trail.visible=active&&age<145
+    ripple.visible=active&&age>=40&&age<320
+    if(!trail.visible&&!ripple.visible)return
+    ripple.position.set(p.impactX,floorAt(p.impactX,p.impactZ)+1.32,p.impactZ-38)
+    if(trail.visible){
+      muzzle.getWorldPosition(start)
+      delta.subVectors(ripple.position,start)
+      trail.scale.y=delta.length()
+      trail.position.copy(start).addScaledVector(delta,.5)
+      trail.quaternion.setFromUnitVectors(up,delta.normalize())
+      trail.material.opacity=.96*(1-age/145)
+    }
+    if(ripple.visible){
+      ripple.quaternion.copy(cam.quaternion)
+      ripple.scale.setScalar(.17+age*.0019)
+      ripple.material.opacity=1-age/320
+      ripple.material.color.setHex(p.impact==='命中'?0xffc559:0x62eaff)
+    }
+  }
+}
 export function stageView(canvas,radar,i,looks){
   const r=engine(canvas),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.035,800)
   r.toneMapping=T.ACESFilmicToneMapping
-  let yaw=i?0:Math.PI,tilt=0,tick,drag,map,actors,ring,token,trap,flash,weapon,frame,world,top=false,first=false
+  let yaw=i?0:Math.PI,tilt=0,tick,drag,map,actors,effects,ring,token,trap,flash,weapon,frame,world,top=false,first=false
   const times=[0,0],shots=[0,0],last=[{},{}]
   function setup(){
     dispose(scene);cam.clear();scene.add(cam)
     map=layout(world.map);tick=setting(scene,map)
     actors=looks.map(l=>soldier(scene,l))
+    effects=looks.map(()=>combatFx(scene))
     weapon=group(cam,.18,-.19,-.39);weapon.rotation.y=Math.PI
     flash=rifle(weapon,looks[i][2],options[1][looks[i][1]][2])
     for(const x of [-.01,.12])link(weapon,dark,[x+.08,-.23,-.14],[x,-.08,.23-x*2],.062)
@@ -207,15 +252,27 @@ export function stageView(canvas,radar,i,looks){
     }
     weapon.visible=first
     actors.forEach((actor,k)=>{
+      const prev=last[k]
       const p=world.p[k]
       if(p.shots!==shots[k]){shots[k]=p.shots;times[k]=t+145}
-      if(last[k].x!==p.x||last[k].z!==p.z)last[k]={x:p.x,z:p.z,until:t+165}
+      if(prev.hp>p.hp||prev.down<p.down)prev.hit=t+230
+      prev.hp=p.hp;prev.down=p.down
+      if(prev.x!==p.x||prev.z!==p.z){
+        prev.x=p.x;prev.z=p.z;prev.until=t+165
+      }
       actor.body.position.set(p.x,floorAt(p.x,p.z)+.02,p.z-38)
       actor.body.rotation.y=k===i?yaw:Math.atan2(a.x-b.x,a.z-b.z)
       actor.body.visible=k===i?!first:!p.hidden
-      actor.pose(t*.012,last[k].until>t,times[k]>t)
+      const lean=p.evade?Math.sin(Math.PI*p.evade/.3)*(p.dx<0?-1:1):0
+      const sprint=p.fuel>0||!!p.evade
+      prev.phase=(prev.phase||0)+Math.min(80,t-(prev.t??t))*(sprint?.017:.011)
+      prev.t=t
+      actor.pose(prev.phase,prev.until>t,times[k]>t,lean,sprint,Math.max(0,((prev.hit||0)-t)/230))
     })
     flash.visible=times[i]>t;weapon.position.z=flash.visible?-.33:-.39
+    for(let k=0;k<2;k++){
+      effects[k](world.p[k],actors[k],k===i&&first?flash:actors[k].flash,t,times[k],k===i||!world.p[k].hidden,cam)
+    }
     ring.position.set(g.x,floorAt(g.x,g.z)+.26+Math.sin(t*.004)*.1,g.z-38);ring.rotation.y=t*.002
     token.position.set(g.x,floorAt(g.x,g.z),g.z-38)
     if(map.mode===1&&world.flag>=0){
