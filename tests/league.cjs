@@ -93,6 +93,8 @@ test('所有科目走同一 3D 邀请通道，拒绝旧版平面赛',()=>{
  const opened=[],noop=()=>{}
  const enter=Function('league','subjectOf','makePvpDealer','MqttRoom',`
  let battleCleanup,battleRoom,inBattle,inviteEl,pendingInvite,curSelectedSub
+ let inviteExpiry
+ ${src.slice(src.indexOf("function clearInvite()"),src.indexOf("const peers ="))}
  const line=()=>0,sheet=null,$=null,S=null,openPvp=null,esc=String,isResting=null,saveRef={},keepRef=null
  ${src.slice(src.indexOf('function enterBattleChannel'),src.indexOf('function showQuestion'))}
  return enterBattleChannel

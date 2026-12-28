@@ -14,12 +14,15 @@ const BROKERS = [
   'wss://broker.hivemq.com:8884/mqtt',
   'wss://mqtt.eclipseprojects.io:443/mqtt',
 ]
-// 自动重试原有的两条线路。校园网等限制端口时，可由双方手动选第三条。
+// 自动模式并行寻找共同线路。邀请和战场都固定使用同一条成功线路。
 let route=-1
-const line=()=>route<0?(presenceRoom?.brokerIdx||0)%2:route
+const line=()=>presenceRoom?.available()[0]??0
 function showLine(){
   const tag=document.getElementById('lineState')
-  if(tag)tag.textContent=(presenceRoom?.ready?'已连接':'连接中，正在重试')+' · 线路 '+(line()+1)
+  if(tag){
+    const ids=presenceRoom?.available()||[]
+    tag.textContent=ids.length?'已连接 · 线路 '+ids.map(i=>i+1).join('、'):'连接中 · '+(route<0?'正在尝试 3 条线路':'正在重试线路 '+(route+1))
+  }
   const list=document.getElementById('pkPeers')
   if(list)renderPeerList(list)
 }
@@ -82,7 +85,7 @@ export function buildPublish(topic, text) {
   return out
 }
 
-export function parsePackets(buf, onPublish) {
+export function parsePackets(buf, onPublish, control) {
   let off = 0
   while (off + 2 <= buf.length) {
     const type = buf[off] >> 4
@@ -102,6 +105,7 @@ export function parsePackets(buf, onPublish) {
       const payload = dec.decode(buf.subarray(pOff, idx + rl))
       onPublish(topic, payload)
     }
+    else control?.(type,buf.subarray(idx,idx+rl))
     off = idx + rl
   }
   return buf.subarray(off)
@@ -122,77 +126,89 @@ class MqttRoom {
     this.rx = new Uint8Array(0)
   }
   connect() {
-    if (this.closed) return
-    const url = BROKERS[this.brokerIdx]
-    this.onState?.('connecting', '正在感应在线对手…')
+    if(this.closed)return
+    this.onState?.('connecting')
     this.rx=new Uint8Array(0)
-    let settled = false
-    try {
-      const ws = new WebSocket(url, 'mqtt')
-      ws.binaryType = 'arraybuffer'
-      this.ws = ws
-      const timer = setTimeout(() => {
-        if (!settled && !this.closed) {
-          try { ws.close() } catch {}
-          retry()
+    let ws, timer, stopped=false, subscribed=false, awaitingPing=false
+    const retry=()=>{
+      if(stopped||this.closed)return
+      stopped=true
+      clearTimeout(timer)
+      clearInterval(this.ping)
+      this.ready=false
+      try{ws?.close()}catch{}
+      this.onState?.('reconnecting')
+      this.retry=setTimeout(()=>this.connect(),2400)
+    }
+    this.disconnect=retry
+    try{
+      ws=this.ws=new WebSocket(BROKERS[this.brokerIdx],'mqtt')
+      ws.binaryType='arraybuffer'
+    }catch{return retry()}
+    timer=this.timeout=setTimeout(retry,7500)
+    ws.onopen=()=>{if(!this.closed&&!stopped)ws.send(buildConnect(this.clientId))}
+    ws.onerror=ws.onclose=retry
+    ws.onmessage=e=>{
+      if(stopped||this.closed)return
+      const chunk=new Uint8Array(e.data)
+      if(this.rx.length+chunk.length>262144)return retry()
+      const merged=new Uint8Array(this.rx.length+chunk.length)
+      merged.set(this.rx);merged.set(chunk,this.rx.length)
+      this.rx=parsePackets(merged,(topic,payload)=>{
+        if(!this.ready||topic!==this.topic)return
+        let msg
+        try{msg=JSON.parse(payload)}catch{return}
+        if(typeof msg?.from==='string'&&msg.from!==this.clientId)this.onMsg?.(msg)
+      },(type,body)=>{
+        if(stopped||this.closed)return
+        if(type===13){awaitingPing=false;return}
+        if(type===2){
+          if(subscribed||body.length!==2||body[1]!==0)return retry()
+          subscribed=true
+          ws.send(buildSubscribe(1,this.topic))
         }
-      }, 5500)
-      const retry=()=>{
-        if(settled||this.closed||this.ws!==ws)return
-        settled=true;clearTimeout(timer)
-        if(route<0&&this===presenceRoom)this.brokerIdx=1-this.brokerIdx
-        this.onState?.('reconnecting','网络未连接，正在重试…')
-        setTimeout(()=>this.connect(),2500)
-      }
-      ws.onopen = () => {
-        ws.send(buildConnect(this.clientId))
-      }
-      ws.onmessage = (e) => {
-        if(this.closed||ws!==this.ws||settled&&!this.ready)return
-        const chunk = new Uint8Array(e.data)
-        const merged = new Uint8Array(this.rx.length + chunk.length)
-        merged.set(this.rx, 0)
-        merged.set(chunk, this.rx.length)
-        this.rx = parsePackets(merged, (_t, payload) => {
-          try {
-            const msg = JSON.parse(payload)
-            if (msg && msg.from !== this.clientId) this.onMsg?.(msg)
-          } catch {}
-        })
-        if (!this.ready && chunk[0] >> 4 === 2) {
-          settled=true;clearTimeout(timer)
-          this.ready = true
-          ws.send(buildSubscribe(1, this.topic))
-          this.onState?.('connected', '已连上感应频道')
-          this.ping = setInterval(() => {
-            if (this.ws?.readyState === 1) this.ws.send(new Uint8Array([0xc0, 0x00]))
-          }, 25000)
-        }
-      }
-      ws.onerror = retry
-      ws.onclose = () => {
-        if(this.ws!==ws)return
-        if(!settled)return retry()
-        clearInterval(this.ping)
-        if (!this.closed && this.ready) {
-          this.ready = false
-          this.onState?.('reconnecting', '连接断开，正在重连…')
-          setTimeout(() => this.connect(), 1800)
-        }
-      }
-    } catch {
-      this.onState?.('error', '当前浏览器不支持联机功能')
+        if(type!==9||this.ready)return
+        if(!subscribed||body.length!==3||body[0]!==0||body[1]!==1||body[2]!==0)return retry()
+        clearTimeout(timer)
+        this.ready=true
+        this.ping=setInterval(()=>{
+          if(awaitingPing||ws.readyState!==1)return retry()
+          awaitingPing=true
+          ws.send(new Uint8Array([0xc0,0]))
+        },10000)
+        this.onState?.('connected')
+      })
     }
   }
-  send(obj) {
-    if (this.closed||!this.ready||!this.ws || this.ws.readyState !== 1) return
-    this.ws.send(buildPublish(this.topic, JSON.stringify({ ...obj, from: this.clientId, ts: Date.now() })))
+  send(obj){
+    if(this.closed||!this.ready||this.ws?.readyState!==1)return
+    try{this.ws.send(buildPublish(this.topic,JSON.stringify({...obj,from:this.clientId,ts:Date.now()})))}
+    catch{this.disconnect()}
   }
-  close() {
-    this.closed = true
-    clearInterval(this.ping)
-    try { this.ws?.close() } catch {}
+  close(){
+    this.closed=true
+    this.ready=false
+    clearTimeout(this.retry);clearTimeout(this.timeout);clearInterval(this.ping)
+    try{this.ws?.close()}catch{}
   }
+}
+
+// Share one player identity across brokers, but never relay battle frames between them.
+class Discovery {
+  constructor(topic,receive,change){
+    this.rooms=(route<0?BROKERS.map((_,i)=>i):[route]).map(idx=>{
+      const room=new MqttRoom(topic,msg=>receive({...msg,via:idx}),state=>change(state,idx))
+      room.brokerIdx=idx
+      return room
+    })
+    this.clientId=this.rooms[0].clientId
+    for(const room of this.rooms)room.clientId=this.clientId
+  }
+  available(){return this.rooms.filter(r=>r.ready).map(r=>r.brokerIdx)}
+  get ready(){return this.rooms.some(r=>r.ready)}
+  connect(){for(const room of this.rooms)room.connect()}
+  close(){for(const room of this.rooms)room.close()}
+  send(msg,via){for(const room of this.rooms)if(via==null||via===room.brokerIdx)room.send(msg)}
 }
 
 // ───── 全局自动感应（打开游戏即自动在线，无需输码/发链接） ─────
@@ -207,6 +223,13 @@ let battleCleanup = null
 let inBattle = false
 let inviteEl = null
 let pendingInvite = null
+let inviteExpiry
+function clearInvite(){
+  clearTimeout(inviteExpiry)
+  inviteEl?.remove()
+  inviteEl=null
+  pendingInvite=null
+}
 const peers = new Map() // clientId -> { player, status, lastSeen }
 
 const SUB_OPT = [
@@ -259,7 +282,7 @@ function renderPeerList(container) {
       container.innerHTML='<div class="pk-empty"><b>还没连上对战网络</b><small>若持续连接中，两台设备可一起改选同一条线路。</small></div>'
       return
     }
-    container.innerHTML = `<div class="pk-empty"><b>⏳ 正在等另一台手机上线…</b><small>让另一个小朋友也在手机上点开桌面图标，不用复制任何链接，这里会自动显示他的名字！</small></div>`
+    container.innerHTML = `<div class="pk-empty"><b>⏳ 正在等另一台手机上线…</b><small>两台设备都进入「对战」，保持在前台。看到对方昵称后，任选一人发起邀请。</small></div>`
     return
   }
   container.innerHTML = list.map((p) => `
@@ -279,7 +302,7 @@ function renderPeerList(container) {
       const target = list.find((x) => x.id === b.dataset.chal)
       if (!target) return
       if(target.player.league!==3)return openPvp('对方还在旧版。两台设备都打开新版 3D 链接再邀请。')
-      sendInvite(target.id,target.player,curSelectedSub)
+      sendInvite(target.id,target.player,curSelectedSub,target.via)
     }
   })
 }
@@ -287,15 +310,16 @@ function renderPeerList(container) {
 let curSelectedSub = 'all'
 
 function showInvitePopup(msg) {
-  if (inBattle || waitingMatch || isResting()) return
+  if (inBattle || waitingMatch || document.hidden || isResting()) return
   if(msg.sub!=='league'||msg.player?.league!==3||!/^m_[a-z0-9]{1,12}$/.test(msg.matchId)){
     presenceRoom?.send({type:'decline',to:msg.from,matchId:msg.matchId})
     const line=$('#lineState')
     if(line)line.textContent='已拒绝旧版邀请。请对方打开新版 3D 链接。'
     return
   }
+  clearInvite()
   pendingInvite = msg
-  inviteEl?.remove()
+  inviteExpiry=setTimeout(clearInvite,31000)
   const p = msg.player || {}
   inviteEl = document.createElement('div')
   inviteEl.id = 'pk-invite'
@@ -317,35 +341,32 @@ function showInvitePopup(msg) {
   inviteEl.querySelector('#piNo').onclick = () => {
     S.ui()
     presenceRoom?.send({ type: 'decline', to: msg.from, matchId: msg.matchId })
-    inviteEl?.remove()
-    inviteEl = null
-    pendingInvite = null
+    clearInvite()
   }
   inviteEl.querySelector('#piYes').onclick = () => {
     C.unlock()
     S.get()
-    inviteEl?.remove()
-    inviteEl = null
     const inv = pendingInvite
-    pendingInvite = null
+    clearInvite()
     if (!inv) return
-    presenceRoom?.send({ type: 'accept', to: inv.from, matchId: inv.matchId, player: myInfo() })
-    enterBattleChannel(inv.matchId, myInfo(), inv.player, {subject:inv.subject}, false)
+    if(!presenceRoom?.available().includes(inv.via))return openPvp('邀请线路已断开，请重新邀请。')
+    presenceRoom?.send({ type: 'accept', to: inv.from, matchId: inv.matchId, player: myInfo() },inv.via)
+    enterBattleChannel(inv.matchId, myInfo(), inv.player, {subject:inv.subject,via:inv.via}, false)
   }
 }
 
-function sendInvite(targetId, targetPlayer, subject) {
+function sendInvite(targetId, targetPlayer, subject, via) {
   battleCleanup?.()
   battleCleanup=null
   const sub='league'
   const matchId = 'm_' + Math.random().toString(36).slice(2, 8)
   const info = myInfo()
-  presenceRoom?.send({ type: 'invite', to: targetId, matchId, sub, subject, player: info })
+  presenceRoom?.send({ type: 'invite', to: targetId, matchId, sub, subject, player: info },via)
   sheet(`
     <button class="dim bk" id="wtBk">‹ 取消等待</button>
     <div class="land">
       <h1 class="s">正在呼叫 ${esc(targetPlayer.name)}…</h1>
-      <p>对方手机上已经弹出「接受挑战」大按钮啦！<br>点一下立刻开打（3D · ${subName(subject)}）。</p>
+      <p>正在等待对方接受，30 秒后自动返回。<br>点一下立刻开打（3D · ${subName(subject)}）。</p>
     </div>
     <div class="pk-vs">
       <div class="pk-p on"><img src="${info.heroImg}" alt=""><b>${esc(info.name)}</b><span>${esc(info.grade)}</span></div>
@@ -356,18 +377,24 @@ function sendInvite(targetId, targetPlayer, subject) {
   let active = true
   const re = setInterval(() => {
     if (!active || inBattle) return clearInterval(re)
-    presenceRoom?.send({ type: 'invite', to: targetId, matchId, sub, subject, player: myInfo() })
+    presenceRoom?.send({ type: 'invite', to: targetId, matchId, sub, subject, player: myInfo() },via)
   }, 3500)
-  const stopWait = () => {
+  const timeout=setTimeout(()=>{
+    stopWait(true)
+    openPvp('邀请超时，请确认对方还在对战页面，再试一次。')
+  },30000)
+  const stopWait = (cancel=false) => {
+    if(cancel)presenceRoom?.send({type:'cancel',to:targetId,matchId},via)
+    clearTimeout(timeout)
     active = false
     clearInterval(re)
     waitingMatch = null
   }
   waitingMatch = {
-    matchId,targetId,
+    matchId,targetId,stopWait,
     onAccept(msg) {
       stopWait()
-      enterBattleChannel(matchId, myInfo(), msg.player || targetPlayer, {subject}, true)
+      enterBattleChannel(matchId, myInfo(), msg.player || targetPlayer, {subject,via}, true)
     },
     onDecline() {
       stopWait()
@@ -376,7 +403,7 @@ function sendInvite(targetId, targetPlayer, subject) {
     },
   }
   $('#wtBk').onclick = () => {
-    stopWait()
+    stopWait(true)
     S.ui()
     openPvp()
   }
@@ -389,27 +416,34 @@ export function initPvp(ctx) {
   ;({ $, $$, sheet, S } = ctx)
   saveRef = ctx.save || null
   keepRef = ctx.keep || null
-  startPresence()
 }
 
 export function startPresence() {
   if (presenceRoom) return
   const sendBeat = () => {
-    if ((document.hidden&&!document.getElementById('pkPeers')) || isResting()) return
+    if (document.hidden || isResting()) return
     presenceRoom?.send({
       type: 'here',
       player: myInfo(),
       status: inBattle ? 'battling' : 'online',
     })
   }
-  presenceRoom = new MqttRoom(
+  presenceRoom = new Discovery(
     FAMILY_CHANNEL(),
     (msg) => {
+      if(msg.to&&msg.to!==presenceRoom.clientId)return
+      if(msg.type==='cancel'&&pendingInvite?.from===msg.from&&pendingInvite.matchId===msg.matchId){
+        clearInvite()
+        return
+      }
       if (msg.type === 'here' && msg.player) {
         const prev=peers.get(msg.from)
         const wasOffline = !prev
-        peers.set(msg.from, { player: msg.player, status: msg.status || 'online', lastSeen: Date.now() })
-        if(prev && (prev.status!==msg.status||prev.player.name!==msg.player.name||prev.player.cup!==msg.player.cup))updateBannerUI()
+        const routes=prev?.routes||new Map()
+        routes.set(msg.via,Date.now())
+        const via=presenceRoom.available().find(n=>Date.now()-routes.get(n)<7000)
+        peers.set(msg.from, { via,routes,player: msg.player, status: msg.status || 'online', lastSeen: Date.now() })
+        if(prev && (prev.via!==via||prev.status!==msg.status||prev.player.name!==msg.player.name||prev.player.cup!==msg.player.cup))updateBannerUI()
         if (wasOffline) {
           updateBannerUI()
           sendBeat()
@@ -417,24 +451,36 @@ export function startPresence() {
         return
       }
       if (msg.type === 'bye') {
+        if(peers.get(msg.from)?.via!==msg.via)return
         peers.delete(msg.from)
         updateBannerUI()
         return
       }
-      if (msg.type === 'invite' && (!msg.to || msg.to === presenceRoom.clientId)) {
-        if (!pendingInvite || pendingInvite.matchId !== msg.matchId) showInvitePopup(msg)
+      if(msg.type==='invite'&&msg.to===presenceRoom.clientId){
+        // If both tap at once, keep one invitation and let the other player confirm.
+        if(waitingMatch?.targetId===msg.from&&msg.from<presenceRoom.clientId){
+          waitingMatch.stopWait(true)
+          openPvp()
+        }
+        if(pendingInvite)return
+        showInvitePopup(msg)
         return
       }
       if (msg.type === 'accept' && waitingMatch && msg.matchId === waitingMatch.matchId && msg.player?.league===3 && msg.from===waitingMatch.targetId) {
         waitingMatch.onAccept(msg)
         return
       }
-      if (msg.type === 'decline' && waitingMatch && msg.matchId === waitingMatch.matchId) {
+      if (msg.type === 'decline' && waitingMatch && msg.from===waitingMatch.targetId && msg.matchId === waitingMatch.matchId) {
         waitingMatch.onDecline(msg)
       }
     },
-    (st) => {
-      if(st!=='connected')peers.clear()
+    (st,idx) => {
+      if(st!=='connected')for(const [id,p] of peers){
+        p.routes.delete(idx)
+        if(p.via!==idx)continue
+        p.via=presenceRoom.available().find(n=>Date.now()-p.routes.get(n)<7000)
+        if(p.via==null)peers.delete(id)
+      }
       showLine()
       if (st === 'connected') sendBeat()
     }
@@ -456,11 +502,14 @@ export function startPresence() {
 }
 
 addEventListener('pagehide', () => presenceRoom?.send({ type: 'bye' }))
-function switchLine(n){
+function stopPresence(){
   presenceRoom?.send({type:'bye'})
   presenceRoom?.close();presenceRoom=null
   clearInterval(presenceTimer);clearInterval(pruneTimer)
-  peers.clear();route=n
+  peers.clear();clearInvite()
+}
+function switchLine(n){
+  stopPresence();route=n
   startPresence()
 }
 
@@ -469,6 +518,7 @@ export function refreshPvpBanner() {
 }
 
 export function openPvp(tip = '') {
+  startPresence()
   battleCleanup?.()
   battleCleanup = null
   battleRoom?.close()
@@ -482,7 +532,7 @@ export function openPvp(tip = '') {
     <div class="pk-subs" id="pkSubs">${SUB_OPT.map(([k,n])=>`<button class="dim" data-ps="${k}" aria-pressed="${k===curSelectedSub}">${n}</button>`).join('')}</div>
     <label>公共线路请用昵称 <input id="pkNick" class="pk-in" maxlength="10" value="${esc(defaultNick())}"></label>
     <div class="pk-subs">${['自动','线路 1 · EMQX','线路 2 · HiveMQ','线路 3 · Eclipse'].map((name,i)=>`<button class="dim" data-line="${i-1}" aria-pressed="${route===i-1}">${name}</button>`).join('')}</div>
-    <small>看不到对手时，两台设备选同一条线路。</small></details>`
+    <small>两台都选自动即可。公共线路只用昵称，确认是家人再接受。</small></details>`
   enterBattleChannel('wall_'+Date.now(),myInfo(),{name:'长城寻宝',outfit:[0,0,0]},{subject:curSelectedSub,training:true,map:1,lobby},true)
   showLine()
   $$('[data-line]').forEach(b=>b.onclick=()=>{
@@ -530,9 +580,7 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   battleCleanup?.()
   battleRoom?.close()
   inBattle = !cfg.training
-  inviteEl?.remove()
-  inviteEl = null
-  pendingInvite = null
+  clearInvite()
 
   curSelectedSub=subjectOf(cfg.subject)
   let chosen=curSelectedSub,original=makePvpDealer(chosen)
@@ -540,8 +588,8 @@ function enterBattleChannel(matchId, me, opp, cfg, isHost) {
   let turn=0
   const dl={next(){if(chosen!==curSelectedSub){chosen=curSelectedSub;original=makePvpDealer(chosen);retry.length=0}turn++;return retry[0]?.when<=turn?retry.shift().x:original.next()}}
   battleRoom=cfg.training?{connect(){},close(){},send(){}}:new MqttRoom(matchId)
-  battleRoom.brokerIdx=line()
-  battleCleanup=league({room:battleRoom,id:matchId,host:isHost,sheet,$,sound:S,exit:cfg.training?()=>{battleCleanup=null;battleRoom=null;C.hub.open('map')}:openPvp,lobby:cfg.lobby,
+  battleRoom.brokerIdx=cfg.via??line()
+  battleCleanup=league({room:battleRoom,id:matchId,host:isHost,sheet,$,sound:S,exit:cfg.training?()=>{battleCleanup=null;battleRoom=null;stopPresence();C.hub.open('map')}:openPvp,lobby:cfg.lobby,
     training:cfg.training,mapId:cfg.map,
     names:[esc(me.name),esc(opp.name)],looks:isHost?[me.outfit,opp.outfit]:[opp.outfit,me.outfit],
     rest:isResting,save:saveRef,keep:keepRef,
