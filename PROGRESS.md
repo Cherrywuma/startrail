@@ -40,3 +40,7 @@
 ## dev/3d-arena · 下一步进行中
 
 从 1219cb9 接续。先在 world/snd.js、listen.js、league.js 和入口缓存接入长城原创动态配乐，确认静音、听力避让和退出清理。再在 league-view.js、league-rules.js、league.js、league.css 加入冲刺闪避、护盾、命中反馈，验证答题门槛、双端同步与碰撞。公网联机与手机实测仍待完成。
+
+### 长城声音检查点
+
+world/snd.js 沿用 Web Audio 现场合成。探索与接敌切换节奏，league.js 可选择音乐关、轻、开。答题、暂停和断线暂停配乐，退出清理。listen.js 在朗读时压低其余音效，换题、失败和取消均恢复音量。world/index.html 更新缓存。node --test tests/score.cjs tests/listen.cjs tests/league.cjs 通过 11 项，音频测试使用模拟音频节点，手机扬声器、蓝牙和实际听感仍待验证。下一步做消耗冲刺动力的闪避与命中反馈。

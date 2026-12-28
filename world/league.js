@@ -53,7 +53,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
     <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
     <div id="battleViewport">
-      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="camera">第一人称</button></div>
+      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="music2"></button><button class="dim" id="camera">第一人称</button></div>
       <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
     </div>
     ${lobby}
@@ -70,6 +70,17 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     <div id="personal" hidden><b id="briefing"></b><div class="pka-q" id="pkQ"></div></div>
     <div id="report2" hidden></div></div>`,'wall-play')
   const el=k=>$('#'+k),write=(k,v)=>{const e=el(k);if(e.textContent!==String(v))e.textContent=v}
+  const levels=[0,.35,1]
+  let music=levels[save.battleMusic]!=null&&Number.isInteger(save.battleMusic)?save.battleMusic:1
+  const labelMusic=()=>write('music2',['音乐关','音乐轻','音乐开'][music])
+  labelMusic()
+  try{sound.unlock?.()}catch{}
+  el('music2').onclick=()=>{
+    try{sound.unlock?.()}catch{}
+    save.battleMusic=music=(music+1)%levels.length
+    labelMusic();keep()
+    if(!music)sound.score?.(null)
+  }
   const keys=new Set(),radar=el('radar2')
   const stick=el('stick3')
   let joy=null
@@ -92,7 +103,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',idle)
   function close(){
     if(closed)return
-    closed=true;clearInterval(timer);view?.dispose();hush();room.close()
+    closed=true;sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
     removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',idle)
   }
   function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}
@@ -139,7 +150,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   el('fire2').onclick=()=>{if(!training&&usable()&&!shot(s,i)){view.face();act('fire')}}
   function finish(){
     if(report)return
-    el('battleViewport').hidden=true;report=true;idle();hush();view?.dispose();view=null
+    el('battleViewport').hidden=true;report=true;sound.score?.(null);idle();hush();view?.dispose();view=null
     const a=s.p[i]
     save.leagueLast={right:a.right,total:a.tries,fast:a.fast,score:a.score}
     keep()
@@ -232,6 +243,12 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(!report&&t-Math.max(last,opened)>35000&&!rest())return leave('联机中断，请在同一条线路重新邀请。')
     input.paused=rest()||document.hidden
     connected=!!last&&t-last<2000&&!input.paused&&!peer.paused
+    if(!report){
+      const [a,b]=s.p
+      const near=!training&&!a.hidden&&!b.hidden&&Math.hypot(a.x-b.x,a.z-b.z)<14
+      const playing=connected&&music&&!asking&&s.mode==='play'
+      sound.score?.(playing?(near?'duel':'explore'):'pause',levels[music])
+    }
     if(!connected&&s.mode==='rush')rushStart+=dt*1000
     if(!connected||asking)idle()
     else{
