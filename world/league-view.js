@@ -197,6 +197,14 @@ function soldier(root,look){
       grip.rotation.y=moving&&!firing?.14+.03*Math.sin(step):0
       grip.rotation.x=moving&&!firing?.11:0
       grip.position.y=.12+.035*Math.sin(step*.8)
+      if(firing){
+        const sw=Math.sin(step*6.5)
+        spiritWrap.position.z=.18+.14*Math.abs(sw)
+        spiritWrap.rotation.set(gun===1?-.45*sw:gun===2?-.55*Math.abs(sw):-.16,gun===1||gun===2?.75*sw:0,gun===2?.45*sw:0)
+      }else{
+        spiritWrap.position.z=0
+        spiritWrap.rotation.set(0,0,0)
+      }
       flash.visible=firing
       haloGroup.rotation.z=step*(sprint?.55:.28)
       auraRing.scale.setScalar(1+.06*Math.sin(step*.7))
