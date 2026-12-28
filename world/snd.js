@@ -48,7 +48,7 @@ export async function sayClip(u,r=1,vol=1.5){
 const env=(v,a,d,t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g}
 function noise(f,q,v,d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=nb;s.loop=true;s.playbackRate.value=o.r||rnd(1.1,.9);b.type=o.type||'bandpass';b.frequency.setValueAtTime(f,t);if(o.to)b.frequency.exponentialRampToValueAtTime(o.to,t+d);b.Q.value=q;s.connect(b).connect(env(v,o.a||.002,d,t));s.start(t,rnd(1.5));s.stop(t+d+.1)}
 function tone(f,to,v,d,type='sine',at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);o.connect(env(v,.002,d,t));o.start(t);o.stop(t+d+.1)}
-// 长城配乐。利用已有的 Web Audio 通道，在对战时钟上调度，退出后不留定时器。
+// 国风五声动态配乐（支持探索 / 遭遇战 / 首领战 / 暂停，自动避让中英文朗读与听力）
 let scoreBus,reading=false,level=0,nextBeat=0,beat=0
 function fade(bus,value){
   if(!bus||!ac||ac.state==='closed')return
@@ -62,73 +62,119 @@ export function quietForVoice(active){
   fade(scoreBus,active?0:level)
 }
 const bass=[45,41,48,43,45,50,41,43]
+const bassBoss=[45,45,48,43,41,43,45,40]
 const bells=[
   [76,null,72,74,null,69,72,null],[69,null,76,null,72,null,67,69],
   [72,76,null,79,null,74,72,null],[71,null,67,null,74,76,null,null],
   [81,null,76,72,null,74,76,null],[77,null,74,null,69,72,74,null],
   [72,null,69,67,null,65,69,null],[74,71,null,67,69,null,null,null]
 ]
-function note(pitch,time,duration,volume,wave='sine',drop=0){
+const bellsB=[
+  [79,null,76,74,null,72,74,null],[76,null,81,null,79,null,76,74],
+  [72,74,null,76,null,79,81,null],[74,null,72,null,69,72,null,null],
+  [84,null,81,79,null,76,74,null],[76,null,74,null,72,69,72,null],
+  [69,null,72,74,null,76,72,null],[74,null,69,null,69,null,null,null]
+]
+function note(pitch,time,duration,volume,wave='sine',drop=0,atk=.014){
   const o=ac.createOscillator(),g=ac.createGain(),hz=440*2**((pitch-69)/12)
   o.type=wave
   o.frequency.setValueAtTime(hz,time)
   if(drop)o.frequency.exponentialRampToValueAtTime(drop,time+duration)
   g.gain.setValueAtTime(.0001,time)
-  g.gain.linearRampToValueAtTime(volume,time+.018)
+  g.gain.linearRampToValueAtTime(volume,time+atk)
   g.gain.exponentialRampToValueAtTime(.0001,time+duration)
   o.connect(g).connect(scoreBus)
   o.start(time);o.stop(time+duration+.01)
 }
+// 古筝拨弦音色（基音 + 八度清脆泛音）
+function guzheng(pitch,time,duration,vol){
+  note(pitch,time,duration,vol,'triangle',0,.007)
+  note(pitch+12,time,duration*.38,vol*.24,'sine',0,.005)
+}
+// 箫笛柔音垫底（缓起音暖声）
+function flute(pitch,time,duration,vol){
+  note(pitch,time,duration,vol,'sine',0,.09)
+}
 function score(mode,volume=1){
   if(!scoreBus)return
-  const target=mode&&mode!=="pause"?volume*.34:0
+  const target=mode&&mode!=='pause'?volume*.36:0
   if(level!==target){level=target;fade(scoreBus,reading?0:level)}
   if(!mode){beat=0;nextBeat=0;return}
   if(!target||ac.state!=='running'||reading)return
   const now=ac.currentTime
   if(nextBeat<now)nextBeat=now+.025
   while(nextBeat<now+.18){
-    const bar=(beat>>3)%8,j=beat%8,root=bass[bar],t=nextBeat
-    const danger=mode==='duel'
+    const bar=(beat>>3)%8,j=beat%8,t=nextBeat,alt=beat>=64
+    const boss=mode==='boss',danger=mode==='duel'||boss
+    const root=(boss?bassBoss:bass)[bar]
     if(!j){
-      note(root,t,2,.32,'triangle')
-      note(root+7,t,1.7,.11)
+      note(root,t,boss?1.5:2.0,.30,'triangle',0,.025)
+      flute(root+7,t,boss?1.2:1.75,.11)
+      if(!danger)flute(root+12,t,1.6,.055)
     }
-    const pitch=bells[bar][j]
-    if(pitch!=null&&(danger||j%2===0||beat%128>=64)){
-      note(pitch,t,.82,.17)
-      note(pitch+12,t,.24,.036)
+    const mel=(alt?bellsB:bells)[bar][j]
+    if(mel!=null&&(danger||j%2===0||alt)){
+      guzheng(boss&&j%4===0?mel+12:mel,t,danger?.62:.92,danger?.18:.15)
     }
+    // 探索轻柔五声伴奏拨弦
+    if(!danger&&(j===3||j===6)){
+      note(root+12+(j===6?7:0),t,.55,.065,'sine',0,.012)
+    }
+    // 战斗/首领战鼓点与低音律动
     if(danger){
-      if(j===0||j===3||j===6)note(47,t,.17,.38,'sine',44)
-      if(j%2)note(root+12,t,.18,.1,'triangle')
+      if(j===0||j===3||j===6||(boss&&j===2))note(boss?45:47,t,.17,boss?.44:.36,'sine',36,.004)
+      if(j===4||(boss&&(j===1||j===5)))note(boss?54:52,t,.09,.18,'triangle',38,.003)
+      if(j%2)note(root+12,t,.18,boss?.14:.10,'triangle',0,.008)
     }
     beat=(beat+1)%128
-    nextBeat+=danger?.26:.34
+    nextBeat+=boss?.21:danger?.25:.34
   }
 }
+const PENTA=[523,587,659,784,880,1047,1175,1319,1568]
 export const S={
 score,unlock,health,
-gun(){const k=rnd(1.08,.92);noise(2300*k,.7,.75,.055,{type:'highpass'});noise(900*k,.8,1.1,.09,{to:300});tone(210*k,55,.85,.09,'triangle');noise(420,1,.22,.24,{at:.03,to:180})},
-shot(){noise(1500,.4,1.5,.16,{type:'lowpass',to:260});tone(130,34,1.4,.24,'triangle');noise(3000,.6,.5,.08,{type:'highpass'});noise(500,.7,.4,.5,{at:.05,to:140});noise(2600,3,.3,.05,{at:.34});noise(1700,3,.34,.06,{at:.47})},
-rocket(){noise(500,.6,.9,.7,{to:1700});tone(90,240,.4,.5,'sawtooth')},
-boom(k=1){noise(900,.4,1.6*k,.9*k,{type:'lowpass',to:70});tone(95,24,1.6*k,.7*k);noise(2400,.5,.4*k,.3,{at:.02,to:500})},
-staff(){for(let i=0;i<4;i++)noise(rnd(4800,2400),2,.5,.05,{at:i*.035+rnd(.02)});tone(1500,130,.22,.22,'sawtooth');noise(700,.6,.5,.4,{at:.05,to:160})},
-bow(){tone(1250,2600,.16,.16);noise(3600,1.5,.4,.12,{to:1400});tone(190,90,.4,.08,'triangle')},
-blade(){noise(rnd(2600,1900),1.4,.65,.17,{a:.03,to:5200});tone(rnd(2300,1900),3000,.05,.2)},
-eye(){tone(2600,420,.3,.16,'sawtooth');noise(5200,1.2,.6,.07,{type:'highpass'});tone(880,1760,.12,.3,'triangle',.03)},
-xbow(){noise(3000,1.4,.5,.07);tone(420,160,.45,.08,'triangle');[1568,1976,2349].forEach((f,i)=>tone(f,f*.98,.07,.22,'sine',i*.03))},
+gun(){const k=rnd(1.06,.94);noise(2400*k,.75,.68,.05,{type:'highpass'});noise(880*k,.85,.95,.085,{to:280});tone(220*k,58,.82,.085,'triangle');noise(420,1,.18,.2,{at:.025,to:170})},
+shot(){noise(1400,.42,1.4,.17,{type:'lowpass',to:220});tone(135,34,1.35,.25,'triangle');noise(3100,.65,.46,.075,{type:'highpass'});noise(480,.7,.38,.45,{at:.045,to:130});noise(2600,3,.26,.045,{at:.32});noise(1700,3,.3,.055,{at:.45})},
+rocket(){noise(520,.6,.85,.65,{to:1750});tone(92,245,.38,.48,'sawtooth')},
+boom(k=1){noise(860,.42,1.55*k,.85*k,{type:'lowpass',to:65});tone(98,24,1.55*k,.68*k);noise(2300,.55,.36*k,.28,{at:.02,to:460})},
+staff(){for(let i=0;i<4;i++)noise(rnd(4800,2400),2,.46,.05,{at:i*.035+rnd(.02)});tone(1500,130,.22,.22,'sawtooth');noise(700,.6,.45,.38,{at:.05,to:160})},
+bow(){tone(1280,2650,.15,.15);noise(3600,1.5,.38,.12,{to:1400});tone(195,92,.38,.08,'triangle')},
+blade(){noise(rnd(2600,1900),1.4,.62,.16,{a:.025,to:5200});tone(rnd(2300,1900),3000,.06,.19,'triangle')},
+sword(c=1){
+  if(c>=3){
+    noise(1200,.8,.85,.34,{a:.03,to:4800});noise(420,.9,.75,.38,{a:.04,to:160})
+    ;[587,880,1175].forEach((f,i)=>tone(f,f*1.12,.14,.32,'triangle',i*.035))
+  }else if(c===2){
+    noise(2400,1.3,.72,.18,{a:.02,to:5800});tone(1950,3600,.11,.18,'triangle');tone(680,1120,.14,.14,'sine')
+  }else{
+    noise(1900,1.2,.68,.17,{a:.02,to:4600});tone(1580,2750,.10,.16,'triangle');tone(460,240,.16,.12,'triangle')
+  }
+},
+slam(){noise(2400,.9,.55,.16,{to:320});noise(760,.45,1.55,.68,{type:'lowpass',to:55,at:.04});tone(130,28,1.5,.55,'sine',.04);[523,784,1047].forEach((f,i)=>tone(f,f*.96,.12,.36,'triangle',.06+i*.025))},
+jump(){tone(310,740,.14,.15,'sine');noise(1400,1.4,.22,.12,{a:.015,to:3200})},
+land(){tone(140,56,.26,.10,'triangle');noise(520,.9,.24,.09,{type:'lowpass',to:180})},
+crouch(dn=true){tone(dn?360:240,dn?190:420,.10,.09,'triangle');noise(dn?900:1300,1.2,.20,.09,{to:dn?420:1900})},
+roll(){noise(820,.9,.48,.22,{a:.02,to:240});noise(1700,1.4,.32,.18,{at:.06,to:620});tone(240,110,.20,.18,'triangle')},
+crate(){noise(1200,.8,.68,.16,{to:320});tone(220,90,.36,.12,'triangle');[880,1175,1568].forEach((f,i)=>tone(f,f,.12,.22,'triangle',.04+i*.045))},
+combo(n=1){const f=PENTA[Math.min(PENTA.length-1,Math.max(0,(n|0)-1))];tone(f,f*1.01,.11,.18,'triangle');tone(f*2,f*2,.035,.12,'sine',.02)},
+warn(){tone(988,988,.14,.11,'triangle');tone(1319,1319,.16,.14,'triangle',.11)},
+dodgeOk(){[784,1047,1568].forEach((f,i)=>tone(f,f*1.01,.15,.26,'triangle',i*.045))},
+eye(){tone(2600,420,.28,.16,'sawtooth');noise(5200,1.2,.56,.07,{type:'highpass'});tone(880,1760,.12,.28,'triangle',.03)},
+xbow(){noise(3000,1.4,.48,.07);tone(420,160,.42,.08,'triangle');[1568,1976,2349].forEach((f,i)=>tone(f,f*.98,.07,.22,'sine',i*.03))},
 qin(){const L=[523,587,659,784,880,1047],k=Math.random()*3|0;for(let i=0;i<4;i++)tone(L[k+i>5?5:k+i],L[k+i>5?5:k+i]*.995,.2,.55,'triangle',i*.045);noise(1800,3,.12,.1)},
-book(){[1319,1760,2093].forEach((f,i)=>tone(f,f,.1,.5,'sine',i*.05));noise(2600,.8,.3,.16,{a:.04,to:900})},
-fan(){noise(700,.6,1.1,.45,{a:.08,to:2600});noise(240,.8,.7,.5,{a:.05,to:90});tone(700,1500,.14,.35,'sawtooth',.05)},up(){[523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,f,.22,.7,'triangle',i*.08);tone(f*2,f*2,.06,.5,'sine',i*.08+.04)})},
-slash(){noise(3400,2.5,.7,.09);tone(1900,700,.18,.12,'square');noise(500,1,.6,.12)},
-hit(c){noise(c?3600:1500,2,c?.55:.3,.06);if(c)tone(2100,3100,.13,.09,'triangle')},
+book(){[1319,1760,2093].forEach((f,i)=>tone(f,f,.1,.5,'sine',i*.05));noise(2600,.8,.28,.16,{a:.04,to:900})},
+fan(){noise(700,.6,1.05,.44,{a:.08,to:2600});noise(240,.8,.65,.48,{a:.05,to:90});tone(700,1500,.14,.35,'sawtooth',.05)},up(){[523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,f,.22,.7,'triangle',i*.08);tone(f*2,f*2,.06,.5,'sine',i*.08+.04)})},
+slash(){noise(3400,2.5,.68,.09);tone(1900,720,.18,.12,'triangle');noise(520,1,.58,.12)},
+hit(c){noise(c?3600:1500,2,c?.55:.3,.06);if(c){tone(2100,3100,.14,.10,'triangle');tone(1047,1568,.08,.12,'sine',.02)}},
 stone(){noise(330,1.2,1,.25,{to:120});noise(1500,1,.35,.15,{at:.03})},
-shield(){tone(720,1500,.16,.24,'sine');noise(5200,5,.24,.18)},shbreak(){for(let i=0;i<6;i++)tone(rnd(3400,1500),rnd(900,400),.12,rnd(.5,.2),'triangle',i*.03);noise(4500,.8,.7,.4,{to:1300})},
-hurt(){noise(420,.8,1,.22,{to:110});tone(170,60,.6,.25,'sawtooth')},warp(){tone(1700,260,.16,.3);noise(3200,2,.3,.3,{to:700})},step(k){k==='sea'?noise(300,.7,.13,.24,{to:150}):k==='sand'||k==='moon'?noise(1500,.5,.15,.12,{to:700}):k==='snow'?noise(2600,.6,.2,.13,{to:1500}):k==='lake'||k==='ship'?(noise(260,1.4,.3,.07),tone(130,80,.1,.06)):['forest','meadow','bamboo'].includes(k)?noise(1100,.5,.13,.11,{to:500}):noise(780,.9,.2,.07)},
-clack(){noise(2900,4,.55,.03);noise(1400,3,.5,.05,{at:.06});tone(480,260,.13,.05,'square',.06)},bad(){tone(230,105,.35,.32,'triangle')},ui(){tone(880,1200,.09,.06)},
-get(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.2,.28,'triangle',i*.07))},win(){[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,f,.24,.6,'triangle',i*.11))},ult(){tone(70,560,.7,.9,'sawtooth');noise(300,.6,.8,1,{a:.5,to:4200})},portal(){tone(240,1400,.3,1.1);noise(700,.5,.5,1.2,{a:.4,to:4600})},
-roar(k=1){noise(210,1.6,1.5*k,.9,{a:.12,to:90});tone(84/k,40,1*k,.9,'sawtooth')},freeze(){tone(2600,900,.14,.6);noise(6200,2,.4,.7,{to:2200})}}
+shield(){tone(720,1500,.16,.24,'sine');noise(5200,5,.24,.18)},shbreak(){for(let i=0;i<6;i++)tone(rnd(3400,1500),rnd(900,400),.13,rnd(.5,.2),'triangle',i*.03);noise(4500,.8,.68,.4,{to:1300});tone(1047,1568,.16,.38,'sine',.05)},
+hurt(){noise(420,.8,.95,.22,{to:110});tone(170,60,.55,.25,'sawtooth')},warp(){tone(1700,260,.16,.3);noise(3200,2,.3,.3,{to:700})},step(k){k==='sea'?noise(300,.7,.13,.24,{to:150}):k==='sand'||k==='moon'?noise(1500,.5,.15,.12,{to:700}):k==='snow'?noise(2600,.6,.2,.13,{to:1500}):k==='lake'||k==='ship'?(noise(260,1.4,.3,.07),tone(130,80,.1,.06)):['forest','meadow','bamboo'].includes(k)?noise(1100,.5,.13,.11,{to:500}):noise(780,.9,.2,.07)},
+clack(){noise(2900,4,.5,.03);noise(1400,3,.46,.05,{at:.06});tone(480,260,.12,.05,'triangle',.06)},bad(){tone(230,105,.32,.32,'triangle')},ui(){tone(880,1220,.085,.055,'triangle')},
+get(){[523,659,784,1047].forEach((f,i)=>{tone(f,f,.19,.30,'triangle',i*.065);tone(f*2,f*2,.04,.22,'sine',i*.065+.02)})},
+win(){[392,523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,f,.22,.65,'triangle',i*.095);if(i%2===0)tone(f*.5,f*.5,.12,.55,'sine',i*.095)})},
+ult(){tone(72,580,.68,.9,'sawtooth');noise(320,.6,.78,1,{a:.45,to:4200});[523,784,1047].forEach((f,i)=>tone(f,f*1.04,.14,.55,'triangle',.2+i*.08))},
+portal(){tone(240,1400,.28,1.1);noise(700,.5,.48,1.2,{a:.4,to:4600})},
+roar(k=1){noise(210,1.6,1.45*k,.9,{a:.12,to:90});tone(84/k,40,.95*k,.9,'sawtooth')},freeze(){tone(2600,900,.14,.6);noise(6200,2,.38,.7,{to:2200})}}
 // 环境声：风、水、雨、岩浆打底，再随机来几声鸟叫、虫鸣、滴水、烟花
 const BASE={sand:[620,.17,330,.9,1],sea:[260,.32,90],lava:[150,.36,50],forest:[900,.06,400,.6,1],meadow:[700,.08,350,.7,1],snow:[480,.15,260,1,1],cave:[120,.2,30],ruins:[560,.1,280,.8,1],moon:[90,.13,20],city:[210,.16,60],town:[500,.05,200,.7,1],library:[160,.05,30],cloud:[640,.15,330,.8,1],lake:[340,.13,120],bamboo:[1300,.08,600,.7,1],ship:[300,.4,170],wall:[600,.17,330,.9,1]}
 const chirp=()=>{const f=rnd(4200,2600),n=2+Math.random()*3|0;for(let i=0;i<n;i++)tone(f*rnd(1.1,.92),f*rnd(1.35,.8),.022,rnd(.1,.05),'sine',i*rnd(.17,.1))},cricket=()=>{for(let i=0;i<5;i++)tone(4300,4350,.012,.035,'sine',i*.06)},drip=()=>tone(rnd(1500,900),rnd(2600,1900),.05,.09),pop=()=>{noise(700,.5,.25,.5,{type:'lowpass',to:90});for(let i=0;i<5;i++)noise(4200,2,.03,.05,{at:.25+rnd(.5)})},thunder=()=>noise(150,.5,.7,2.6,{type:'lowpass',a:.1,to:45}),gull=()=>tone(1500,950,.03,.35,'triangle'),wave=()=>noise(500,.5,.3,1.6,{type:'lowpass',a:.7,to:180}),hum=()=>noise(300,.7,.12,1.5,{a:.6,to:160})

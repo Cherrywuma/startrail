@@ -270,7 +270,10 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     el('report2').innerHTML=`<h2>${verdict(s,i)}</h2>
       <p>个人题答对 ${a.right} / ${a.tries} · 抢答胜出 ${a.fast} 次 · 复活 ${a.down} 次</p>
       <h3>我的错题与漏答</h3>${failed.length?failed.map(x=>`<div class="card q tx">${x.pic||''}${x.q}<br><b>正确答案：${x.t}</b><p>${x.why||''}</p></div>`).join(''):'没有已记录的错题。'}
+      <div class="yn sm" style="margin:8px 0">${failed.length?`<button id="printLeague" class="gold">🖨️ 打印本场错题（${failed.length} 题）</button>`:''}<button id="printLeagueAll" class="dim">📚 打印全部错题本</button></div>
       <button id="backLeague" class="gold">返回双人 PK</button>`
+    if(el('printLeague'))el('printLeague').onclick=()=>{const pb=globalThis.__printBook;if(pb)pb.openPrintSheet({title:'长城对战本场错题卷',sessionItems:pb.collectSessionWrongItems(failed),defaultScope:'session'})}
+    if(el('printLeagueAll'))el('printLeagueAll').onclick=()=>{const pb=globalThis.__printBook;if(pb)pb.openPrintSheet({defaultScope:'all'})}
     el('backLeague').onclick=()=>leave('')
     write('leaveLeague','返回');write('roundName','三场总成绩')
   }
