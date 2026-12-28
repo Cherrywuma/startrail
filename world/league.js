@@ -72,15 +72,24 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     <div id="report2" hidden></div></div>`,'wall-play')
   const el=k=>$('#'+k),write=(k,v)=>{const e=el(k);if(e.textContent!==String(v))e.textContent=v}
   const levels=[0,.35,1]
-  let music=levels[save.battleMusic]!=null&&Number.isInteger(save.battleMusic)?save.battleMusic:1
-  const labelMusic=()=>write('music2',['音乐关','音乐轻','音乐开'][music])
-  labelMusic()
+  let music=[0,1,2].includes(save.battleMusic)?save.battleMusic:2
+  const blocked=()=>{
+    const h=sound.health?.()
+    return h&&(h.dead||h.state!=='running')
+  }
+  const labelMusic=()=>write('music2',music&&blocked()?'点按启声':['音乐关','音乐轻','音乐开'][music])
   try{sound.unlock?.()}catch{}
+  labelMusic()
   el('music2').onclick=()=>{
+    const retry=el('music2').textContent==='点按启声'
     try{sound.unlock?.()}catch{}
-    save.battleMusic=music=(music+1)%levels.length
-    labelMusic();keep()
+    if(!retry){
+      music=[2,0,1][music]
+      save.battleMusic=music
+      keep()
+    }
     if(!music)sound.score?.(null)
+    labelMusic()
   }
   const keys=new Set(),radar=el('radar2')
   const stick=el('stick3')
@@ -275,6 +284,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     input.paused=rest()||document.hidden
     connected=!!last&&t-last<2000&&!input.paused&&!peer.paused
     if(!report){
+      labelMusic()
       const [a,b]=s.p
       const near=!training&&!a.hidden&&!b.hidden&&Math.hypot(a.x-b.x,a.z-b.z)<14
       const playing=connected&&music&&!asking&&s.mode==='play'

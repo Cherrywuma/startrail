@@ -108,7 +108,7 @@ function score(mode,volume=1){
   }
 }
 export const S={
-score,unlock,
+score,unlock,health,
 gun(){const k=rnd(1.08,.92);noise(2300*k,.7,.75,.055,{type:'highpass'});noise(900*k,.8,1.1,.09,{to:300});tone(210*k,55,.85,.09,'triangle');noise(420,1,.22,.24,{at:.03,to:180})},
 shot(){noise(1500,.4,1.5,.16,{type:'lowpass',to:260});tone(130,34,1.4,.24,'triangle');noise(3000,.6,.5,.08,{type:'highpass'});noise(500,.7,.4,.5,{at:.05,to:140});noise(2600,3,.3,.05,{at:.34});noise(1700,3,.34,.06,{at:.47})},
 rocket(){noise(500,.6,.9,.7,{to:1700});tone(90,240,.4,.5,'sawtooth')},

@@ -48,6 +48,10 @@ function soldier(root,look){
   box(pack,c,0,-.053,-.091,.27,.205,.064)
   for(const side of [-1,1])box(pack,metal,.095*side,0,-.119,.032,.348,.024)
   box(pack,0xffcc60,0,.106,-.082,.116,.031,.016,true)
+  for(const side of [-1,1]){
+    box(pack,0x79eaff,side*.043,-.05,-.127,.109,.022,.012,true).rotation.z=.54*side
+  }
+  link(pack,dark,[-.125,.12,-.04],[-.16,.41,-.04],.011)
   orb(torso,skin,0,.595,0,.077,.13,.076)
   const head=group(torso,0,.745,.018)
   orb(head,skin,0,0,0,.119,.154,.127)
@@ -60,7 +64,17 @@ function soldier(root,look){
   box(head,0x8d4740,0,-.067,.112,.055,.009,.01)
   orb(head,[0x29202a,0x402825,0x201b1b,0xb68758,0x362828,0x302448][id],0,.074,-.034,.126,.097,.132)
   if(id%2)orb(head,dark,0,-.046,-.151,.063,.16,.062).rotation.x=.46
-  if(id<2){orb(head,c,0,.114,0,.147,.083,.147);box(head,dark,0,.075,.135,.219,.016,.131)}
+  if(id<2){
+    const helmet=group(head);helmet.name='patrol-helmet'
+    orb(helmet,dark,0,.08,-.012,.157,.128,.168)
+    orb(helmet,c,0,.111,-.012,.155,.11,.165)
+    box(helmet,metal,0,.058,.13,.258,.023,.13)
+    box(helmet,0x72f6ff,0,.081,-.178,.113,.02,.014,true)
+    for(const side of [-1,1]){
+      box(helmet,metal,side*.143,.004,-.025,.038,.115,.09)
+      box(helmet,0xffbb47,side*.143,.002,-.073,.024,.067,.012,true)
+    }
+  }
   else if(id<4)box(head,c,0,.069,0,.254,.041,.265)
   else{orb(head,c,0,.101,0,.152,.107,.155);box(head,0x162c42,0,.01,.098,.236,.073,.085);box(head,0x6de9ff,0,.02,.142,.2,.009,.01,true)}
   for(const side of [-1,1]){
@@ -71,6 +85,12 @@ function soldier(root,look){
     box(knee,dark,0,-.391,.032,.145,.166,.258)
     const elbow=[side*.298,.124,.132],hand=side===1?[.111,.34,.37]:[.111,.39,.655]
     orb(torso,c,side*.207,.442,0,.095,.107,.102)
+    // Armoured shoulders, trim and belt pouches stay attached while running.
+    orb(torso,metal,side*.235,.477,0,.114,.086,.127)
+    box(torso,0xffbd55,side*.234,.482,-.124,.105,.026,.017,true)
+    box(torso,dark,side*.18,.025,-.055,.097,.157,.17)
+    box(torso,metal,side*.18,.055,-.146,.087,.055,.02)
+    box(knee,dark,0,-.173,-.074,.148,.18,.053)
     link(torso,c,[side*.205,.437,0],elbow,.088);link(torso,metal,elbow,hand,.062)
     orb(torso,dark,...hand,.059,.062,.069)
     if(k===2||k===6)for(let j=0;j<3;j++)box(leg,dark,0,-.1-j*.1,.09,.13,.037,.028).rotation.z=.35*side

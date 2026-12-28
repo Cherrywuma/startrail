@@ -101,3 +101,4 @@
 @media(max-width:355px){
  #menu .battleground #leagueGoal,#menu .battleground #camera{font-size:12px;padding:6px}
 }
+#menu .battleground #music2{font-size:13px;white-space:nowrap;padding:8px;min-height:38px;color:#ffe8a8}
