@@ -184,3 +184,79 @@ test('战后一键打印错题本（含田字格/四线三格/数学演算框/�
   assert.match(html,/id="combo"/)
   assert.match(html,/id="warnBanner"/)
 })
+test('方案3：学习-竞技双循环（排位券、段位升星与0星保护、错题复仇、3秒微讲堂、家长战报与3D名将排位赛）',()=>{
+  const fs=require('node:fs'),read=p=>fs.readFileSync(require.resolve('../'+p),'utf8')
+  const loopSrc=read('world/study-loop.js')
+    .replace(/^import[\s\S]*?\n(?=\n|export)/gm,'')
+    .replace(/export (const|function) /g,'$1 ')
+  let mockErrs=[]
+  const resolvedMap={e_zh1:{id:'e_zh1',auto:true,k:'c',sub:'zh',q:'测试语文题',t:'春',why:'因为春暖花开。第二句不截。'}}
+  const mod=new Function('errs','fixed','subOf','resolveErrItem','plain',loopSrc+';return {RANKS,ensureRanked,rankOf,ensureDaily,dailyState,syncDailyRewards,consumeTicket,recordClear,recordRevengeWin,recordRankedResult,pushRevengeItem,clearSessionRevenge,popRevengeItem,microTipOf,buildDailyReportText,buildDailyReportHtml}')(
+    ()=>mockErrs,
+    e=>!!e.ok2,
+    x=>x.sub||'zh',
+    e=>resolvedMap[e.id]||null,
+    s=>String(s||'').replace(/<[^>]+>/g,'')
+  )
+  const save={days:{},dust:0},tk=mod.ensureDaily(save).date
+  assert.equal(save.dailyGoal.tickets,1)
+  // 0 错题时第 2 目标自动切换为「稳准学霸」
+  assert.equal(mod.dailyState(save).goals[1].id,'acc80')
+  // 完成 10 题且正确率 90% -> 同时解锁答题热身(+2)与稳准学霸(+2)，重复同步不重领
+  save.days[tk]={n:10,ok:9}
+  const rw1=mod.syncDailyRewards(save)
+  assert.equal(rw1.newly.length,2)
+  assert.equal(save.dailyGoal.tickets,5)
+  assert.equal(mod.syncDailyRewards(save).newly.length,0)
+  // 完成 1 关 -> 再领 +2 券
+  mod.recordClear(save)
+  assert.equal(save.dailyGoal.tickets,7)
+  // 消耗 1 券
+  assert.equal(mod.consumeTicket(save),true)
+  assert.equal(save.dailyGoal.tickets,6)
+  // 排位 3 连胜：第1胜+1★，第2胜+1★，第3胜+2★（共4★晋级白银骁将）
+  const r1=mod.recordRankedResult(save,null,{win:true,right:4,total:5})
+  const r2=mod.recordRankedResult(save,null,{win:true,right:5,total:5})
+  const r3=mod.recordRankedResult(save,null,{win:true,right:5,total:5})
+  assert.equal(r1.starDelta,1);assert.equal(r2.starDelta,1);assert.equal(r3.starDelta,2)
+  assert.equal(r3.promoted,true)
+  assert.equal(mod.rankOf(save).n,'白银骁将')
+  // 输 1 局扣 1★ 回到 3★（白银 0★），再输 1 局触发段位保护不掉段
+  const l1=mod.recordRankedResult(save,null,{win:false,right:2,total:5})
+  const l2=mod.recordRankedResult(save,null,{win:false,right:2,total:5})
+  assert.equal(l1.starDelta,-1);assert.equal(l2.starDelta,0)
+  assert.equal(mod.rankOf(save).n,'白银骁将')
+  // 热身练习场不影响段位与总场次
+  const pr=mod.recordRankedResult(save,null,{win:true,right:3,total:3,practice:true})
+  assert.equal(pr.starDelta,0);assert.equal(save.ranked.games,5)
+  // 错题复仇队列与历史错题回退
+  mod.clearSessionRevenge()
+  mod.pushRevengeItem({id:'s1',auto:true,k:'c',sub:'math',q:'3×4=?',t:'12'})
+  assert.equal(mod.popRevengeItem('math',0)?.x.id,'s1')
+  mockErrs=[{id:'e_zh1',n:3,ok2:false}]
+  assert.equal(mod.dailyState(save).goals[1].id,'rev2')
+  assert.equal(mod.popRevengeItem('zh',0)?.x.id,'e_zh1')
+  mod.recordRevengeWin(save)
+  assert.equal(save.dailyGoal.revengeOk,1)
+  // 3 秒微讲堂与家长战报
+  assert.equal(mod.microTipOf(resolvedMap.e_zh1),'因为春暖花开。')
+  const repTxt=mod.buildDailyReportText(save,{title:'星痕远征',short:'五年级上'})
+  const repHtml=mod.buildDailyReportHtml(save,{title:'星痕远征',short:'五年级上'})
+  assert.match(repTxt,/今日学习战报/);assert.match(repTxt,/白银骁将/)
+  assert.match(repHtml,/id="cpRep"/);assert.match(repHtml,/id="goRankFromRep"/)
+  // 模块接线与 3D 排位赛零重叠 HUD 契约检查
+  const rkJs=read('world/ranked.js'),hubJs=read('world/hub.js'),pvpJs=read('world/pvp.js'),coachJs=read('world/coach.js'),mainJs=read('world/main.js'),stCss=read('world/style.css'),html=read('world/index.html')
+  assert.match(rkJs,/export function openRankedLobby\(/)
+  assert.match(rkJs,/export function startRankedMatch\(/)
+  assert.match(rkJs,/天降黄金题箱/)
+  assert.match(rkJs,/3 秒微讲堂/)
+  assert.match(hubJs,/id="goRanked"/)
+  assert.match(pvpJs,/id="pkAiRank"/)
+  assert.match(coachJs,/buildDailyReportHtml/)
+  assert.match(mainJs,/f\.revengeQ/)
+  assert.match(mainJs,/错题复仇悬赏/)
+  assert.match(mainJs,/3 秒微讲堂/)
+  assert.match(stCss,/body\.force-land \.rk-hud/)
+  assert.match(html,/\.\/ranked\.js\?v=rk1/)
+  assert.match(html,/\.\/study-loop\.js\?v=rk1/)
+})
