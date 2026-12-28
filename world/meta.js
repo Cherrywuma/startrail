@@ -41,7 +41,8 @@ export const PID=Object.keys(PET)
 
 export const img=(h,s=save.skin[h]||0)=>{
   if(isG2)return G2_HERO_ART[h]?.[s]||G2_HERO_ART.sprout[0]
-  return (h==='moon'||h==='fire')&&!s?`../battle/art/${h}.webp`:`h/${h}${s}.webp`
+  if((h==='moon'||h==='fire')&&!s)return `../battle/art/${h}.webp`
+  return `h/${h}${s}.webp${h==='gen'||h==='mage'?'?v=hero2':''}`
 }
 export const petImg=p=>isG2?(G2_PET_ART[p]||G2_PET_ART.sheep):`h/p_${p}.webp`
 export const lit=()=>Object.keys(save.ok).length

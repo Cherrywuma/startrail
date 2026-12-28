@@ -77,3 +77,8 @@ main 44a307c 没有开发分支的配乐和携装展示。目标为单独发布�
   - 步骤 B（长城 3D 战斗特效与场景目标升级）：升级 `world/league-view.js` 4 款国风兵器专属弹道与枪口爆闪（灵弩流光箭、星剑月牙剑气、羽扇赤焰流火、龙枪雷霆贯虹）、多层护盾与破盾/反弹光波、立体化宝箱/军旗/光门/星标与流火机关，并补充单测。
 - 涉及文件：`world/h/gen0-2.webp`、`world/h/mage0-2.webp`、`world/meta.js`、`world/league-view.js`、`world/index.html`、`tests/gear.cjs`、`tests/dodge.cjs`、`PROGRESS.md`。
 - 验收条件：`node --test tests/*.cjs` 全量通过；本机 Chrome 390×844 竖屏核对五上「我的 → 人物」全部 6 名英雄及皮肤无残边无旧图、二上/五上长城 3D 战场特效与目标清晰流畅且无报错；每完成一步即测试、更新进度并推送 `dev/3d-arena`，绝不发布未验证功能到 `main`。
+
+### 步骤 A 检查点 · 玄甲将军与紫霄星使 6 套漫画古风立绘已提交
+
+- 已替换 `world/h/gen0.webp`（朱袍）、`gen1.webp`（苍蓝）、`gen2.webp`（翠虎）与 `world/h/mage0.webp`（紫霄）、`mage1.webp`（绯星）、`mage2.webp`（沧海）全部 6 张透明 RGBA WebP 立绘，均保持自然肤色与金属金甲细节；更新 `world/meta.js` 图片缓存版本 `hero2` 及 `world/index.html` 模块缓存。
+- `node --check world/meta.js` 与 `node --test tests/*.cjs` **191 / 191 全部通过**；Chrome 390×844 竖屏实测「我的 → 人物」舞台立绘、顶部圆形头像及 3 套战衣皮肤均清晰无残边。`mech0-2.webp`（玉兔机神）留待生图额度恢复后单独补齐。下一步推进步骤 B（长城 3D 战斗特效与场景目标升级）。
