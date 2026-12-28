@@ -658,3 +658,19 @@ body.rk-on #landBar{display:none!important}
   body.force-land .rk-ult{right:calc(var(--sr) + 158px);bottom:calc(var(--sb) + 70px);width:56px;height:56px;font-size:13.5px}
   body.force-land .rk-qpan .in{padding:10px 14px;gap:7px}
 }
+
+/* 动作特写体系：速度线光晕、挥刀长按蓄力进度环、招式动作弹签 */
+.spd-vig{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#0000 50%,#74e8ff36 78%,#ffd9705c 100%)}
+#melee.chg,#rkMelee.chg{border-color:#fff;background:conic-gradient(#ffe9b0 var(--chg,0%),#0a1230c8 0)!important;color:#3a2206!important;text-shadow:none;box-shadow:0 0 22px #ffd970cc!important;scale:1.08}
+#actTag,.rk-act-tag{left:14px;top:calc(162px + env(safe-area-inset-top));padding:4px 13px;border-radius:999px;font-size:14.5px;font-weight:900;font-style:italic;letter-spacing:.04em;color:#e8f8ff;background:linear-gradient(90deg,#123478dd,#1e5a9cdd);border:1.5px solid #8fe8ffcc;box-shadow:0 4px 16px #0008;opacity:0;translate:-16px 0;transition:opacity .16s,translate .18s;pointer-events:none;white-space:nowrap}
+#actTag.gold-act,.rk-act-tag.gold-act{color:#3a2206;background:linear-gradient(90deg,#fff3c0ee,#f0a63aee);border-color:#fff;box-shadow:0 4px 20px #ffd970aa}
+#actTag.on,.rk-act-tag.on{opacity:1;translate:0 0}
+.rk-act-tag{top:calc(114px + env(safe-area-inset-top))}
+@media(orientation:landscape){
+  #hud #actTag{left:var(--sl);top:calc(var(--st) + 106px);font-size:13.5px}
+  .rk-act-tag{left:var(--sl);top:calc(var(--st) + 74px);font-size:13.5px}
+}
+@media(orientation:portrait){
+  body.force-land #hud #actTag{left:var(--sl);top:calc(var(--st) + 106px);font-size:13.5px}
+  body.force-land .rk-act-tag{left:var(--sl);top:calc(var(--st) + 74px);font-size:13.5px}
+}
