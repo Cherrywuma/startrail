@@ -41,6 +41,13 @@ function soldier(root,look){
   for(const x of [-.12,0,.12])box(torso,metal,x,.23,.201,.099,.16,.05)
   box(torso,c,0,.45,.195,.17,.032,.012,true)
   box(torso,dark,0,.03,0,.39,.096,.28)
+  // Keep the field pack attached to the moving chest, including during recoil.
+  const pack=group(torso,0,.302,-.196)
+  pack.name='field-pack'
+  box(pack,dark,0,0,0,.31,.385,.154)
+  box(pack,c,0,-.053,-.091,.27,.205,.064)
+  for(const side of [-1,1])box(pack,metal,.095*side,0,-.119,.032,.348,.024)
+  box(pack,0xffcc60,0,.106,-.082,.116,.031,.016,true)
   orb(torso,skin,0,.595,0,.077,.13,.076)
   const head=group(torso,0,.745,.018)
   orb(head,skin,0,0,0,.119,.154,.127)
@@ -68,9 +75,13 @@ function soldier(root,look){
     orb(torso,dark,...hand,.059,.062,.069)
     if(k===2||k===6)for(let j=0;j<3;j++)box(leg,dark,0,-.1-j*.1,.09,.13,.037,.028).rotation.z=.35*side
   }
-  const flash=rifle(group(torso,.111,.445,.38),gun,c);flash.visible=false
+  const grip=group(torso,.111,.445,.38)
+  grip.name='carried-weapon'
+  const flash=rifle(grip,gun,c);flash.visible=false
   return {body,pose(step,moving,firing){
     torso.position.y=.91+(moving?.022*Math.abs(Math.sin(step)):0)
+    grip.rotation.y=moving&&!firing?.12+.025*Math.sin(step):0
+    grip.rotation.x=moving&&!firing?.11:0
     torso.rotation.x=firing?-.082:.02;flash.visible=firing
     for(const {leg,knee,side} of legs){
       const swing=side*Math.sin(step)
@@ -119,6 +130,14 @@ function setting(scene,map){
     for(const k of [.12,1.78])brick(step,1.61,.16,1.61,h.x,y+k,h.z)
   }
   return tick
+}
+// Camera offset along the weapon side. Fall back to a centered view by cover.
+function shoulderOffset(a,x,dz,back,obstacles){
+  for(let side=Math.min(1.08,back*.4);side>.01;side-=.12){
+    const cx=a.x-back*x+side*dz,cz=a.z-back*dz-side*x
+    if(Math.abs(cx)<2.98&&!obstacles.some(h=>Math.hypot(cx-h.x,cz-h.z)<1.14))return side
+  }
+  return 0
 }
 export function stageView(canvas,radar,i,looks){
   const r=engine(canvas),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.035,800)
@@ -181,8 +200,9 @@ export function stageView(canvas,radar,i,looks){
         if(Math.abs(cx)<2.98&&!map.obstacles.some(h=>Math.hypot(cx-h.x,cz-h.z)<1.14))break
         back-=.15
       }
-      const cz=a.z-back*dz
-      cam.position.set(a.x-back*x,first?y+1.56:Math.max(y+2.29,floorAt(0,cz)+1.24),cz-38)
+      const side=shoulderOffset(a,x,dz,back,map.obstacles)
+      const cz=a.z-back*dz-side*x
+      cam.position.set(a.x-back*x+side*dz,first?y+1.56:Math.max(y+2.29,floorAt(0,cz)+1.24),cz-38)
       cam.lookAt(a.x+4*x,y+1.46+tilt*6,a.z-38+4*dz)
     }
     weapon.visible=first
