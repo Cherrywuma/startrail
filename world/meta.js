@@ -10,15 +10,15 @@ fire:{n:'赤羽战姬',c:0xff8a3c,g:0xff7a1c,gl:0x7a1c1c,pl:0xe0ac52,css:'#ff9a4
 wind:{n:'青岚弓仙',c:0x6affc0,g:0x2affb0,gl:0x1f5a48,pl:0xdff5ea,css:'#6affc0',ult:'万箭归岚',ud:'天上落下一场箭雨',p:'乘风',pd:'走得更快，闪避能连着用',need:0,sk:['青岚','枫金','星蓝']},
 gen:{n:'玄甲将军',c:0xff6a4a,g:0xff4a2a,gl:0x2a3354,pl:0xeab549,css:'#ff8a6a',ult:'镇岳一击',ud:'跳起来砸下去，敌人全被震晕',p:'铁壁',pd:'受伤减少三成',need:0,sk:['朱袍','苍蓝','翠虎']},
 mage:{n:'紫霄星使',c:0xc89aff,g:0xa85aff,gl:0x3a2a7a,pl:0xf0c05a,css:'#c89aff',ult:'星河雷狱',ud:'雷电在敌人之间来回跳',p:'星辉',pd:'绝招攒得快一半',need:0,sk:['紫霄','绯星','沧海']},
-mech:{n:'玉兔机神',c:0xff9ae0,g:0xff5ac8,gl:0x5a2a5a,pl:0xf8e8f4,css:'#ff9ae0',ult:'月光炮',ud:'一道大光束扫过去',p:'满仓',pd:'每次装弹多三成',need:60,sk:['粉晶','碧空','星夜']}}
+mech:{n:'常山赵云',c:0x72ecff,g:0x38d8ff,gl:0x26446b,pl:0xeaf6ff,css:'#72ecff',ult:'龙胆破阵',ud:'银枪龙光贯阵扫过全场',p:'满仓',pd:'每次装弹多三成',need:0,sk:['银龙白袍','苍蓝战甲','翠虎神铠']}}
 
 const HERO2={
-sprout:{n:'星芽小骑士',c:0x58e8a8,g:0x2fd68e,gl:0x246b52,pl:0xe8fff5,css:'#58e8a8',ult:'彩虹星雨',ud:'天上落下彩色星星雨，砸晕小怪',p:'青芽守护',pd:'暴击率高，开局自带魔法护盾',need:0,sk:['青芽绿','樱花粉','星空蓝']},
-sugar:{n:'蜜糖小法师',c:0xff82b0,g:0xff5c9a,gl:0x7a2c4f,pl:0xfff0f6,css:'#ff82b0',ult:'甜蜜泡泡爆',ud:'炸开一串草莓泡泡，甜甜反击',p:'蜜糖回血',pd:'打中敌人带甜火，连对回血更多',need:0,sk:['草莓粉','蜂蜜橙','蓝莓紫']},
-pinwheel:{n:'风车小射手',c:0x60d0ff,g:0x2cb4ff,gl:0x205a84,pl:0xebf8ff,css:'#60d0ff',ult:'七彩风车阵',ud:'召唤满天小风车飞镖扫过全场',p:'清风步',pd:'跑得更快，闪避冷却更短',need:0,sk:['晴空蓝','青草绿','暖阳橙']},
-pudding:{n:'布丁小守卫',c:0xffcf54,g:0xffae2b,gl:0x7a5018,pl:0xfff8e0,css:'#ffcf54',ult:'果冻大震荡',ud:'跳起来弹出一圈Q弹震波，震晕小怪',p:'Q弹盾',pd:'受伤减少四成，超级耐打',need:0,sk:['焦糖黄','奇异果','草莓奶']},
-cloud:{n:'彩云小画师',c:0xb896ff,g:0x9368ff,gl:0x423082,pl:0xf4eeff,css:'#b896ff',ult:'彩虹雷云',ud:'画出彩虹闪电在调皮小怪间弹跳',p:'七彩灵感',pd:'绝招能量攒得快一倍',need:0,sk:['彩虹紫','薄荷云','晚霞红']},
-lego:{n:'积木小机师',c:0xff7e75,g:0xff5449,gl:0x6e2424,pl:0xffefee,css:'#ff7e75',ult:'积木彩虹炮',ud:'发射一道超粗的彩色积木光束',p:'大弹匣',pd:'每次答对装弹多一半',need:30,sk:['红积木','飞船蓝','机甲绿']}}
+sprout:{n:'赵云',c:0x72ecff,g:0x38d8ff,gl:0x26446b,pl:0xeaf6ff,css:'#72ecff',ult:'七进七出',ud:'银龙枪影倾泻而下，横扫小怪',p:'龙胆守护',pd:'暴击率高，开局自带星愿护盾',need:0,sk:['常山银甲','苍蓝战袍','翠虎神铠']},
+sugar:{n:'月华剑仙',c:0x9fe0ff,g:0x35c4ff,gl:0x33507e,pl:0xe6eefb,css:'#9fe0ff',ult:'月落星沉',ud:'漫天月华剑光落下，守护回血',p:'月影回春',pd:'打中敌人带灵焰，连对回血更多',need:0,sk:['月白仙衣','紫夜流光','樱雪剑裳']},
+pinwheel:{n:'周瑜',c:0xffb852,g:0xff9a2e,gl:0x7a2a1e,pl:0xffe8c2,css:'#ffb852',ult:'火烧赤壁',ud:'东风羽扇化出漫天流光扫过全场',p:'江东轻步',pd:'跑得更快，闪避冷却更短',need:0,sk:['赤壁金甲','朱袍大将','苍蓝儒袍']},
+pudding:{n:'赤羽战姬',c:0xff8a3c,g:0xff7a1c,gl:0x7a1c1c,pl:0xe0ac52,css:'#ff9a4a',ult:'凤凰震岳',ud:'赤羽腾空震出烈焰冲击波，震晕小怪',p:'赤羽金盾',pd:'受伤减少四成，超级耐打',need:0,sk:['赤金战甲','苍焰凰衣','紫凰轻铠']},
+cloud:{n:'诸葛亮',c:0x7cf5df,g:0x48e0c8,gl:0x224a5e,pl:0xe8fffb,css:'#7cf5df',ult:'八阵天雷',ud:'羽扇轻摇引动星河雷电在敌人间弹跳',p:'锦囊妙计',pd:'绝招能量攒得快一倍',need:0,sk:['卧龙鹤氅','紫霄星袍','绯星道衣']},
+lego:{n:'青岚弓仙',c:0x6affc0,g:0x2affb0,gl:0x1f5a48,pl:0xdff5ea,css:'#6affc0',ult:'苍穹贯星',ud:'凝出贯穿全场的青岚神箭光束',p:'百步满弦',pd:'每次答对装弹多一半',need:0,sk:['青岚羽衣','枫金猎装','星蓝霓裳']}}
 
 const PET5={
 bunny:{n:'玉团兔',d:'每隔几秒回一点血',need:15,c:0xffc8dc},
@@ -39,8 +39,17 @@ export const HID=Object.keys(HERO)
 export const PET=isG2?PET2:PET5
 export const PID=Object.keys(PET)
 
+export const HERO_BACK={
+  moon:'h/hero_moon_b.webp',fire:'h/hero_fire_b.webp',wind:'h/hero_wind_b.webp',
+  gen:'h/hero_zhouyu_b.webp',mage:'h/hero_zhuge_b.webp',mech:'h/hero_zhaoyun_b.webp',
+  sprout:'h/hero_zhaoyun_b.webp',sugar:'h/hero_moon_b.webp',pinwheel:'h/hero_zhouyu_b.webp',
+  pudding:'h/hero_fire_b.webp',cloud:'h/hero_zhuge_b.webp',lego:'h/hero_wind_b.webp'
+}
+export const backImg=h=>HERO_BACK[h]||'h/hero_zhaoyun_b.webp'
+
 export const img=(h,s=save.skin[h]||0)=>{
   if(isG2)return G2_HERO_ART[h]?.[s]||G2_HERO_ART.sprout[0]
+  if(h==='mech')return ['h/hero_zhaoyun.webp','h/gen1.webp?v=hero2','h/gen2.webp?v=hero2'][s]||'h/hero_zhaoyun.webp'
   if((h==='moon'||h==='fire')&&!s)return `../battle/art/${h}.webp`
   return `h/${h}${s}.webp${h==='gen'||h==='mage'?'?v=hero2':''}`
 }

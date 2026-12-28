@@ -102,3 +102,26 @@ test('强制 90° 软横屏支持 iPhone 快捷方式、坐标反变换且物理
   assert.equal(native.isSoftLand(),false)
   assert.deepEqual(native.pt({clientX:120,clientY:250}),{x:120,y:250})
 })
+test('二年级全部 6 名与五年级全部 6 名人物均升级为三国/国风漫画立绘（含正反双面且开局全开放）',()=>{
+  const fs=require('node:fs'),path=require('node:path')
+  const g2Src=fs.readFileSync(require.resolve('../world/g2art.js'),'utf8')
+  const metaSrc=fs.readFileSync(require.resolve('../world/meta.js'),'utf8')
+  // 二年级不再使用旧版 SVG 卡通人物
+  assert.doesNotMatch(g2Src,/heroSvg/)
+  const g2Block=g2Src.slice(g2Src.indexOf('export const G2_HERO_ART'))
+  const g2Urls=[...g2Block.matchAll(/'([^']+\.webp(?:\?[^']*)?)'/g)].map(m=>m[1].split('?')[0])
+  assert.equal(g2Urls.length,18)
+  for(const u of g2Urls)assert.ok(fs.existsSync(path.resolve(__dirname,'../world',u)),u)
+  // 五年级与二年级共 12 名人物全部 need:0 且不再出现旧版玉兔机神或星芽小骑士
+  assert.equal((metaSrc.match(/need:0,/g)||[]).length,12)
+  assert.doesNotMatch(metaSrc,/玉兔机神|星芽小骑士/)
+  assert.match(metaSrc,/常山赵云/)
+  assert.match(metaSrc,/n:'赵云'/)
+  assert.match(metaSrc,/n:'周瑜'/)
+  assert.match(metaSrc,/n:'诸葛亮'/)
+  // 全部 12 名人物的背面立绘文件均存在
+  const backBlock=metaSrc.slice(metaSrc.indexOf('export const HERO_BACK'),metaSrc.indexOf('export const backImg'))
+  const backUrls=[...backBlock.matchAll(/'([^']+\.webp)'/g)].map(m=>m[1])
+  assert.equal(backUrls.length,12)
+  for(const u of backUrls)assert.ok(fs.existsSync(path.resolve(__dirname,'../world',u)),u)
+})
