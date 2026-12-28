@@ -52,16 +52,19 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     peer={seq:0};last=now()||1
   }
   const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
+  const resolvedLooks=looks.map(validLook)
+  if(training&&Number.isInteger(save.trainHero)&&options[0][save.trainHero])resolvedLooks[i][0]=save.trainHero
   sheet(`<div class="lg battleground${training?' training':''}">
     <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
     <div id="link2" role="status">等待另一台设备连接…</div>
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
     <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
     <div id="battleViewport">
-      <div class="bar2"><b id="leagueGoal"></b><div class="util2"><button class="dim" id="music2"></button><button class="dim" id="fs2" aria-label="切换全屏横屏">横屏</button><button class="dim" id="camera">第一人称</button></div></div>
+      <div class="bar2"><b id="leagueGoal"></b><div class="util2">${training?'<button class="dim" id="pickHero" aria-label="单人练习切换名将">换将</button>':''}<button class="dim" id="music2"></button><button class="dim" id="fs2" aria-label="切换全屏横屏">横屏</button><button class="dim" id="camera">第一人称</button></div></div>
       <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
     </div>
     <div id="landTip" role="status" hidden></div>
+    ${training?`<div id="heroPicker" hidden><div class="hp-hd"><b>单人练习 · 自由选将（男女共 6 位）</b><button type="button" class="dim" id="closeHero">关闭</button></div><small>单人长城寻宝可实时切换全部国风名将体验；双人 PK 仍按练题进度解锁。</small><div class="hp-grid">${options[0].map(([n,,tag,title],idx)=>`<button type="button" class="dim" data-th="${idx}" aria-pressed="${resolvedLooks[i][0]===idx}"><img src="${portrait(null,[idx,0,0],false)}" alt="${n}"><span><b>${n}</b><em>${tag||''}${title?' · '+title:''}</em></span></button>`).join('')}</div></div>`:''}
     ${lobby}
     <div id="vote" class="voting"></div>
     <div id="rush" hidden></div>
@@ -190,7 +193,23 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     const next=view.toggle()
     write('camera',next);el('aim').hidden=next!=='俯视地图'
   }
-  view=stageView(el('field'),radar,i,looks.map(validLook))
+  view=stageView(el('field'),radar,i,resolvedLooks)
+  if(training&&el('pickHero')){
+    const hpBox=el('heroPicker')
+    el('pickHero').onclick=()=>{if(!hpBox)return;hpBox.hidden=!hpBox.hidden;if(!hpBox.hidden&&el('partners'))el('partners').open=false}
+    if(el('closeHero'))el('closeHero').onclick=()=>{if(hpBox)hpBox.hidden=true}
+    hpBox?.querySelectorAll?.('[data-th]').forEach(btn=>btn.onclick=()=>{
+      const idx=+btn.dataset.th
+      if(!options[0][idx])return
+      resolvedLooks[i][0]=idx
+      save.trainHero=idx;keep()
+      view?.setLook?.(i,resolvedLooks[i])
+      hpBox.querySelectorAll('[data-th]').forEach(v=>v.setAttribute('aria-pressed',String(+v.dataset.th===idx)))
+      hpBox.hidden=true
+      sound.ui?.()
+      showTip('已切换为 '+options[0][idx][0]+'（'+options[0][idx][2]+'）')
+    })
+  }
   function scene(){
     const vote=s.mode==='vote'
     const map=vote?chooseMaps(id,s.stage)[input.stage===s.stage?input.vote:0]:s.map
@@ -208,7 +227,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   function ask(cmd,label){
     if(!usable())return
     asking=input.busy=true;idle()
-    if(training)el('partners').open=false
+    if(training){el('partners').open=false;if(el('heroPicker'))el('heroPicker').hidden=true}
     write('briefing',label+(training?'':' · 前 12 秒受保护'))
     el('battleViewport').className='compact';el('mission').hidden=true;el('personal').hidden=false;el('personal').scrollTop=0
     question((ok,review,x)=>{

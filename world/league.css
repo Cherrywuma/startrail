@@ -86,13 +86,25 @@
 #menu .battleground #vote button{min-height:54px}
 #menu .battleground #vote small{font-size:13px}
 #menu .battleground #personal .card{margin:5px 0}
-#menu .battleground #music2,#menu .battleground #fs2,#menu .battleground #camera{font-size:13px;white-space:nowrap;padding:6px 9px;min-height:36px}
+#menu .battleground #music2,#menu .battleground #fs2,#menu .battleground #camera,#menu .battleground #pickHero{font-size:13px;white-space:nowrap;padding:6px 9px;min-height:36px}
 #menu .battleground #music2{color:#ffe8a8}
 #menu .battleground #fs2{color:#bfe8ff;border-color:#74cbf380}
+#menu .battleground #pickHero{color:#ffe9b0;border-color:#ffd98a88;background:#3a2810cc}
+#menu .battleground #heroPicker{position:absolute;left:3%;right:3%;top:calc(var(--top) + 46px);z-index:11;max-width:620px;margin:auto;background:#081633f2;border:1.5px solid #ffd98a88;border-radius:18px;padding:12px;display:grid;gap:8px;max-height:calc(100dvh - var(--top) - var(--bt) - 56px);overflow-y:auto;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 16px 40px #000b}
+#menu .battleground .hp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#menu .battleground .hp-hd b{color:#ffe9b0;font-size:15px}
+#menu .battleground .hp-hd button{min-height:34px;padding:4px 10px;font-size:13px}
+#menu .battleground .hp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#menu .battleground .hp-grid button{display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:14px;background:linear-gradient(#1b326a,#0b1736);border:1.5px solid #74cbf355;text-align:center}
+#menu .battleground .hp-grid button[aria-pressed=true]{background:linear-gradient(#ffe69e,#e09a32);color:#2b1804;border-color:#fff}
+#menu .battleground .hp-grid img{width:100%;height:96px;object-fit:contain}
+#menu .battleground .hp-grid span{display:grid;gap:1px;line-height:1.2}
+#menu .battleground .hp-grid b{font-size:13.5px}
+#menu .battleground .hp-grid em{font-style:normal;font-size:11px;opacity:.85}
 #menu .battleground #dodge2{position:absolute;bottom:calc(100% + 23px);right:96px;z-index:3;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#248bb8,#0e4568e6);color:#e8ffff;border:2px solid #97eafe;font-size:12.5px;font-weight:800;padding:4px;line-height:1.15;white-space:pre-line;box-shadow:0 5px 16px #0008}
 #menu .battleground #dodge2:disabled{opacity:.62}
 @media(max-width:355px){
- #menu .battleground #leagueGoal,#menu .battleground #camera,#menu .battleground #music2,#menu .battleground #fs2{font-size:11.5px;padding:5px 6px}
+ #menu .battleground #leagueGoal,#menu .battleground #camera,#menu .battleground #music2,#menu .battleground #fs2,#menu .battleground #pickHero{font-size:11px;padding:5px 5px}
 }
 /* 横屏全屏手游 HUD：100% 3D 视野 + 左下浮动摇杆 + 右下扇形动作轮盘 + 右上紧凑雷达 + 答题右侧浮卡 */
 @media(orientation:landscape),(max-height:560px){
@@ -147,4 +159,7 @@
  /* 答题 / 投票 / 抢答右侧半透明浮卡，保留左侧 3D 长城视野且不压顶部状态胶囊 */
  #menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;right:var(--sr);top:calc(var(--top) + 52px);bottom:var(--bt);width:min(440px,54vw);max-height:none;padding:12px;border-radius:16px}
  #menu .battleground #report2{left:50%;right:auto;translate:-50% 0;top:calc(var(--top) + 48px);bottom:var(--bt);width:min(620px,90vw);max-height:none}
+ #menu .battleground #heroPicker{max-width:min(680px,88vw);top:calc(var(--top) + 42px)}
+ #menu .battleground .hp-grid{grid-template-columns:repeat(6,1fr);gap:6px}
+ #menu .battleground .hp-grid img{height:82px}
 }

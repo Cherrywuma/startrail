@@ -337,3 +337,18 @@ body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#f
   /* 横屏右侧答题卡安全区与层级优化 */
   #pan{z-index:6;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 }
+
+/* 默写节奏切换卡、单独练习陪练人物条、可跳过默写按钮与终极 BOSS 必考标记 */
+.dict-mode{background:#0f1d4c;border:1.5px solid #ffd98a55;border-radius:14px;padding:10px 12px;display:grid;gap:7px}
+.dict-mode .dm-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.dict-mode .dm-hd b{color:#ffe9b0;font-size:15px}
+.dict-mode .dm-hd span{font-size:12px;color:#9fe0ff;font-weight:700}
+.dict-mode .wmode button{font-size:13.5px;line-height:1.25;padding:6px 6px}
+.dict-mode small{font-size:12.5px;color:#c8d8f8;line-height:1.45}
+.skip-dict{width:100%;font-size:14.5px;font-weight:700;min-height:42px;color:#ffe6a8;border-color:#ffd98a66;border-style:dashed;background:#241c10a8}
+.boss-dict-tag{text-align:center;font-size:13.5px;font-weight:800;color:#ffe9b0;background:linear-gradient(90deg,#6e1b2e,#9a3418 50%,#6e1b2e);border:1.5px solid #ffd98aaa;border-radius:10px;padding:6px 10px;box-shadow:0 4px 14px #6e1b2e66}
+.dr-hero{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto 10px;padding:7px 12px;border-radius:14px;background:#102050d9;border:1.5px solid color-mix(in srgb,var(--c,#9fe0ff) 60%,#ffffff33)}
+.dr-hero img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--gold);background:#0a1230;flex-shrink:0}
+.dr-hero span{display:grid;gap:1px}
+.dr-hero b{font-size:15px;color:#ffe9b0}
+.dr-hero small{font-size:12.5px;color:#d6e4ff}
