@@ -301,18 +301,19 @@ body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#f
 .pi-btns button{min-height:46px;font-size:16px;font-weight:800}
 
 /* 3D 冒险模式 · 横屏全屏手游 HUD（左下浮动摇杆 + 底部中央武器坞 + 右下弧形技能轮盘 + 顶部半透明精简状态栏） */
+#landBar{display:none;position:fixed;z-index:16;top:6px;right:12px;height:34px;min-height:34px;padding:0 11px;font-size:12px;border-radius:10px;background:#081834dc;border:1px solid #74cbf388;color:#bfe8ff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
 @media(orientation:landscape){
   #rest-pill{top:max(4px,env(safe-area-inset-top));padding:2px 9px;font-size:11px;opacity:.88}
   #hud{--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--st:max(6px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom))}
-  #hud .hpb{left:var(--sl);top:var(--st);width:clamp(158px,23vw,220px);padding:6px 10px;border-radius:12px;background:#061328ad;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hud .hpb{left:var(--sl);top:var(--st);width:clamp(158px,23%,220px);padding:6px 10px;border-radius:12px;background:#061328ad;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #hud .hpb b{font-size:11.5px;line-height:1.2}
   #hud .hpb .bar{height:7px}
   #hud #wd{margin-top:4px}
   #hud #dust{font-size:12.5px;margin-top:3px}
   #hud #ps{right:var(--sr);top:var(--st);width:36px;height:36px;min-height:36px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #hud #fsAdv{right:calc(var(--sr) + 42px);top:var(--st);height:36px;min-height:36px;padding:0 10px;font-size:12px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  #hud .goal{right:calc(var(--sr) + 104px);top:calc(var(--st) + 4px);max-width:28vw;font-size:12px;padding:4px 10px;border-radius:999px;background:#061328a8;border:1px solid #8fb4ff30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  #hud .boss{left:50%;right:auto;translate:-50% 0;top:calc(var(--st) + 26px);width:min(360px,42vw);font-size:13px}
+  #hud .goal{right:calc(var(--sr) + 104px);top:calc(var(--st) + 4px);max-width:28%;font-size:12px;padding:4px 10px;border-radius:999px;background:#061328a8;border:1px solid #8fb4ff30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hud .boss{left:50%;right:auto;translate:-50% 0;top:calc(var(--st) + 26px);width:min(360px,42%);font-size:13px}
   #hud .boss .bar{height:9px}
   #hud .toast{top:20%;left:18%;right:18%;font-size:17px}
   #hud .toast b{font-size:22px}
@@ -321,7 +322,7 @@ body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#f
   #hud #stick i{width:44px;height:44px;margin:-22px}
   #hud #walk{left:calc(var(--sl) + 126px);bottom:calc(var(--sb) + 22px);width:56px;height:44px;min-height:44px;border-radius:22px;font-size:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   /* 底部中央紧凑武器坞 */
-  #hud .arms{left:50%;right:auto;translate:-50% 0;bottom:var(--sb);width:auto;max-width:min(352px,44vw);padding:4px 6px;gap:4px;border-radius:14px;background:#061328b8;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hud .arms{left:50%;right:auto;translate:-50% 0;bottom:var(--sb);width:auto;max-width:min(352px,44%);padding:4px 6px;gap:4px;border-radius:14px;background:#061328b8;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #hud .arms button{flex:0 1 46px;min-width:36px;height:46px;border-radius:10px;padding:2px}
   #hud .arms .fl{flex:0 0 38px;font-size:17px}
   #hud .arms svg{height:24px}
@@ -336,6 +337,69 @@ body.g2 #pan{background:linear-gradient(#172458ee,#101944f6);border-top-color:#f
   #hud #load{bottom:calc(var(--sb) + 64px);padding:8px 18px;font-size:14.5px;min-height:40px}
   /* 横屏右侧答题卡安全区与层级优化 */
   #pan{z-index:6;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+}
+/* 强制 90° 软横屏（适配 iPhone 主屏幕快捷方式 / Safari / 微信内置浏览器，仅在物理竖屏时生效避免双重旋转） */
+@media(orientation:portrait){
+  body.force-land{position:fixed;top:0;left:100vw;left:100dvw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+  body.force-land #landBar{display:block;top:max(6px,env(safe-area-inset-right));right:max(10px,env(safe-area-inset-bottom))}
+  body.force-land #hud.on~#landBar,body.force-land #menu.wall-play~#landBar{display:none!important}
+  body.force-land #rest-pill{top:max(4px,env(safe-area-inset-right));padding:2px 9px;font-size:11px;opacity:.88}
+  body.force-land #menu{padding:max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-top))}
+  body.force-land #menu.has{padding-bottom:calc(74px + env(safe-area-inset-left))}
+  body.force-land #menu.wall-play{padding:0}
+  body.force-land #menu:not(.wall-play) .in{max-width:680px}
+  body.force-land nav{padding:4px max(12px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-top))}
+  body.force-land #hud{--sl:max(12px,env(safe-area-inset-top));--sr:max(12px,env(safe-area-inset-bottom));--st:max(6px,env(safe-area-inset-right));--sb:max(8px,env(safe-area-inset-left))}
+  body.force-land #hud .hpb{left:var(--sl);top:var(--st);width:clamp(158px,23%,220px);padding:6px 10px;border-radius:12px;background:#061328ad;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .hpb b{font-size:11.5px;line-height:1.2}
+  body.force-land #hud .hpb .bar{height:7px}
+  body.force-land #hud #wd{margin-top:4px}
+  body.force-land #hud #dust{font-size:12.5px;margin-top:3px}
+  body.force-land #hud #ps{right:var(--sr);top:var(--st);width:36px;height:36px;min-height:36px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud #fsAdv{right:calc(var(--sr) + 42px);top:var(--st);height:36px;min-height:36px;padding:0 10px;font-size:12px;border-radius:10px;background:#081834cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .goal{right:calc(var(--sr) + 104px);top:calc(var(--st) + 4px);max-width:28%;font-size:12px;padding:4px 10px;border-radius:999px;background:#061328a8;border:1px solid #8fb4ff30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .boss{left:50%;right:auto;translate:-50% 0;top:calc(var(--st) + 26px);width:min(360px,42%);font-size:13px}
+  body.force-land #hud .boss .bar{height:9px}
+  body.force-land #hud .toast{top:20%;left:18%;right:18%;font-size:17px}
+  body.force-land #hud .toast b{font-size:22px}
+  body.force-land #hud #stick{left:calc(var(--sl) + 12px);bottom:calc(var(--sb) + 12px);width:104px;height:104px}
+  body.force-land #hud #stick i{width:44px;height:44px;margin:-22px}
+  body.force-land #hud #walk{left:calc(var(--sl) + 126px);bottom:calc(var(--sb) + 22px);width:56px;height:44px;min-height:44px;border-radius:22px;font-size:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .arms{left:50%;right:auto;translate:-50% 0;bottom:var(--sb);width:auto;max-width:min(352px,44%);padding:4px 6px;gap:4px;border-radius:14px;background:#061328b8;border:1px solid #8fb4ff36;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .arms button{flex:0 1 46px;min-width:36px;height:46px;border-radius:10px;padding:2px}
+  body.force-land #hud .arms .fl{flex:0 0 38px;font-size:17px}
+  body.force-land #hud .arms svg{height:24px}
+  body.force-land #hud .arms small{font-size:10px}
+  body.force-land #hud #fire{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 10px);width:84px;height:84px;box-shadow:0 6px 20px #0008}
+  body.force-land #hud #dash{right:calc(var(--sr) + 104px);bottom:calc(var(--sb) + 14px);width:56px;height:56px;font-size:13.5px;box-shadow:0 5px 16px #0008}
+  body.force-land #hud #ult{right:calc(var(--sr) + 98px);bottom:calc(var(--sb) + 88px);width:64px;height:64px;font-size:14.5px;box-shadow:0 5px 16px #0008}
+  body.force-land #hud .am{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 104px);padding:4px 10px;border-radius:12px;background:#061328ad;border:1px solid #8fb4ff36;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.force-land #hud .am small{font-size:11px;margin-bottom:1px}
+  body.force-land #hud .am b{font-size:23px}
+  body.force-land #hud #load{bottom:calc(var(--sb) + 64px);padding:8px 18px;font-size:14.5px;min-height:40px}
+  body.force-land #pan{left:auto;right:0;top:0;width:min(440px,56%);max-height:none;border-top:0;border-left:2px solid var(--c);z-index:6;padding:calc(8px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)) 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  body.force-land #pan.full{left:0;width:auto;border:0;padding-left:max(14px,env(safe-area-inset-top))}
+  body.force-land #pan .in{gap:6px}
+  body.force-land #pan .pad{max-width:300px}
+  body.force-land .mag i{height:17px;width:11px;border-radius:5px 5px 2px 2px}
+  body.force-land .mq-pic{max-height:124px}
+  body.force-land .opts{gap:7px}
+  body.force-land .opts button{min-height:46px;font-size:18px;padding:3px 6px}
+  body.force-land #pan .card{padding:7px 10px;font-size:16px}
+  body.force-land .nb b{font-size:26px}
+  body.force-land .keys{grid-template-columns:repeat(4,1fr) 1.35fr}
+  body.force-land .keys button{min-height:44px;font-size:22px}
+  body.force-land .keys #ok{grid-column:5;grid-row:1/4;padding:4px}
+  body.force-land #pan .yn.pin button,body.force-land #pan .in>.gold{min-height:44px;padding:6px 12px}
+  body.force-land #perk div{grid-template-columns:repeat(3,1fr);width:min(92%,860px)}
+  body.force-land #perk button{grid-template-columns:1fr;text-align:center;justify-items:center}
+  body.force-land #dlg .who{bottom:96px;height:70%}
+  body.force-land #dlg .who img{left:22%}
+  body.force-land #dlg .who.m img,body.force-land #dlg .who.y img{left:16%;height:170px}
+  body.force-land .next{min-height:104px;padding:10px 16px}
+  body.force-land .rl-box{width:min(92%,440px);padding:18px 20px;gap:10px}
+  body.force-land .rl-ico{font-size:38px}
+  body.force-land .rl-time{font-size:48px}
 }
 
 /* 默写节奏切换卡、单独练习陪练人物条、可跳过默写按钮与终极 BOSS 必考标记 */

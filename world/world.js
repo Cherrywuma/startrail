@@ -17,7 +17,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 export const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,700);camera.rotation.order='YXZ';scene.add(camera)
 // 按像素总量算清晰度，再按实测帧数上下微调
 const BUD=[.46e6,.8e6,1.5e6];export const quality={k:1,ratio:1,t:0,n:0,good:0,low:0,fps:60,was:0,floor:0}
-export function resize(){const w=innerWidth,h=innerHeight;if(!quality.lock)quality.ratio=Math.max(.5,Math.min(devicePixelRatio||1,Math.sqrt(BUD[gfx.tier]/(w*h))*quality.k));renderer.setPixelRatio(quality.ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?80:64;camera.updateProjectionMatrix();quality.dirty=1}
+export function resize(){const el=renderer.domElement,w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight;if(!quality.lock)quality.ratio=Math.max(.5,Math.min(devicePixelRatio||1,Math.sqrt(BUD[gfx.tier]/(w*h))*quality.k));renderer.setPixelRatio(quality.ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?80:64;camera.updateProjectionMatrix();quality.dirty=1}
 export function setTier(t){gfx.tier=t;renderer.shadowMap.enabled=t>0;renderer.shadowMap.type=t===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;NOISE_GLSL=t?NOISE:NOISE.replace('i<4','i<2');document.body.dataset.q=t;resize()}
 addEventListener('resize',resize)
 // 每秒看一次帧数：低了马上降，降了没用就不再降；稳了慢慢升

@@ -415,15 +415,17 @@ export function stageView(canvas,radar,i,looks){
     tr2.rotation.x=Math.PI/2;tr1.rotation.y=.5
     trap.userData={tr1,tr2}
   }
+  const pt=e=>(document.body?.classList?.contains?.('force-land')&&typeof innerWidth==='number'&&innerWidth<innerHeight)?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY}
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId)
-    drag={x:e.clientX,y:e.clientY}
+    drag=pt(e)
   }
   canvas.onpointermove=e=>{
     if(!drag||!canvas.hasPointerCapture(e.pointerId)||top)return
-    yaw-=(e.clientX-drag.x)*.009
-    tilt=Math.max(-.42,Math.min(.48,tilt-(e.clientY-drag.y)*.005))
-    drag={x:e.clientX,y:e.clientY}
+    const p=pt(e)
+    yaw-=(p.x-drag.x)*.009
+    tilt=Math.max(-.42,Math.min(.48,tilt-(p.y-drag.y)*.005))
+    drag=p
   }
   canvas.onlostpointercapture=()=>drag=null
   function draw(t){

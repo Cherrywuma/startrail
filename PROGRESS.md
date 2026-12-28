@@ -136,3 +136,18 @@ main 44a307c 没有开发分支的配乐和携装展示。目标为单独发布�
 - 已将上述两项已验证升级（横屏全屏手游 HUD + 全单人多人物选择 + 默写放最后可跳过且终极 BOSS 必考）定向合入正式站 `main`（提交 `234781f`），`main` 全量 `node --test tests/*.cjs` **182 / 182 通过** 且 Chrome 844×390 横屏 0 重叠 0 报错。
 - 正式站 `main` 继续保留原有 `world/pvp.js` 联机通道与无闪避战斗规则；本分支（`dev/3d-arena`）保留联机重写与冲刺闪避供后续双真机公网实测。
 - 本提交同步将入口缓存版本（`index.html`、`entrance.js`、`world/index.html`、`tests/entrance.cjs`）对齐至 `hud2`。
+
+## 2026-12-28 · dev/3d-arena 里程碑 A：真正 90° 强制软横屏模式（适配 iPhone 主屏幕快捷方式）已提交
+
+- 基线 `575a5b3`。目标：解决 iPhone「添加到主屏幕」WebClip / Safari / 微信内置浏览器即使关闭竖排锁定也无法随系统旋转横屏的问题。
+- 修改文件：`world/land.js`（新增）、`world/style.css`、`world/league.css`、`world/world.js`、`world/arms.js`、`world/pen.js`、`world/main.js`、`world/league.js`、`world/league-view.js`、`world/index.html`、`tests/gear.cjs`、`PROGRESS.md`。
+- 完成内容：
+  - 新增 `world/land.js` 软横屏控制模块：点击 3D 冒险 `#fsAdv` 或 3D 长城 `#fs2`「横屏」钮时，优先尝试系统全屏与横屏锁；若视口仍为竖屏（如 iPhone 主屏幕快捷方式 / iOS Safari / 微信），立即开启 `body.force-land` 90° 强制软横屏（持久化至 `world.land.v1`），按钮同步切换为「竖屏」；返回大厅时顶部出现「↺ 竖屏」快捷钮，冒险暂停菜单同步提供开关。
+  - CSS 旋转严格包裹在 `@media(orientation:portrait)` 中（物理横屏时自动失效，绝不双重旋转），且自动把刘海/灵动岛与底部横条安全区重映射到横屏左右边（`--sl`/`--sr`），横屏宽度与高度统一采用 `%` 避免 `vw`/`dvh` 失真；修复了 `body.force-land #menu:not(.wall-play) .in` 优先级与长城顶部 `#totals`/`#partners` 间距。
+  - 3D 渲染与触控全链路适配：`world.js` `resize()` 与 `main.js` `proj()` 改用画布逻辑尺寸 `clientWidth/clientHeight`（软横屏下精确输出 844×390 与 64° 横屏 FOV），`arms.js` 与 `duel()` 改用 `camera.aspect < 1`；摇杆、镜头拖动、开火拖瞄、长城浮动摇杆 `#joyZone`/`#stick3`、手写板 `pen.js` 及数学网格点选题全部接入 90° 坐标反变换。缓存版本升至 `land1`。
+- 自动测试：`node --check` 全部通过；`node --test tests/*.cjs` 共 **195 / 195 项全部通过**（`tests/gear.cjs` 新增 90° 软横屏坐标反变换、物理横屏防双重旋转校验）。
+- Chrome 浏览器 GPU 实测（`390×844` 移动触摸竖屏模拟）：
+  - 3D 长城寻宝点击「横屏」后逻辑画布即时切换为 `844×390`（`1519×702` 高清 WebGL），全部 16 个 HUD 控件 **0 重叠**，软横屏下浮动摇杆拖动轴向精确（`translate(30px, 0px)`）；
+  - 3D 冒险点击进入后软横屏自动延续，`#gl` 精确输出 `844×390`（`aspect 2.16 / fov 64`），12 个 HUD 控件 **0 重叠**，摇杆前推精确响应 `J.y = -1`，大厅 `#landBar` 正常显隐，0 业务报错。
+- 未验证事项：真机 iPhone 主屏幕 WebClip 灵动岛安全区、手写板实笔触感及系统横竖切换仍待真机验收；尚未合入 `main`。
+- 下一步：推进里程碑 B（二年级全部 6 名人物 + 五年级玉兔机神升级为漫画古风三国大将美女立绘）与里程碑 C（3D 冒险自由摇杆 + 第三人称越肩人物 + 先轰击路障/怪物再出题重击）。

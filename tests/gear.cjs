@@ -78,3 +78,27 @@ test('单人练习多人物可选，默写可置后跳过且终极 BOSS 不可�
   assert.match(mainJs,/终极 BOSS 默写关 · 不可跳过/)
   assert.match(mainJs,/bossMust:hasW/)
 })
+test('强制 90° 软横屏支持 iPhone 快捷方式、坐标反变换且物理横屏下绝不双重旋转',()=>{
+  const fs=require('node:fs'),read=p=>fs.readFileSync(require.resolve('../'+p),'utf8')
+  const landJs=read('world/land.js'),stCss=read('world/style.css'),lgCss=read('world/league.css'),penJs=read('world/pen.js'),wJs=read('world/world.js')
+  assert.match(stCss,/@media\(orientation:portrait\)\{\s*body\.force-land\{[^}]*rotate\(90deg\)/)
+  assert.match(lgCss,/body\.force-land \.battleground/)
+  assert.match(wJs,/el\.clientWidth\|\|innerWidth/)
+  assert.match(penJs,/force-land/)
+  // 校验 90° 软横屏触控坐标反变换：物理 (390×844) 下逻辑横屏为 (844×390)
+  const mod=new Function('document','innerWidth','innerHeight',
+    landJs.replace(/export (const|function|async function) /g,'$1 ')+';return {isSoftLand,pt,viewSize,rectCenter}'
+  )({body:{classList:{contains:c=>c==='force-land'}}},390,844)
+  assert.equal(mod.isSoftLand(),true)
+  assert.deepEqual(mod.viewSize(),{w:844,h:390})
+  // 逻辑左上角 (0,0) 位于物理 (390,0)；逻辑右下角 (844,390) 位于物理 (0,844)
+  assert.deepEqual(mod.pt({clientX:390,clientY:0}),{x:0,y:0})
+  assert.deepEqual(mod.pt({clientX:0,clientY:844}),{x:844,y:390})
+  assert.deepEqual(mod.rectCenter({left:20,top:100,width:80,height:120}),{x:160,y:330})
+  // 物理已是横屏 (844×390) 时自动关闭软横屏反变换，避免双重旋转
+  const native=new Function('document','innerWidth','innerHeight',
+    landJs.replace(/export (const|function|async function) /g,'$1 ')+';return {isSoftLand,pt,viewSize}'
+  )({body:{classList:{contains:c=>c==='force-land'}}},844,390)
+  assert.equal(native.isSoftLand(),false)
+  assert.deepEqual(native.pt({clientX:120,clientY:250}),{x:120,y:250})
+})
