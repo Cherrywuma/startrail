@@ -1,10 +1,11 @@
-import {sayClip,stopSay,unlock} from './snd.js'
+import {sayClip,stopSay,unlock,quietForVoice} from './snd.js'
 
 let seq=0, cancelSpeech
 export function hush(){
   seq++
   stopSay()
   cancelSpeech?.()
+  quietForVoice(false)
 }
 export const canHear=x=>Boolean(x.tts||x.c?.some(Boolean))
 function speak(text,lang,rate){
@@ -38,17 +39,22 @@ export async function say(x,rate=1,systemFirst=false){
   hush()
   const id=seq
   try{unlock()}catch{}
-  const clips=(x.c||[]).filter(Boolean)
-  for(const url of clips.length?clips:[null]){
-    if(id!==seq)return false
-    const text=url===x.zc&&url?x.zh:x.tts||x.spoken
-    const lang=url===x.zc&&url?'zh-CN':x.ttsLang||'en-US'
-    if(systemFirst&&text&&await speak(text,lang,rate))continue
-    if(id!==seq)return false
-    if(url&&await sayClip(url,rate).catch(()=>false))continue
-    if(id!==seq||systemFirst||!await speak(text,lang,rate))return false
+  quietForVoice(true)
+  try{
+    const clips=(x.c||[]).filter(Boolean)
+    for(const url of clips.length?clips:[null]){
+      if(id!==seq)return false
+      const text=url===x.zc&&url?x.zh:x.tts||x.spoken
+      const lang=url===x.zc&&url?'zh-CN':x.ttsLang||'en-US'
+      if(systemFirst&&text&&await speak(text,lang,rate))continue
+      if(id!==seq)return false
+      if(url&&await sayClip(url,rate).catch(()=>false))continue
+      if(id!==seq||systemFirst||!await speak(text,lang,rate))return false
+    }
+    return id===seq
+  }finally{
+    if(id===seq)quietForVoice(false)
   }
-  return id===seq
 }
 
 // Retrying from a tap also satisfies mobile browsers that block autoplay.

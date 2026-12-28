@@ -92,3 +92,4 @@
 #menu .battleground #stick3,#menu .battleground #fire2{bottom:48px}
 #menu .battleground #personal,#menu .battleground #rush,#menu .battleground #vote{left:auto;width:52%;max-height:70dvh}
 }
+#menu .battleground #music2{font-size:13px;white-space:nowrap;padding:8px;min-height:38px;color:#ffe8a8}

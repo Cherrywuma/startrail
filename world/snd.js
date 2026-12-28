@@ -3,7 +3,7 @@ let ac,out,nb,amb=null;const rnd=(a=1,b=0)=>b+Math.random()*(a-b)
 let last=null,dead=false,lt=-1,stall=0
 // 告诉手机这是“播放”类声音：静音键开着也能听见，听写停了也不会把枪声一起关掉
 const sess=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}}
-function make(){const old=ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=6;out=ac.createGain();out.gain.value=.8;out.connect(c).connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;dead=false;stall=0;lt=-1;if(amb){clearInterval(amb.h);amb=null}if(old&&old.state!=='closed')old.close().catch(()=>{})}
+function make(){const old=ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=6;out=ac.createGain();out.gain.value=reading?.035:.8;out.connect(c).connect(ac.destination);scoreBus=ac.createGain();scoreBus.gain.value=reading?0:level;scoreBus.connect(c);nextBeat=0;nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;dead=false;stall=0;lt=-1;if(amb){clearInterval(amb.h);amb=null}if(old&&old.state!=='closed')old.close().catch(()=>{})}
 export function unlock(){sess();if(!ac||dead||ac.state==='closed'){make();if(last)ambience(...last)}if(ac.state!=='running')ac.resume().catch(()=>{})}
 // 每次手指抬起都看一眼：声音断了就接上，接不上就重建一条
 for(const e of['touchend','click','keydown'])addEventListener(e,()=>{if(ac&&(dead||ac.state!=='running'))unlock()},{capture:true,passive:true})
@@ -48,7 +48,67 @@ export async function sayClip(u,r=1,vol=1.5){
 const env=(v,a,d,t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g}
 function noise(f,q,v,d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=nb;s.loop=true;s.playbackRate.value=o.r||rnd(1.1,.9);b.type=o.type||'bandpass';b.frequency.setValueAtTime(f,t);if(o.to)b.frequency.exponentialRampToValueAtTime(o.to,t+d);b.Q.value=q;s.connect(b).connect(env(v,o.a||.002,d,t));s.start(t,rnd(1.5));s.stop(t+d+.1)}
 function tone(f,to,v,d,type='sine',at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);o.connect(env(v,.002,d,t));o.start(t);o.stop(t+d+.1)}
+// 长城配乐。利用已有的 Web Audio 通道，在对战时钟上调度，退出后不留定时器。
+let scoreBus,reading=false,level=0,nextBeat=0,beat=0
+function fade(bus,value){
+  if(!bus||!ac||ac.state==='closed')return
+  const t=ac.currentTime
+  bus.gain.cancelScheduledValues(t)
+  bus.gain.setTargetAtTime(value,t,.035)
+}
+export function quietForVoice(active){
+  reading=active
+  fade(out,active?.035:.8)
+  fade(scoreBus,active?0:level)
+}
+const bass=[45,41,48,43,45,50,41,43]
+const bells=[
+  [76,null,72,74,null,69,72,null],[69,null,76,null,72,null,67,69],
+  [72,76,null,79,null,74,72,null],[71,null,67,null,74,76,null,null],
+  [81,null,76,72,null,74,76,null],[77,null,74,null,69,72,74,null],
+  [72,null,69,67,null,65,69,null],[74,71,null,67,69,null,null,null]
+]
+function note(pitch,time,duration,volume,wave='sine',drop=0){
+  const o=ac.createOscillator(),g=ac.createGain(),hz=440*2**((pitch-69)/12)
+  o.type=wave
+  o.frequency.setValueAtTime(hz,time)
+  if(drop)o.frequency.exponentialRampToValueAtTime(drop,time+duration)
+  g.gain.setValueAtTime(.0001,time)
+  g.gain.linearRampToValueAtTime(volume,time+.018)
+  g.gain.exponentialRampToValueAtTime(.0001,time+duration)
+  o.connect(g).connect(scoreBus)
+  o.start(time);o.stop(time+duration+.01)
+}
+function score(mode,volume=1){
+  if(!scoreBus)return
+  const target=mode&&mode!=="pause"?volume*.34:0
+  if(level!==target){level=target;fade(scoreBus,reading?0:level)}
+  if(!mode){beat=0;nextBeat=0;return}
+  if(!target||ac.state!=='running'||reading)return
+  const now=ac.currentTime
+  if(nextBeat<now)nextBeat=now+.025
+  while(nextBeat<now+.18){
+    const bar=(beat>>3)%8,j=beat%8,root=bass[bar],t=nextBeat
+    const danger=mode==='duel'
+    if(!j){
+      note(root,t,2,.32,'triangle')
+      note(root+7,t,1.7,.11)
+    }
+    const pitch=bells[bar][j]
+    if(pitch!=null&&(danger||j%2===0||beat%128>=64)){
+      note(pitch,t,.82,.17)
+      note(pitch+12,t,.24,.036)
+    }
+    if(danger){
+      if(j===0||j===3||j===6)note(47,t,.17,.38,'sine',44)
+      if(j%2)note(root+12,t,.18,.1,'triangle')
+    }
+    beat=(beat+1)%128
+    nextBeat+=danger?.26:.34
+  }
+}
 export const S={
+score,unlock,health,
 gun(){const k=rnd(1.08,.92);noise(2300*k,.7,.75,.055,{type:'highpass'});noise(900*k,.8,1.1,.09,{to:300});tone(210*k,55,.85,.09,'triangle');noise(420,1,.22,.24,{at:.03,to:180})},
 shot(){noise(1500,.4,1.5,.16,{type:'lowpass',to:260});tone(130,34,1.4,.24,'triangle');noise(3000,.6,.5,.08,{type:'highpass'});noise(500,.7,.4,.5,{at:.05,to:140});noise(2600,3,.3,.05,{at:.34});noise(1700,3,.34,.06,{at:.47})},
 rocket(){noise(500,.6,.9,.7,{to:1700});tone(90,240,.4,.5,'sawtooth')},
