@@ -350,17 +350,21 @@ export function stageView(canvas,radar,i,looks){
   r.toneMapping=T.ACESFilmicToneMapping
   let yaw=i?0:Math.PI,tilt=0,tick,drag,map,actors,effects,ring,token,trap,flash,weapon,frame,world,top=false,first=false
   const times=[0,0],shots=[0,0],last=[{},{}]
+  function buildFpWeapon(look){
+    if(weapon){dispose(weapon);cam.remove(weapon)}
+    const isFan=look[2]===2
+    weapon=group(cam,isFan?.24:.20,isFan?-.28:-.19,isFan?-.50:-.40);weapon.rotation.y=Math.PI+(isFan?.28:0)
+    const art=heroArt(look[0])
+    flash=rifle(weapon,look[2],look[1]?options[1][look[1]][2]:art.accent,false)
+    mesh(weapon,new T.CylinderGeometry(.042,.052,.22,10),mat(options[1][look[1]][2],{r:.52,m:.22}),.04,-.12,-.16,Math.PI/2.3)
+    mesh(weapon,new T.SphereGeometry(.042,10,8),mat(0xf5d4be,{r:.6}),.02,-.06,-.02)
+  }
   function setup(){
-    dispose(scene);cam.clear();scene.add(cam)
+    dispose(scene);cam.clear();scene.add(cam);weapon=null
     map=layout(world.map);tick=setting(scene,map)
     actors=looks.map(l=>soldier(scene,l))
     effects=looks.map(l=>combatFx(scene,l[2]))
-    const isFan=looks[i][2]===2
-    weapon=group(cam,isFan?.24:.20,isFan?-.28:-.19,isFan?-.50:-.40);weapon.rotation.y=Math.PI+(isFan?.28:0)
-    const art=heroArt(looks[i][0])
-    flash=rifle(weapon,looks[i][2],looks[i][1]?options[1][looks[i][1]][2]:art.accent,false)
-    mesh(weapon,new T.CylinderGeometry(.042,.052,.22,10),mat(options[1][looks[i][1]][2],{r:.52,m:.22}),.04,-.12,-.16,Math.PI/2.3)
-    mesh(weapon,new T.SphereGeometry(.042,10,8),mat(0xf5d4be,{r:.6}),.02,-.06,-.02)
+    buildFpWeapon(looks[i])
     // Ornate double-ring Guofeng beacon circle + vertical golden guiding beam
     ring=group(scene,0,.14,0)
     mesh(ring,new T.TorusGeometry(.96,.065,8,36),mat(0xffd858,{lit:true}),0,0,0,Math.PI/2)
@@ -426,8 +430,8 @@ export function stageView(canvas,radar,i,looks){
     frame=requestAnimationFrame(draw)
     if(!G.rock||!world||!canvas.clientWidth||!canvas.clientHeight)return
     if(map?.id!==world.map)setup()
-    const w=canvas.clientWidth,h=canvas.clientHeight
-    if(cam.aspect!==w/h||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
+    const w=canvas.clientWidth,h=canvas.clientHeight,fov=w>h?56:70
+    if(cam.aspect!==w/h||cam.fov!==fov||canvas.width!==Math.floor(w*r.getPixelRatio())){cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false)}
     const a=world.p[i],b=world.p[1-i],g=target(world,i),z=hazard(world)
     const y=floorAt(a.x,a.z),x=Math.sin(yaw),dz=Math.cos(yaw)
     if(top){
@@ -491,6 +495,16 @@ export function stageView(canvas,radar,i,looks){
   }
   frame=requestAnimationFrame(draw)
   return {update:s=>world=s,
+    setLook:(k,nextLook)=>{
+      looks[k]=[...nextLook]
+      if(actors?.[k]){
+        const prevPos=actors[k].body.position.clone(),prevRot=actors[k].body.rotation.y
+        dispose(actors[k].body);scene.remove(actors[k].body)
+        actors[k]=soldier(scene,looks[k])
+        actors[k].body.position.copy(prevPos);actors[k].body.rotation.y=prevRot
+      }
+      if(k===i&&weapon)buildFpWeapon(looks[i])
+    },
     direction:(dx,dy)=>top?{x:dx,z:dy}:{x:-dx*Math.cos(yaw)-dy*Math.sin(yaw),z:dx*Math.sin(yaw)-dy*Math.cos(yaw)},
     face(){const a=world.p[i],b=world.p[1-i];if(!b.hidden)yaw=Math.atan2(b.x-a.x,b.z-a.z);tilt=0},
     toggle:()=>{

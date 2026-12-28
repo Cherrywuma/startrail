@@ -52,22 +52,27 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     peer={seq:0};last=now()||1
   }
   const input={seq:0,stage:-1,vote:-1,round:-1,pick:-1,x:0,z:0,busy:false}
-  sheet(`<div class="lg battleground">
+  const resolvedLooks=looks.map(validLook)
+  if(training&&Number.isInteger(save.trainHero)&&options[0][save.trainHero])resolvedLooks[i][0]=save.trainHero
+  sheet(`<div class="lg battleground${training?' training':''}">
     <div class="bar2"><b id="roundName"></b><button class="dim" id="leaveLeague">退出</button></div>
     <div id="link2" role="status">等待另一台设备连接…</div>
     <div id="totals" class="bar2"><div class="hpbox"><b>${names[0]}</b><progress max="100" id="hp0"></progress><span id="score0"></span></div>
     <b id="clock"></b><div class="hpbox op"><b>${names[1]}</b><progress max="100" id="hp1"></progress><span id="score1"></span></div></div>
     <div id="battleViewport">
-      <div class="bar2"><b id="leagueGoal"></b><button class="dim" id="music2"></button><button class="dim" id="camera">第一人称</button></div>
+      <div class="bar2"><b id="leagueGoal"></b><div class="util2">${training?'<button class="dim" id="pickHero" aria-label="单人练习切换名将">换将</button>':''}<button class="dim" id="music2"></button><button class="dim" id="fs2" aria-label="切换全屏横屏">横屏</button><button class="dim" id="camera">第一人称</button></div></div>
       <div class="scene"><canvas id="field"></canvas><span id="aim" hidden>＋</span><canvas id="radar2" width="220" height="180"></canvas></div>
     </div>
+    <div id="landTip" role="status" hidden></div>
+    ${training?`<div id="heroPicker" hidden><div class="hp-hd"><b>单人练习 · 自由选将（男女共 6 位）</b><button type="button" class="dim" id="closeHero">关闭</button></div><small>单人长城寻宝可实时切换全部国风名将体验；双人 PK 仍按练题进度解锁。</small><div class="hp-grid">${options[0].map(([n,,tag,title],idx)=>`<button type="button" class="dim" data-th="${idx}" aria-pressed="${resolvedLooks[i][0]===idx}"><img src="${portrait(null,[idx,0,0],false)}" alt="${n}"><span><b>${n}</b><em>${tag||''}${title?' · '+title:''}</em></span></button>`).join('')}</div></div>`:''}
     ${lobby}
     <div id="vote" class="voting"></div>
     <div id="rush" hidden></div>
     <div id="mission" hidden>
+      <div id="joyZone" aria-hidden="true"></div>
       <button id="stick3" aria-label="拖动摇杆行走"><i></i></button>
       <div class="info2"><div id="duelMsg"></div><div id="stock"></div><div id="effect"></div></div>
-      <div class="row3"><button class="gold" id="run2">答题冲刺</button><button class="gold" id="load2">${training?"答题寻宝":"答题装弹"}</button><button class="gold" id="guard2">答题防守</button></div>
+      <div class="row3"><button class="gold" id="run2"><span class="l-full">答题冲刺</span><span class="l-rad"><i>⚡</i><b>冲刺</b></span></button><button class="gold" id="load2"><span class="l-full">${training?"答题寻宝":"答题装弹"}</span><span class="l-rad"><i>${training?"🗝":"✦"}</i><b>${training?"寻宝":"装弹"}</b></span></button><button class="gold" id="guard2"><span class="l-full">答题防守</span><span class="l-rad"><i>🛡</i><b>防守</b></span></button></div>
       <button class="dim" id="fire2" style="width:100%">开火</button>
       <small>左手摇杆行走，右手滑动转向。蓝点是你，红点是对手，金圈是目标，躲开橙色机关。开火自动对准 18 米内无遮挡的对手。</small>
       <details><summary>积分与道具说明</summary><small>个人答对 +10 分，回血 8、对方掉血 5。冲刺 +8 秒，装弹 +1，防守获得 12 秒护盾。连对 2 题送护盾，连对 3 题送重炮。命中 +4 分。宝箱 +9，夺旗 +22，过门 +4 / +4 / +16，占点 +5。抢答正确 +8，最快额外 +6，差距小于 0.2 秒并列。答题开始有 12 秒保护。血量归零回出生点，不提前结束。</small></details>
@@ -95,19 +100,77 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     if(!music)sound.score?.(null)
     labelMusic()
   }
-  const keys=new Set(),radar=el('radar2')
-  const stick=el('stick3')
-  let joy=null
-  function steer(e){
-    if(!usable()||!stick.hasPointerCapture(e.pointerId))return
-    const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
-    const r=Math.max(b.width*.34,Math.hypot(x,y))
-    joy=[x/r,y/r]
-    stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
+  let tipTimer=null
+  function showTip(msg){
+    const box=el('landTip')
+    if(!box)return
+    box.textContent=msg;box.hidden=false
+    clearTimeout(tipTimer);tipTimer=setTimeout(()=>{if(!closed)box.hidden=true},2800)
   }
-  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
-  stick.onpointermove=steer;stick.onlostpointercapture=idle
-  function idle(){keys.clear();joy=null;if(stick.firstElementChild)stick.firstElementChild.style.transform='';input.x=input.z=0}
+  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+  const syncFs=()=>write('fs2',isFs()?'退全屏':(typeof innerWidth==='number'&&innerWidth>innerHeight?'全屏':'横屏'))
+  syncFs()
+  el('fs2').onclick=async()=>{
+    try{
+      if(isFs()){
+        await (document.exitFullscreen?.()||document.webkitExitFullscreen?.())
+        try{globalThis.screen?.orientation?.unlock?.()}catch{}
+      }else{
+        const root=document.documentElement
+        const req=root?.requestFullscreen||root?.webkitRequestFullscreen
+        if(req)await req.call(root)
+        try{await globalThis.screen?.orientation?.lock?.('landscape')}catch{
+          if(typeof innerWidth==='number'&&innerWidth<innerHeight)showTip('请横握手机，自动切换全屏横屏视野')
+        }
+      }
+    }catch{
+      showTip('请横握手机，自动切换全屏横屏视野')
+    }
+    syncFs()
+  }
+  document.addEventListener?.('fullscreenchange',syncFs)
+  addEventListener('resize',syncFs)
+  const keys=new Set(),radar=el('radar2')
+  const stick=el('stick3'),joyZone=el('joyZone')
+  let joy=null,joyId=null,joyOx=0,joyOy=0
+  function moveStick(e){
+    if(!usable()||e.pointerId!==joyId)return
+    const x=e.clientX-joyOx,y=e.clientY-joyOy
+    const maxR=36,r=Math.max(maxR,Math.hypot(x,y))
+    joy=[x/r,y/r]
+    if(stick.firstElementChild)stick.firstElementChild.style.transform='translate('+joy[0]*30+'px,'+joy[1]*30+'px)'
+  }
+  function startStick(e,fromZone){
+    if(!usable()||joyId!==null)return
+    joyId=e.pointerId
+    try{e.currentTarget?.setPointerCapture?.(e.pointerId)}catch{}
+    if(fromZone&&typeof innerWidth==='number'){
+      const sw=stick.offsetWidth||104,sh=stick.offsetHeight||104
+      const cx=Math.max(sw/2+8,Math.min(innerWidth*.45,e.clientX))
+      const cy=Math.max(sh/2+56,Math.min(innerHeight-sh/2-8,e.clientY))
+      joyOx=cx;joyOy=cy
+      if(stick.style){stick.style.position='fixed';stick.style.left=(cx-sw/2)+'px';stick.style.top=(cy-sh/2)+'px';stick.style.bottom='auto'}
+    }else{
+      const b=stick.getBoundingClientRect?.()||{left:0,top:0,width:96,height:96}
+      joyOx=b.left+b.width/2;joyOy=b.top+b.height/2
+    }
+    stick.classList?.add('active')
+    moveStick(e)
+  }
+  function endStick(e){if(e.pointerId===joyId)idle()}
+  stick.onpointerdown=e=>startStick(e,false)
+  stick.onpointermove=moveStick;stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=endStick
+  if(joyZone){
+    joyZone.onpointerdown=e=>startStick(e,true)
+    joyZone.onpointermove=moveStick;joyZone.onpointerup=joyZone.onpointercancel=joyZone.onlostpointercapture=endStick
+  }
+  function idle(){
+    keys.clear();joy=null;joyId=null
+    if(stick.firstElementChild)stick.firstElementChild.style.transform=''
+    stick.classList?.remove('active')
+    if(stick.style){stick.style.position='';stick.style.left='';stick.style.top='';stick.style.bottom=''}
+    input.x=input.z=0
+  }
   function usable(){return !closed&&connected&&!rest()&&!asking&&s.mode==='play'&&input.seq===s.p[i].seq}
   function key(e){
     if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
@@ -117,7 +180,9 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   addEventListener('keydown',key);addEventListener('keyup',key);addEventListener('blur',idle)
   function close(){
     if(closed)return
-    closed=true;sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
+    closed=true;clearTimeout(tipTimer);sound.score?.(null);clearInterval(timer);view?.dispose();hush();room.close()
+    document.removeEventListener?.('fullscreenchange',syncFs)
+    removeEventListener('resize',syncFs)
     removeEventListener('keydown',key);removeEventListener('keyup',key);removeEventListener('blur',idle)
   }
   function leave(note){room.send({type:'leagueQuit',host});close();exit(note)}
@@ -126,7 +191,23 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
     const next=view.toggle()
     write('camera',next);el('aim').hidden=next!=='俯视地图'
   }
-  view=stageView(el('field'),radar,i,looks.map(validLook))
+  view=stageView(el('field'),radar,i,resolvedLooks)
+  if(training&&el('pickHero')){
+    const hpBox=el('heroPicker')
+    el('pickHero').onclick=()=>{if(!hpBox)return;hpBox.hidden=!hpBox.hidden;if(!hpBox.hidden&&el('partners'))el('partners').open=false}
+    if(el('closeHero'))el('closeHero').onclick=()=>{if(hpBox)hpBox.hidden=true}
+    hpBox?.querySelectorAll?.('[data-th]').forEach(btn=>btn.onclick=()=>{
+      const idx=+btn.dataset.th
+      if(!options[0][idx])return
+      resolvedLooks[i][0]=idx
+      save.trainHero=idx;keep()
+      view?.setLook?.(i,resolvedLooks[i])
+      hpBox.querySelectorAll('[data-th]').forEach(v=>v.setAttribute('aria-pressed',String(+v.dataset.th===idx)))
+      hpBox.hidden=true
+      sound.ui?.()
+      showTip('已切换为 '+options[0][idx][0]+'（'+options[0][idx][2]+'）')
+    })
+  }
   function scene(){
     const vote=s.mode==='vote'
     const map=vote?chooseMaps(id,s.stage)[input.stage===s.stage?input.vote:0]:s.map
@@ -140,7 +221,7 @@ export function league({room,id,host,names,looks,$,sheet,question,exit,sound,res
   function ask(cmd,label){
     if(!usable())return
     asking=input.busy=true;idle()
-    if(training)el('partners').open=false
+    if(training){el('partners').open=false;if(el('heroPicker'))el('heroPicker').hidden=true}
     write('briefing',label+(training?'':' · 前 12 秒受保护'))
     el('battleViewport').className='compact';el('mission').hidden=true;el('personal').hidden=false;el('personal').scrollTop=0
     question((ok,review,x)=>{
