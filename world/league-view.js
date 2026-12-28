@@ -261,23 +261,55 @@ function shoulderOffset(a,x,dz,back,obstacles){
   }
   return 0
 }
-// One set of meshes per player, reused for every frame and shot.
-function combatFx(scene){
-  const shield=part(scene,new T.SphereGeometry(1,16,10),0x47dfff,0,0,0,true)
-  shield.scale.set(.71,1.13,.71)
-  const trail=part(scene,new T.CylinderGeometry(.013,.025,1,6),0xffd57a,0,0,0,true)
-  const ripple=part(scene,new T.RingGeometry(.75,1,20),0xffc559,0,0,0,true)
-  for(const mesh of [shield,trail,ripple]){
-    mesh.visible=false
-    Object.assign(mesh.material,{transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+// One set of meshes per player, reused for every frame and shot (3 top-level scene groups: shield, trail, ripple).
+function combatFx(scene,gunKind=0){
+  const addFx=(p,geo,col,op=.85,side=T.FrontSide)=>{
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,side}))
+    p.add(m);return m
   }
+  // 1. Multi-layer Guofeng energy shield dome + rotating rune rings
+  const shield=new T.Group();scene.add(shield);shield.visible=false
+  const dome=addFx(shield,new T.SphereGeometry(1,20,12),0x47dfff,.18)
+  dome.scale.set(.74,1.14,.74)
+  const sRing1=addFx(shield,new T.TorusGeometry(.78,.026,6,28),0x8ef2ff,.52)
+  sRing1.rotation.x=Math.PI/2
+  const sRing2=addFx(shield,new T.TorusGeometry(.74,.018,6,24),0xffdf80,.42)
+  sRing2.rotation.y=Math.PI/3
+
+  // 2. Weapon-specific projectile trail (0 灵弩青金箭 / 1 星剑月牙波 / 2 羽扇赤焰流 / 3 龙枪雷霆束)
+  const palette=[[0x7cf0ff,0xffe282],[0x8aeaff,0xdbf8ff],[0xff8838,0xffe066],[0x9ee8ff,0xffd460]][gunKind]||[0xffd57a,0xfff2b2]
+  const trail=new T.Group();scene.add(trail);trail.visible=false
+  const core=addFx(trail,new T.CylinderGeometry(.016,.032,1,8),0xffffff,.95)
+  const sheath=addFx(trail,new T.CylinderGeometry(.045,.075,1,8),palette[0],.55)
+  const accentFx=gunKind===1
+    ?addFx(trail,new T.TorusGeometry(.36,.036,6,18,Math.PI),palette[0],.92,T.DoubleSide)
+    :gunKind===2
+    ?addFx(trail,new T.ConeGeometry(.24,.52,8,1,true),palette[0],.78,T.DoubleSide)
+    :addFx(trail,new T.TorusGeometry(.18,.024,6,18),palette[1],.88)
+  if(gunKind===1)accentFx.rotation.z=-Math.PI/2
+  if(gunKind===3){
+    const ringB=addFx(trail,new T.TorusGeometry(.24,.018,6,16),palette[0],.75)
+    ringB.rotation.x=Math.PI/2;ringB.position.y=.18
+  }
+
+  // 3. Multi-ring impact shockwave + radiant star burst (命中金 / 破盾青 / 反弹紫金)
+  const ripple=new T.Group();scene.add(ripple);ripple.visible=false
+  const outerRing=addFx(ripple,new T.RingGeometry(.72,1,24),0xffc559,.95,T.DoubleSide)
+  const innerRing=addFx(ripple,new T.RingGeometry(.34,.56,6),0xfff0a8,.85,T.DoubleSide)
+  const flashCore=addFx(ripple,new T.CircleGeometry(.34,14),0xffffff,.75,T.DoubleSide)
+
   const up=new T.Vector3(0,1,0),start=new T.Vector3(),delta=new T.Vector3()
   return (p,actor,muzzle,t,until,visible,cam)=>{
     shield.visible=visible&&!!(p.shield||p.reflect||p.readShield)
     if(shield.visible){
-      shield.position.copy(actor.body.position);shield.position.y+=.94
-      shield.material.color.setHex(p.reflect?0xe5a2ff:0x47dfff)
-      shield.material.opacity=.16+.05*Math.sin(t*.006)
+      shield.position.copy(actor.body.position);shield.position.y+=.96
+      const col=p.reflect?0xe89eff:p.readShield&&!p.shield?0x72ffd4:0x47dfff
+      dome.material.color.setHex(col)
+      dome.material.opacity=.15+.05*Math.sin(t*.006)
+      sRing1.material.color.setHex(col)
+      sRing1.rotation.z=t*.003
+      sRing2.material.color.setHex(p.reflect?0xffd980:col)
+      sRing2.rotation.x=t*.0024;sRing2.rotation.y=t*.0032
     }
     const age=t-until+145
     const active=visible&&until>0&&Number.isFinite(p.impactX)&&Number.isFinite(p.impactZ)
@@ -288,16 +320,28 @@ function combatFx(scene){
     if(trail.visible){
       muzzle.getWorldPosition(start)
       delta.subVectors(ripple.position,start)
-      trail.scale.y=delta.length()
+      const len=Math.max(.05,delta.length())
       trail.position.copy(start).addScaledVector(delta,.5)
       trail.quaternion.setFromUnitVectors(up,delta.normalize())
-      trail.material.opacity=.96*(1-age/145)
+      core.scale.set(1,len,1);sheath.scale.set(1,len,1)
+      const prog=Math.max(0,Math.min(1,age/145))
+      const fade=1-prog
+      core.material.opacity=.96*fade;sheath.material.opacity=.55*fade
+      accentFx.position.y=(prog-.5)*len*.85
+      accentFx.scale.setScalar(.85+prog*.65)
+      accentFx.material.opacity=.92*fade
+      if(gunKind!==1)accentFx.rotation.y=t*.02
     }
     if(ripple.visible){
+      const rp=Math.max(0,Math.min(1,age/320))
+      const col=p.impact==='反弹'?0xea9cff:p.impact==='破盾'?0x66f0ff:0xffc852
       ripple.quaternion.copy(cam.quaternion)
-      ripple.scale.setScalar(.17+age*.0019)
-      ripple.material.opacity=1-age/320
-      ripple.material.color.setHex(p.impact==='命中'?0xffc559:0x62eaff)
+      ripple.scale.setScalar(.22+age*.0021)
+      outerRing.material.color.setHex(col);outerRing.material.opacity=1-rp
+      innerRing.material.color.setHex(p.impact==='命中'?0xfff2a8:col)
+      innerRing.rotation.z=t*.008
+      innerRing.material.opacity=(1-rp)*.88
+      flashCore.material.opacity=Math.max(0,1-rp*1.9)*.8
     }
   }
 }
@@ -310,32 +354,62 @@ export function stageView(canvas,radar,i,looks){
     dispose(scene);cam.clear();scene.add(cam)
     map=layout(world.map);tick=setting(scene,map)
     actors=looks.map(l=>soldier(scene,l))
-    effects=looks.map(()=>combatFx(scene))
-    weapon=group(cam,.20,-.19,-.40);weapon.rotation.y=Math.PI
+    effects=looks.map(l=>combatFx(scene,l[2]))
+    const isFan=looks[i][2]===2
+    weapon=group(cam,isFan?.24:.20,isFan?-.28:-.19,isFan?-.50:-.40);weapon.rotation.y=Math.PI+(isFan?.28:0)
     const art=heroArt(looks[i][0])
     flash=rifle(weapon,looks[i][2],looks[i][1]?options[1][looks[i][1]][2]:art.accent,false)
     mesh(weapon,new T.CylinderGeometry(.042,.052,.22,10),mat(options[1][looks[i][1]][2],{r:.52,m:.22}),.04,-.12,-.16,Math.PI/2.3)
     mesh(weapon,new T.SphereGeometry(.042,10,8),mat(0xf5d4be,{r:.6}),.02,-.06,-.02)
-    ring=part(scene,new T.TorusGeometry(.92,.079,8,32),0xffd54a,0,.14,0,true)
+    // Ornate double-ring Guofeng beacon circle + vertical golden guiding beam
+    ring=group(scene,0,.14,0)
+    mesh(ring,new T.TorusGeometry(.96,.065,8,36),mat(0xffd858,{lit:true}),0,0,0,Math.PI/2)
+    mesh(ring,new T.TorusGeometry(.72,.028,6,28),mat(0x84f0ff,{lit:true,op:.75,dw:false}),0,.05,0,Math.PI/2)
+    mesh(ring,new T.CylinderGeometry(.82,.94,2.8,24,1,true),new T.MeshBasicMaterial({color:0xffd866,transparent:true,opacity:.14,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),0,1.4,0)
     token=group(scene)
-    const goldHex=0xffc840
+    const mGold=mat(gold,{r:.22,m:.9}),mJade=mat(0x74f2e8,{lit:true}),mLacquer=mat(0x8d2219,{r:.45,m:.18})
     if(map.mode===0){
-      box(token,0x802e18,0,.38,0,1,.62,.65)
-      for(const x of [-.39,.39])box(token,goldHex,x,.38,0,.08,.66,.69,true)
-      box(token,goldHex,0,.51,0,1.02,.06,.69,true)
-      box(token,goldHex,0,.48,.36,.15,.18,.06,true)
+      // 朱漆鎏金宝箱（弧顶箱盖 + 铜金包边 + 悬浮星玉）
+      mesh(token,new T.BoxGeometry(1.06,.54,.68),mLacquer,0,.28,0)
+      const lid=mesh(token,new T.CylinderGeometry(.34,.34,1.06,14,1,false,0,Math.PI),mLacquer,0,.55,0,0,0,Math.PI/2)
+      lid.rotation.x=-Math.PI/2
+      for(const x of [-.42,0,.42])mesh(token,new T.BoxGeometry(.09,.62,.73),mGold,x,.34,0)
+      mesh(token,new T.BoxGeometry(1.10,.07,.73),mGold,0,.54,0)
+      mesh(token,new T.OctahedronGeometry(.11),mJade,0,.48,.37)
+      mesh(token,new T.OctahedronGeometry(.16),mat(0xffe066,{lit:true}),0,1.15,0)
     }else if(map.mode===1){
-      mesh(token,new T.CylinderGeometry(.042,.048,2.5,9),mat(metal,{r:.3,m:.8}),0,1.25,0)
-      box(token,goldHex,.45,2.16,0,.92,.58,.04,true)
+      // 龙首赤金战旗
+      mesh(token,new T.CylinderGeometry(.042,.048,2.6,10),mat(0x4b2a1e,{r:.6}),0,1.3,0)
+      mesh(token,new T.ConeGeometry(.09,.30,6),mGold,0,2.72,0)
+      mesh(token,new T.BoxGeometry(.98,.62,.05),mat(0xc82628,{r:.5,em:0x420606,ei:.3}),.49,2.16,0)
+      mesh(token,new T.BoxGeometry(1.00,.08,.06),mGold,.49,2.46,0)
+      mesh(token,new T.BoxGeometry(1.00,.08,.06),mGold,.49,1.86,0)
+      mesh(token,new T.OctahedronGeometry(.13),mat(0xffe066,{lit:true}),.49,2.16,.04)
     }else if(map.mode===2){
-      for(const x of [-1,1])box(token,goldHex,x,1.25,0,.13,2.5,.16,true)
-      box(token,goldHex,0,2.5,0,2.14,.14,.16,true)
+      // 鎏金星门牌楼
+      for(const x of [-1.05,1.05]){
+        mesh(token,new T.CylinderGeometry(.11,.14,2.55,10),mLacquer,x,1.27,0)
+        mesh(token,new T.BoxGeometry(.34,.22,.34),mGold,x,.11,0)
+      }
+      mesh(token,new T.BoxGeometry(2.55,.22,.32),mGold,0,2.58,0)
+      mesh(token,new T.BoxGeometry(2.85,.14,.42),mLacquer,0,2.76,0)
+      mesh(token,new T.PlaneGeometry(1.9,2.35),new T.MeshBasicMaterial({color:0x6ce8ff,transparent:true,opacity:.24,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),0,1.28,0)
     }else{
-      part(token,new T.CylinderGeometry(.46,.62,.22,12),metal,0,.11,0)
-      part(token,new T.OctahedronGeometry(.45),goldHex,0,1,0,true)
+      // 观星玉台与浑天双环
+      mesh(token,new T.CylinderGeometry(.52,.72,.28,12),mat(metal,{r:.35,m:.75}),0,.14,0)
+      mesh(token,new T.TorusGeometry(.56,.04,6,20),mGold,0,.28,0,Math.PI/2)
+      mesh(token,new T.OctahedronGeometry(.42),mJade,0,1.12,0)
+      mesh(token,new T.TorusGeometry(.64,.035,6,24),mGold,0,1.12,0,.5,.4)
+      mesh(token,new T.TorusGeometry(.52,.025,6,20),mat(0xffd466,{lit:true}),0,1.12,0,-.6,.9)
     }
-    trap=part(scene,new T.IcosahedronGeometry(.58,1),0xff412e,0,.66,0,true)
-    for(let j=0;j<2;j++)part(trap,new T.TorusGeometry(.8,.04,6,18),0xffaf45,0,0,0,true).rotation.x=1.57*j
+    // 烈焰流火轮（发光白热核心 + 橙红光晕 + 双层旋火金环）
+    trap=group(scene,0,.72,0)
+    mesh(trap,new T.IcosahedronGeometry(.36,1),mat(0xfff1a8,{lit:true}))
+    mesh(trap,new T.IcosahedronGeometry(.54,1),new T.MeshBasicMaterial({color:0xff4c24,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending}))
+    const tr1=mesh(trap,new T.TorusGeometry(.82,.055,6,22),mat(0xff9c34,{lit:true}))
+    const tr2=mesh(trap,new T.TorusGeometry(.72,.040,6,20),mat(0xffe066,{lit:true}))
+    tr2.rotation.x=Math.PI/2;tr1.rotation.y=.5
+    trap.userData={tr1,tr2}
   }
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId)
@@ -392,18 +466,19 @@ export function stageView(canvas,radar,i,looks){
       prev.t=t
       actor.pose(prev.phase,prev.until>t,times[k]>t,lean,sprint,Math.max(0,((prev.hit||0)-t)/230),Math.max(0,((prev.respawn||0)-t)/900))
     })
-    flash.visible=times[i]>t;weapon.position.z=flash.visible?-.34:-.40
+    flash.visible=times[i]>t;weapon.position.z=(looks[i][2]===2?-.50:-.40)+(flash.visible?.06:0)
     for(let k=0;k<2;k++){
       effects[k](world.p[k],actors[k],k===i&&first?flash:actors[k].flash,t,times[k],k===i||!world.p[k].hidden,cam)
     }
-    ring.position.set(g.x,floorAt(g.x,g.z)+.26+Math.sin(t*.004)*.1,g.z-38);ring.rotation.y=t*.002
+    ring.position.set(g.x,floorAt(g.x,g.z)+.18+Math.sin(t*.004)*.06,g.z-38);ring.rotation.y=t*.002
     token.position.set(g.x,floorAt(g.x,g.z),g.z-38)
     if(map.mode===1&&world.flag>=0){
       const owner=world.p[world.flag]
       token.position.set(owner.x,floorAt(owner.x,owner.z),owner.z-38);token.visible=(world.flag!==i||top)&&!owner.hidden
     }
     token.rotation.y=map.mode===3?t*.002:yaw
-    trap.position.set(z.x,floorAt(z.x,z.z)+.69,z.z-38);trap.rotation.y=t*.003
+    trap.position.set(z.x,floorAt(z.x,z.z)+.72+Math.sin(t*.006)*.08,z.z-38);trap.rotation.y=t*.004
+    if(trap.userData?.tr1){trap.userData.tr1.rotation.x=t*.006;trap.userData.tr2.rotation.z=-t*.005}
     tick(t/1000,cam);r.render(scene,cam)
     if(!radar)return
     const c=radar.getContext('2d')

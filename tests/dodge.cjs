@@ -87,3 +87,20 @@ test('开火和闪避保留摇杆方向，开始答题才松开',()=>{
  act('dodge');assert.ok(held)
  act('move');assert.equal(held,false)
 })
+test('四款古风兵器各自生成专属多层弹道，命中、破盾与反弹光波颜色区分明确',()=>{
+ const T=require('../world/lib/three.module.min.js')
+ const src=require('node:fs').readFileSync(require.resolve('../world/league-view.js'),'utf8')
+ const make=Function('T','floorAt',src.slice(src.indexOf('function part('),src.indexOf('const box='))+
+   src.slice(src.indexOf('function combatFx('),src.indexOf('export function stageView'))+'return combatFx')(T,floorAt)
+ const colors=new Set()
+ for(let gun=0;gun<4;gun++){
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(),actor={body:new T.Group()},fx=make(scene,gun)
+  assert.equal(scene.children.length,3)
+  assert.ok(scene.children[1].children.length>=3)
+  for(const impact of ['命中','破盾','反弹']){
+   fx({shield:0,impact,impactX:2,impactZ:-1},actor,actor.body,1160,1145,true,cam)
+   colors.add(scene.children[2].children[0].material.color.getHex())
+  }
+ }
+ assert.equal(colors.size,3)
+})
