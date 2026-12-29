@@ -11,7 +11,7 @@ const LV5=[
 {id:'zh2',n:'第二单元',t:'阅读要有速度',name:'极速追风',z:[Z('cave','night','mine'),Z('meadow','gold','savanna'),Z('ship','storm')],zn:['冀中地道','猎豹草原','风暴巨轮'],foes:['kbg','wwb','cbe'],mis:'crhcp',b:['crab','巨钳海蟹']},
 {id:'zh3',n:'第三单元',t:'民间故事',name:'鹊桥星河',z:[Z('forest','mist','pine'),Z('lake','night'),Z('cloud','night')],zn:['海力布的山林','天河渡口','鹊桥'],foes:['gwe','cbm','mkb'],mis:'phcrc',b:['dragon','银河妖龙']},
 {id:'zh4',n:'第四单元',t:'家国情怀',name:'山河烽火',z:[Z('ruins','sunset'),Z('town','mist','rain'),Z('wall','dawn')],zn:['圆明园遗址','雨巷戏楼','少年长城'],foes:['kgb','kmw','kkb'],mis:'hcrpc',b:['knight','破城铁将']},
-{id:'zh5',n:'第五单元',t:'把事物说明白',name:'日曜远征',z:[Z('sand'),Z('sea'),Z('lava')],zn:['落日金字塔','深海鲸歌','太阳熔炉'],foes:['geb','ece','gkw'],mis:'cchpr',b:['golem','熔岩巨像']},
+{id:'zh5',n:'第五单元',t:'把事物说明白',name:'日曜远征',z:[Z('sand'),Z('sea'),Z('lava')],zn:['日曜金字塔','日照海域','太阳熔炉'],foes:['geb','ece','gkw'],mis:'cchpr',b:['golem','熔岩巨像']},
 {id:'zh6',n:'第六单元',t:'舐犊之情',name:'月光归舟',z:[Z('lake','mist'),Z('town','night'),Z('moon','space')],zn:['父爱之舟','灯下小巷','航天员的月亮'],foes:['cbe','mkb','geb'],mis:'hccrp',b:['eye','星渊巨眼']},
 {id:'zh7',n:'第七单元',t:'自然之趣',name:'四季行歌',z:[Z('forest','dusk','maple'),Z('lake','dawn','lotus'),Z('snow','winter')],zn:['枫桥秋晚','白鹭荷塘','第一场雪'],foes:['wbg','ceb','gkm'],mis:'rchcp',b:['mage','冻雾女巫']},
 {id:'zh8',n:'第八单元',t:'读书明智',name:'万卷星楼',z:[Z('bamboo','night'),Z('cloud','cloud'),Z('library','day')],zn:['竹林夜读','天下云阶','万卷书楼'],foes:['wmb','ekb','mmk'],mis:'cphrc',b:['mage','吞字书灵']},

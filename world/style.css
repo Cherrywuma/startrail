@@ -703,3 +703,17 @@ body.rk-on #landBar{display:none!important}
 #soul-message{color:#ffd9a5;font-size:13px}
 @media(orientation:landscape) and (max-height:540px){#hud #soulHud{left:var(--sr,12px);top:calc(var(--st,8px) + 77px);width:130px}.soul-dialogue img{width:44px;height:54px}.soul-cast img{height:70px}}
 body.force-land #hud #soulHud{left:var(--sr,12px);top:calc(var(--st,8px) + 77px);width:130px}
+.soul-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.soul-option{min-height:48px;border:1px solid #9fceef88;background:#173653;color:#fff;border-radius:10px;text-align:left;padding:8px 10px;font-weight:650;line-height:1.35;font-size:15px}
+.soul-option[aria-pressed=true]{border-color:#ffdd8a;background:#5c461d;color:#fff1c1;box-shadow:0 0 0 1px #ffdd8a}
+.soul-option[data-order]:not([data-order=""])::before{content:attr(data-order) " · ";color:#ffdf87}
+#soul-selection{padding:6px 8px;border-radius:8px;background:#0d2040;color:#d0eafa;font-size:13px;line-height:1.45}
+.soul-mathchoice{display:grid;gap:6px}.soul-mathchoice>b{font-size:14px}
+@media(orientation:landscape){.soul-option{font-size:14px;min-height:40px;padding:6px 8px}}
+.soul-coverage p{line-height:1.55;margin:8px 0}
+.soul-coverage small{display:block;color:#a2b9d6;margin:7px 0}
+.soul-coverage details{padding:5px 0;border-top:1px solid #82b7de33}
+.soul-coverage ul{list-style:none;padding:5px 0;max-height:280px;overflow:auto;touch-action:pan-y}
+.soul-coverage li{padding:5px;border-bottom:1px solid #ffffff15}
+.soul-coverage li b{display:inline-block;color:#e0c984;margin-right:5px;font-size:11px}
+.soul-stage-list p{display:flex;gap:8px;font-size:13px}.soul-stage-list b{color:#ffd98a;flex:none}
