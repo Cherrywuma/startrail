@@ -1,0 +1,25 @@
+#menu .jh-entry{border:1px solid #b99759;background:linear-gradient(115deg,#573734,#18253b);color:#ffe1a4;min-height:49px;width:100%;border-radius:14px;font-size:17px}
+.jh-lobby{display:grid;gap:9px;color:#ffe8ba;text-align:left;font-size:14px}
+.jh-cover{background-position:center;background-size:cover;padding:25px 15px 10px;border-radius:15px;border:1px solid #f1cf8738}
+#menu .jh-cover h1{font-size:24px;margin:5px 0}
+#menu .jh-cover p{font-size:14px;text-align:left;margin:5px 0}
+.jh-lobby select{font:inherit;font-size:16px;background:#172a42;color:#fff;border:1px solid #678193;border-radius:10px;padding:10px;width:100%}
+.jh-track,.jh-team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.jh-track span{background:#203343;border-radius:8px;padding:7px 2px;text-align:center;font-size:12px}
+#menu .jh-team button{color:white;background:#11233c;border:1px solid #3b536a;display:grid;justify-items:center;font-size:14px;gap:2px;padding:5px 0;border-radius:11px}
+#menu .jh-team button[aria-pressed=true]{border-color:#ffd795;background:#59432d}
+#menu .jh-team button:disabled{opacity:.37}
+#menu .jh-team img{height:clamp(45px,9vh,95px);max-width:90%;object-fit:contain}
+#menu .jh-team small{font-size:11px}
+#haiHud.jh-field #jhSkill{position:absolute;pointer-events:auto;right:12px;top:calc(125px + env(safe-area-inset-top));background:#703222df;color:#ffe7ae;border:1px solid #eeb258;padding:10px 7px;border-radius:12px;font-size:12px;min-height:43px}
+#haiHud.jh-field #jhSkill:disabled{background:#132339dc;color:#bdc6d7}
+#haiHud.jh-field .hai-tools button{padding:5px;min-height:32px}
+#haiHud.jh-field #haiAction{font-size:13px;white-space:nowrap}
+#pan .jh-note{display:grid;gap:10px;line-height:1.6;text-align:left}
+#pan .jh-note button{min-height:44px;border-radius:11px}
+#pan .jh-note #jhTip button{color:white;background:#244364;padding:6px}
+@media(orientation:landscape) and (max-height:600px){
+ #haiHud.jh-field #jhSkill{top:63px;right:calc(12px + env(safe-area-inset-right))}
+ #haiHud.jh-field .hai-quest{top:56px;padding:4px 6px}
+}
+body.force-land #haiHud.jh-field #jhSkill{top:64px;right:16px}

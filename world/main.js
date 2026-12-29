@@ -36,6 +36,11 @@ FX.setFloor((x,z)=>height(x,z));const AFX=createActionFx(scene);initLand();W.res
 const P={x:0,z:3,y:0,yaw:0,pitch:0,hp:100,max:100,ammo:0,ult:0,bob:0,move:0,dash:0,dx:0,dz:0,own:save.own,inv:0,crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,slideX:0,slideZ:0,slideSpk:0,chargeHold:false,chargeT:0,counterT:0,ghostCd:0,fovKick:0,slashT:0,slashDir:1,slashCombo:0,slashLast:-9,slashCool:0,slashStyle:0,actT:0},J={on:false,x:0,y:0},I={fire:false,look:null,keys:{}}
 let mode='load',lv=LV[4],zi=0,Z=null,ei=0,encs=[],fight=null,T=0,cool=0,pick=[],turn=0,shake=0,log=[],slow=1,stats={kills:0},diff=0,D=DIFF[0],PK={},got=0,lit0=0,exam=null,boss=null,deal=null,wardG=null,hz=0
 let soul=soulInitial(),soulRecords={},soulRequested='',soulBusy=false,soulActiveQuestion=null,soulGuided=false,guideActor=null,guideUntil=0,lastSoulQuiz=null
+import {battlefield} from './jianghan-field.js?v=jh1'
+import {fieldPanel} from './jianghan-ui.js?v=jh1'
+import {orchestra} from './jianghan-score.js?v=jh1'
+import {orders as jiangOrders,names as jiangNames} from './jianghan-orders.js?v=jh1'
+import {slot as jiangSlot,keyChoice} from './jianghan-rules.js?v=jh1'
 let hai=null,haiGame=null
 const soulOn=()=>!lv?.hailibu&&eligibleSoul(GRADE.id,lv)
 const textOnly=s=>String(s??'').replace(/<[^>]+>/g,' ').trim()
@@ -191,7 +196,7 @@ async function borrowSoul(){
 let thirdPerson=true,avatar=null
 const backTexCache={}
 const fitAvatarAspect=tx=>{if(!avatar||avatar.tex!==tx||!tx.image?.width)return;const sx=clamp((tx.image.width/Math.max(1,tx.image.height))*1.92/1.18,.88,1.52);avatar.lowerCard.scale.x=avatar.upperCard.scale.x=sx}
-const backTexOf=h=>{const u=backImg(h);return backTexCache[u]??=Object.assign(new THREE.TextureLoader().load(u,fitAvatarAspect),{colorSpace:THREE.SRGBColorSpace,anisotropy:4})}
+const backTexOf=h=>{const u=lv?.jianghan?cast(haiGame.leader).back:backImg(h);return backTexCache[u]??=Object.assign(new THREE.TextureLoader().load(u,fitAvatarAspect),{colorSpace:THREE.SRGBColorSpace,anisotropy:4})}
 function slicePlane(w,h,v0,v1){
   const g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setY(i,v0+(v1-v0)*uv.getY(i))
@@ -687,10 +692,10 @@ F.hooks.growl=(k=1)=>S.roar(.35/k);F.hooks.warp=()=>S.warp();F.hooks.summon=()=>
 F.hooks.slam=(p,r,n)=>{S.boom(.7);shake=Math.max(shake,.3);if(Math.hypot(P.x-p.x,P.z-p.z)<r)hurt(n)};F.hooks.thud=()=>S.roar(.5);F.hooks.hurt=n=>hurt(n)
 const ug=n=>P.ult=Math.min(100,P.ult+n*((hero==='mage'||hero==='cloud')?1.5:1)*(1+.6*(PK.ult||0))),ag=(n,m=280)=>P.ammo=Math.max(P.ammo,Math.min(m*(1+.3*(PK.ammo||0)),P.ammo+Math.round(n*(hero==='mech'?1.3:hero==='lego'?1.5:1)*(1+.5*(PK.ammo||0)))));
 function hurt(n){if(P.inv>0||mode!=='play')return;if(PK.w>0){PK.w--;P.inv=.5;S.shield();FX.ring(new V3(P.x,P.y+.3,P.z),0x5ac8ff,4,.4);toast(`护盾挡住了，还能挡 ${PK.w} 次`);return}n*=D.dm*(GRADE.rules.foeDmgScale||1)*(hero==='gen'?.7:hero==='pudding'?.6:1);P.hp=Math.max(0,P.hp-n);P.inv=.45;S.hurt();shake=.35;fl('.red',1,480);hud();if(P.hp<=0)revive()}
-async function revive(){if(lv.hailibu){P.hp=Math.max(40,P.max*.7);P.inv=3;FX.ring(new V3(P.x,P.y+.2,P.z),0x9ee6ff,6,.7);toast('海力布扶你起来了，继续当前救援。');hud();return}if(soulOn()){P.hp=Math.max(35,P.max*.48);P.inv=3;FX.ring(new V3(P.x,P.y+.2,P.z),0x9ee6ff,6,.7);toast('仙师护佑，原地恢复；可主动修炼补充灵力。');keepRun();hud();return}await quiz([fastOne()],'倒下了！答对一题就能站起来',true);P.hp=P.max;P.inv=2;FX.ring(new V3(P.x,P.y+.2,P.z),HERO[hero].c,6,.7);toast('重新站起来！');hud()}
+async function revive(){if(lv.jianghan){hai.reset();return}if(lv.hailibu){P.hp=Math.max(40,P.max*.7);P.inv=3;FX.ring(new V3(P.x,P.y+.2,P.z),0x9ee6ff,6,.7);toast('海力布扶你起来了，继续当前救援。');hud();return}if(soulOn()){P.hp=Math.max(35,P.max*.48);P.inv=3;FX.ring(new V3(P.x,P.y+.2,P.z),0x9ee6ff,6,.7);toast('仙师护佑，原地恢复；可主动修炼补充灵力。');keepRun();hud();return}await quiz([fastOne()],'倒下了！答对一题就能站起来',true);P.hp=P.max;P.inv=2;FX.ring(new V3(P.x,P.y+.2,P.z),HERO[hero].c,6,.7);toast('重新站起来！');hud()}
 
 // ───── 绝招：人物冲进场景 ─────
-const art={},artOf=h=>{const u=img(h);return art[u]??=Object.assign(new THREE.TextureLoader().load(u),{colorSpace:THREE.SRGBColorSpace})}
+const art={},artOf=h=>{const u=lv?.jianghan?cast(haiGame.leader).front:img(h);return art[u]??=Object.assign(new THREE.TextureLoader().load(u),{colorSpace:THREE.SRGBColorSpace})}
 // 六个人的绝招：每一下打在哪、是什么样子
 const HIT={
 moon(q,g){FX.line(q.clone().add(new V3(rnd(4,-1),18,rnd(3,-3))),q,0xbfeaff,.13,.32);FX.boom(q,0x7fd0ff,.55);return 62},
@@ -796,7 +801,7 @@ const same2=(a,b)=>a===b||a.id===b.id&&(a.kind!=='math'&&!a.gen||a.seed===b.seed
 // 第一次就写对，才有星尘
 function dust(x){const n=Math.round((x.k==='s'?40:x.k==='f'?9:x.auto?7:x.kind==='box'?8:14)*(isOk(x.id)?1:1.6)*D.dust*streakK()*(save.pet==='cat'?1.25:save.pet==='deer'?1.35:1)*(1+.4*(PK.dust||0)));save.dust+=n;got+=n;const e=$('#dust');e.textContent='✦ '+save.dust;e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}
 // 当场重做的不算进正确率，只算第一次
-let g2Streak=0;const note=(r,ok)=>{const l=log.find(q=>same2(q.x,r.x)),credited=ok&&!(soulActiveQuestion&&(soulGuided||r.assisted||!r.auto));if(!l&&!r.x.re&&(!ok||credited))rec(r.x,credited,{sel:r.sel,ink:r.ink,marks:r.marks});if(!l&&credited)dust(r.x);if(GRADE.rules.healEvery){if(ok){g2Streak++;if(g2Streak%GRADE.rules.healEvery===0&&P.hp<P.max){P.hp=Math.min(P.max,P.hp+GRADE.rules.comboHeal);hud()}}else g2Streak=0}if(l)Object.assign(l,{ink:r.ink,said:r.said,sel:r.sel,paper:!!r.paper,photoId:r.photoId||l.photoId||null,ok,miss:l.miss||!credited});else log.push({x:r.x,ink:r.ink,said:r.said,sel:r.sel,paper:!!r.paper,photoId:r.photoId||null,ok,miss:!credited});if(!ok||credited)mark(r.x,credited);if(lv?.isWrongDrill&&ok)recordRevengeWin(save,keep);const rw=syncDailyRewards(save,keep);if(rw.newly.length)toast(`达成「${rw.newly[0].title}」获得 +2 张排位券！`,'🎫 领到排位券')}
+let g2Streak=0;const note=(r,ok)=>{if(lv?.jianghan)return;const l=log.find(q=>same2(q.x,r.x)),credited=ok&&!(soulActiveQuestion&&(soulGuided||r.assisted||!r.auto));if(!l&&!r.x.re&&(!ok||credited))rec(r.x,credited,{sel:r.sel,ink:r.ink,marks:r.marks});if(!l&&credited)dust(r.x);if(GRADE.rules.healEvery){if(ok){g2Streak++;if(g2Streak%GRADE.rules.healEvery===0&&P.hp<P.max){P.hp=Math.min(P.max,P.hp+GRADE.rules.comboHeal);hud()}}else g2Streak=0}if(l)Object.assign(l,{ink:r.ink,said:r.said,sel:r.sel,paper:!!r.paper,photoId:r.photoId||l.photoId||null,ok,miss:l.miss||!credited});else log.push({x:r.x,ink:r.ink,said:r.said,sel:r.sel,paper:!!r.paper,photoId:r.photoId||null,ok,miss:!credited});if(!ok||credited)mark(r.x,credited);if(lv?.isWrongDrill&&ok)recordRevengeWin(save,keep);const rw=syncDailyRewards(save,keep);if(rw.newly.length)toast(`达成「${rw.newly[0].title}」获得 +2 张排位券！`,'🎫 领到排位券')}
 async function checkPaperBatch(res,pIdx,ok){const box=$('#pan .in'),first=res[pIdx[0]];let photoId=first.photoId||null,photoUrl=first.photoUrl||'',analysis=first.analysis||null,photoRec=first.photoRec||null
  const marks=pIdx.map(idx=>!res[idx].gaveUp),isDr=!!res[pIdx[0]].x.dr
  const render=()=>{const good=marks.filter(Boolean).length,allGood=good===pIdx.length
@@ -839,7 +844,7 @@ async function enter(i){closeGuide();if(lv.hailibu)hai?.clearStage();zi=i;Z=lv.z
  spawnCrates()
  pick.forEach(p=>scene.remove(p.g));const lack=GEAR.filter(w=>!P.own.includes(w));pick=(lv.day?[-5]:i<2?[-5,-31]:[-22]).map((z,j)=>{const id=lv.day||i<2?lack[j]:null,w=id?A.LIST.find(w=>w.id===id):null,c=w?0xffc860:0x5ae0ff,g=new THREE.Group,x=cl(pathX(z)+rnd(1.4,-1.4),z);const b=new THREE.Mesh(new THREE.OctahedronGeometry(.34),W.Std({color:c,emissive:c,emissiveIntensity:.9,metalness:.4,roughness:.2}));b.position.y=1.2;const m=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,9,20,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.position.y=4.5;g.add(b,m,W.glow(c,2.6,.7));g.children[2].position.y=1.2;g.position.set(x,height(x,z),z);scene.add(g);return{g,w,b}})
  buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);need=true;PT.equip(save.pet&&petOn(save.pet)?save.pet:null);if(i===0&&P.tale){mode='watch';cover(false);await once('i')}cover(false);mode='play';need=true;P.hold=T+1.6;walk(false);fl('#flash',1,1100);toast(lv.day?`第 ${i+1} 间`:`${lv.n}　${lv.t}`,lv.zn[i]);goal(barriers.length?'推摇杆前进 · 遇路障先开火':'推摇杆前进 · 遇怪先开火');if(soulOn()){const a=storyArc(GRADE.id,lv.sub,lv.tier);if(a){const sceneLine=a.beats[i%a.beats.length];setTimeout(()=>{if(mode==='play'&&zi===i&&!fight){toast(sceneLine,a.place);goal(stageTitle(lv,i)+' · 遇守关者再修炼')}},2600)}}hud();keepRun();if(lv.z[i+1])setTimeout(()=>W.preload(lv.z[i+1]),6000)}
-const keepRun=()=>lv.hailibu?store(HAI_KEY,haiGame):store(GRADE.runKey,{id:lv.id,zi,d:diff,got,lit0,pk:PK,soul:soulOn()?soul:null,mastery:masteryBatch.map(t=>({key:t.item.key,seed:t.seed,missed:t.missed})),day:lv.day,pp:exam?refs(exam):0,v:2,kills:stats.kills,log:log.map(l=>[l.x.id,l.ok?1:0,l.miss?1:0,refOf(l.x),l.ink.map(q=>[q.c,...q.p]),l.said?1:0,l.sel||0,l.paper?1:0,l.photoId||0])})
+const keepRun=()=>lv.jianghan?store(jiangSlot(GRADE.id,lv.id),haiGame):lv.hailibu?store(HAI_KEY,haiGame):store(GRADE.runKey,{id:lv.id,zi,d:diff,got,lit0,pk:PK,soul:soulOn()?soul:null,mastery:masteryBatch.map(t=>({key:t.item.key,seed:t.seed,missed:t.missed})),day:lv.day,pp:exam?refs(exam):0,v:2,kills:stats.kills,log:log.map(l=>[l.x.id,l.ok?1:0,l.miss?1:0,refOf(l.x),l.ink.map(q=>[q.c,...q.p]),l.said?1:0,l.sel||0,l.paper?1:0,l.photoId||0])})
 const MIS={c:['先开火轰击怪物 → 答题必杀','先攻破防'],h:['守住星灯，轰击怪物破盾','守护星灯'],p:['先打碎三个阵眼再集火','破阵'],r:['消灭全部敌人','乱石突围']}
 const strike=(f,n)=>{const p=muzzlePos();for(let i=0;i<4;i++)setTimeout(()=>{const g=f.dead?null:f,q=f.pos(0).add(new V3(rnd(1,-1),0,rnd(1,-1)));q.y=height(q.x,q.z)+.2;HIT[hero](q,g,.7,p);if(!i){S.boom(.7);shake=Math.max(shake,.3);if(g){num(g.pos(),n,'c');g.hit(n,g.pos())}}},i*110)}
 // 先攻后答必杀触发：玩家自由走位轰击护盾怪 → 弹 1 道快题 → 答对立刻切回 3D 轰出必杀重击
@@ -1054,7 +1059,7 @@ function sim(dt){T+=dt;if(mode==='play')tick(dt);const act=mode==='play',pl={x:P
  PT.step(dt,{yaw:P.yaw,on:act&&(!!fight||lv.hailibu&&F.foes.length>0),foes:F.foes,k:1+.8*(PK.pet||0),lv:lvOf('p',save.pet),hit:(f,n,c)=>damage(f,n,c),heal:n=>{if(P.hp>=P.max)return false;P.hp=Math.min(P.max,P.hp+n);hud();return true}});FX.step(dt,W.renderer.domElement.height);AFX.step(dt);turn*=Math.exp(-dt*9);shake*=Math.exp(-dt*8);P.y+=(height(P.x,P.z)-P.y)*Math.min(1,dt*14)}
 // 写字、暂停的时候 3D 画面完全不画，手机只管写字和按钮
 function loop(n){requestAnimationFrame(loop);const gap=n-last;if(gap<13)return;const raw=Math.min(.1,gap/1000);last=n;if(mode==='story')return;if(!W.zone||isResting()||mode==='pause'||mode==='load'||mode==='end'||mode==='panel'&&!need&&!W.quality.dirty){if(W.zone&&mode!=='play'&&mode!=='watch')S.score('pause',0);return}need=false;W.quality.dirty=0
- if(mode==='play'||mode==='watch'){const ml=MUSIC_LV[musicLv()];lv.hailibu?S.score(F.foes.length?'duel':'explore',ml):S.score(boss?'boss':fight?'duel':'explore',mode==='watch'?ml*.7:ml)}else S.score('pause',0)
+ if(lv?.jianghan){S.score('pause',0);hai?.music.update(mode==='play',F.foes.some(f=>!f.dead&&Math.hypot(f.g.position.x-P.x,f.g.position.z-P.z)<14),raw)}else if(mode==='play'||mode==='watch'){const ml=MUSIC_LV[musicLv()];lv.hailibu?S.score(F.foes.length?'duel':'explore',ml):S.score(boss?'boss':fight?'duel':'explore',mode==='watch'?ml*.7:ml)}else S.score('pause',0)
  let fdt=raw*slow
  if(hitStop>0){hitStop=Math.max(0,hitStop-raw);fdt*=0.14}
  if(mode!=='panel'){const k=Math.ceil(fdt/.034);for(let i=0;i<k&&W.zone;i++)sim(fdt/k);if(mode==='load')return}
@@ -1188,8 +1193,8 @@ let used=false;addEventListener('pointerdown',()=>used=false,true);addEventListe
 const press=(root)=>{const dn=new Map;root.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)dn.set(e.pointerId,[b,e.clientX,e.clientY])},true);root.addEventListener('pointercancel',e=>dn.delete(e.pointerId),true);addEventListener('pointerup',e=>{const d=dn.get(e.pointerId);dn.delete(e.pointerId);if(!d||!d[0].isConnected||d[0].disabled||Math.hypot(e.clientX-d[1],e.clientY-d[2])>26)return;used=true;d[0].onclick?.(e)},true);root.addEventListener('click',e=>{if(e.detail>0&&!e.target.closest('input,label,textarea,select')){e.stopImmediatePropagation();e.preventDefault()}},true)}
 press($('#pan'));press($('#dlg'));press($('#perk'))
 const M=$('#menu');function sheet(h,c=''){if(c==='end')guard(M,900);M.className=c;M.onscroll=null;M.style.display='';M.innerHTML=`<div class="in">${h}</div>`;M.scrollTop=0}
-function pause(){if(mode!=='play')return;mode='pause';S.score('pause',0);sheet(`<h1 class="s">暂停</h1><button class="gold" id="go">继续</button><div class="tabs q">${[['-1','自动'],['0','流畅'],['1','均衡'],['2','精美']].map(([k,n])=>`<button data-q="${k}" aria-pressed="${k==W.gfx.pick}">${n}</button>`).join('')}</div><p class="nt">画质，现在每秒 ${Math.round(W.quality.fps)} 帧。卡就选“流畅”。</p><button class="dim" id="muToggle"></button><button class="dim" id="ldToggle"></button><button class="dim" id="dmToggle"></button><button class="dim" id="mc"></button><button class="dim" id="hm">回地图（进度已保存）</button>`,'mid');$$('#menu [data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;S.ui();W.gfx.pick=k;if(k<0)delete save.gfx;else save.gfx=k;keep();M.style.display='none';const t=k<0?0:k;if(t!==W.gfx.tier)rezone(t);else mode='play'});const mu=()=>$('#muToggle').textContent='🔊 国风配乐：'+['关','轻','开'][musicLv()];mu();$('#muToggle').onclick=()=>{save.music=[2,0,1][musicLv()];keep();if(!save.music)S.score(null);S.ui();mu()};const ld=()=>$('#ldToggle').textContent='强制横屏模式（适配苹果快捷方式）：'+(isSoftLand()?'开':'关');ld();$('#ldToggle').onclick=()=>{setForceLand(!isSoftLand());ld()};const dm=()=>{$('#dmToggle').textContent=lv.hailibu?'本故事仅在关键情节选择':soulOn()?'本关默写固定在首领末段':'默写放最后（BOSS 必考）：'+(isDictLast()?'开':'关');$('#dmToggle').disabled=soulOn()||lv.hailibu};dm();$('#dmToggle').onclick=()=>{if(soulOn()||lv.hailibu)return;save.dictMode=isDictLast()?'all':'boss';keep();dm()};const mc=()=>$('#mc').textContent='大声读弹药翻倍：'+(save.mic===false?'关':'开');mc();$('#mc').onclick=()=>{save.mic=save.mic===false;keep();mc()};$('#go').onclick=()=>{M.style.display='none';mode='play'};$('#hm').onclick=()=>{leave()}}
-const leave=()=>{location.href='./'+location.search+'#'+(lv.hailibu?'hailibu':lv.day?'day':lv.ex?'exam':lv.sub+'/'+lv.id);location.reload()}
+function pause(){if(mode!=='play')return;mode='pause';if(lv.jianghan){keepRun();hai.music.pause(true)}S.score('pause',0);sheet(`<h1 class="s">暂停</h1><button class="gold" id="go">继续</button><div class="tabs q">${[['-1','自动'],['0','流畅'],['1','均衡'],['2','精美']].map(([k,n])=>`<button data-q="${k}" aria-pressed="${k==W.gfx.pick}">${n}</button>`).join('')}</div><p class="nt">画质，现在每秒 ${Math.round(W.quality.fps)} 帧。卡就选“流畅”。</p><button class="dim" id="muToggle"></button><button class="dim" id="ldToggle"></button><button class="dim" id="dmToggle"></button><button class="dim" id="mc"></button><button class="dim" id="hm">回地图（进度已保存）</button>`,'mid');$$('#menu [data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;S.ui();W.gfx.pick=k;if(k<0)delete save.gfx;else save.gfx=k;keep();M.style.display='none';const t=k<0?0:k;if(t!==W.gfx.tier)rezone(t);else mode='play'});const mu=()=>$('#muToggle').textContent='🔊 国风配乐：'+['关','轻','开'][musicLv()];mu();$('#muToggle').onclick=()=>{save.music=[2,0,1][musicLv()];keep();if(!save.music)S.score(null);S.ui();mu()};const ld=()=>$('#ldToggle').textContent='强制横屏模式（适配苹果快捷方式）：'+(isSoftLand()?'开':'关');ld();$('#ldToggle').onclick=()=>{setForceLand(!isSoftLand());ld()};const dm=()=>{$('#dmToggle').textContent=lv.hailibu?'本故事仅在关键情节选择':soulOn()?'本关默写固定在首领末段':'默写放最后（BOSS 必考）：'+(isDictLast()?'开':'关');$('#dmToggle').disabled=soulOn()||lv.hailibu};dm();$('#dmToggle').onclick=()=>{if(soulOn()||lv.hailibu)return;save.dictMode=isDictLast()?'all':'boss';keep();dm()};const mc=()=>$('#mc').textContent='大声读弹药翻倍：'+(save.mic===false?'关':'开');mc();$('#mc').onclick=()=>{save.mic=save.mic===false;keep();mc()};$('#go').onclick=()=>{M.style.display='none';mode='play'};$('#hm').onclick=()=>{leave()}}
+const leave=()=>{location.href='./'+location.search+'#'+(lv.jianghan?'jiang-'+lv.id:lv.hailibu?'hailibu':lv.day?'day':lv.ex?'exam':lv.sub+'/'+lv.id);location.reload()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 // 手机切到后台太久，会把 3D 画面收走。能自己恢复就接着打，恢复不了就请孩子点一下，从这一段重新开始
 let gone=0;gl.addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode==='story')return;clearTimeout(gone);gone=setTimeout(()=>{if(!W.zone||mode==='end')return;hush();closeMic();panel(false);mode='pause';sheet('<h1 class="s">画面断开了</h1><p>手机切到后台太久，就会这样。答过的题都记着，点一下就能接着打。</p><button class="gold" id="bk2">回去接着打</button>','mid');$('#bk2').onclick=()=>leave()},2500)});gl.addEventListener('webglcontextrestored',()=>{clearTimeout(gone);need=true;W.resize()})
@@ -1276,6 +1281,65 @@ async function drill(l,k,list){unlock();lv={...l,dr:1,isWrongDrill:!k};diff=0;D=
  if(writes.length){const batch=writes.map(y=>skOf(y)==='r'?{...y,free:true,dr:1,...(y.kind==='en'&&!y.q?{c:[y.zc||y.en],q:y.zh}:{})}:{...y,dr:1});const res=await write(batch,fast.length?`${name} · 统一默写（共 ${batch.length} 题）`:name,{allowSkip:true});if(res.skipped)skippedDict=true;if(res.length){const ok=await check(res);H.push(...ok)}}
  $('#drHero')?.remove();panel(false);pan.classList.remove('full');if(log.length)recordClear(save,keep);const n=log.length,f=log.filter(q=>!q.miss).length,bad=log.filter(q=>!q.ok),up=upgrades();sheet(`<h1 class="s">${n?`${f} / ${n}`:skippedDict?'已跳过默写':'没有练'}</h1><p>${n?(f===n?'全对，真厉害！':`第一次就对的有 ${f} 题。${bad.length?'错的都记进错题本了。':''}`)+(skippedDict?'（本轮默写已跳过，终极 BOSS 战仍需默写）':''):skippedDict?'已跳过本轮默写。终极 BOSS 战中默写不可跳过哦！':'下次方便的时候再来。'}</p>${got?`<p class="gain">✦ 星尘 ＋${got}</p>`:''}${up.map(([q,t])=>`<div class="new" style="border-color:${TIER[t].c}"><img src="w/${SK[q].w}${t}.webp" alt=""><span><small>神器升级！${SK[q].wn}</small><b class="s">${TIER[t].n}</b></span></div>`).join('')}${fresh()}${arms5()}${printRowHtml()}${bad.length?'<button class="gold" id="ag">再练这几道错题</button>':''}<button class="${bad.length?'dim':'gold'}" id="mr">再来一组</button><button class="dim" id="hm">回去</button><h2>每道题</h2>${gal()}`,'end');if(up.length)S.up();else if(n&&f===n)S.win();const syncPr=wirePrintBtns(`${name} 错题卷`);wire(syncPr);if(bad.length)$('#ag').onclick=()=>drill(l,k,bad.map(q=>{const y=again(q.x);return y===q.x?{...y}:{...y,re:0}}));$('#mr').onclick=()=>{if(k)drill(l,k);else{location.href='./#wrong';location.reload()}};$('#hm').onclick=()=>{location.href='./'+location.search+'#'+(k?'train':'wrong');location.reload()};return true}
 // ───── 海力布单课：原版3D剧情冒险独立存档 ─────
+async function startJianghan(base,s){
+ const plan=jiangOrders(GRADE.id,base.sub,base.tier)
+ if(plan.length!==3)return hub.open(base.sub)
+ unlock();closeGuide();hai?.close();document.body.classList.add('hai-active')
+ const key=jiangSlot(GRADE.id,base.id),arc=storyArc(GRADE.id,base.sub,base.tier)
+ lv={...base,hailibu:1,jianghan:true,img:base.id}
+ haiGame=s
+ diff=0;D=DIFF[0];PK={};exam=null;masteryBatch=[];deferredWrites=[];log=[];got=0;stats={kills:0};lit0=peak();P.tale=false
+ document.documentElement.style.setProperty('--c',cast(s.leader).color.toString(16).padStart(6,'0').replace(/^/,'#'))
+ pg=0;P.own=save.own.slice();A.build(HERO[hero],armLv);A.equip(P.own.includes('gun')?'gun':SK[SID[0]].w);P.ammo=120;P.ult=0;P.max=hpMax(hero);P.hp=P.max;arms();S.get()
+ M.style.display='none';$('#hud').classList.add('on');cover(true,arc.title,base.t)
+ const music=orchestra(()=>MUSIC_LV[musicLv()]),persist=()=>store(key,s)
+ const ui=fieldPanel(arc,persist)
+ function show(on){
+  I.fire=false;J.x=J.y=0;fb.classList.remove('dn');mode=on?'panel':'play';need=true;panel(on)
+  if(!on){hush();P.inv=Math.max(P.inv,1.6);hud()}
+ }
+ async function test(write){
+  const list=inventory(base),profiles=soulProfiles(),pan=$('#pan')
+  const options={pan,profiles,profile:profiles[0],sound:S}
+  if(write){
+   const choices=list.filter(e=>e.mode==='recall').sort((a,b)=>Number(!!b.label)-Number(!!a.label))
+   if(!choices.length||base.sub==='math')return {ok:true,notApplicable:true}
+   const entry=choices[(s.wins+base.tier)%choices.length],x=entry.get(0)
+   return recallTrial({...options,x})
+  }
+  const entry=keyChoice(list,s.stage,base.tier,s.wins)
+  const seed=(base.tier+s.stage+s.mistakes+s.wins)%6
+  const q=entry&&challengeFor(entry,seed)
+  if(q?.kind==='focus')return focusTrial({...options,task:q.task,allowOral:s.stage===2&&!q.task.item.math,local:masteryPool(base,GRADE.id)})
+  if(q?.x?.auto){
+   soulActiveQuestion=q;lastSoulQuiz=null
+   try{
+    await quiz([q.x],'回营核验 · '+base.t,false,{noSkip:true})
+    return lastSoulQuiz
+   }finally{soulActiveQuestion=null;mode='panel'}
+  }
+  const prior=s.mistakes;s.assisted=false
+  const ok=await ui.decision(plan[s.stage],s)
+  return {ok,assisted:s.assisted||s.mistakes!==prior}
+ }
+ function finish(){
+  mode='end';hai.close();$('#hud').classList.remove('on');document.body.classList.remove('hai-active')
+  ambience(null);S.score('pause',0)
+  sheet(`<div class="jh-lobby"><h1>捷报 · ${arc.title}</h1><p>${arc.end}</p><p>${cast(s.leader).name}与${cast(s.ally).name} · ${plan.map(o=>jiangNames[o.kind]).join(' → ')}</p><p>行动 ${Math.ceil(s.time/60)} 分钟 · 已完成 3 幕</p><button class="gold" id="jhExit">返回选关</button></div>`)
+  $('#jhExit').onclick=()=>{music.close();leave()}
+ }
+ function failed(e){
+  console.error(e);mode='end';music.close();hai?.close();cover(false);$('#hud').classList.remove('on');document.body.classList.remove('hai-active')
+  sheet('<p>战场加载失败，保留当前检查点。</p><button class="gold" id="jhExit">重新选关</button>')
+  $('#jhExit').onclick=leave
+ }
+ hai=battlefield({W,P,S,FX,plan,music,arc,unit:base.tier,title:i=>stageTitle(base,i),young:isG2,save:persist,
+  playing:()=>mode==='play',foes:()=>F.foes.filter(f=>!f.dead),spawn,damage,hud,toast,clearShots:F.clearShots,panel:show,
+  ...ui,test,finish,next:i=>{mode='load';S.portal();enter(i).catch(failed)}},s)
+ try{for(let i=0;i<60&&!ready;i++)await wait(500);if(!ready)throw Error('world not ready');await enter(s.stage)}
+ catch(e){failed(e)}
+}
+
 async function startHailibu(restart=false){
  if(GRADE.id!=='5a')return hub.open('zh')
  unlock();closeGuide();hai?.close();document.body.classList.add('hai-active')
@@ -1313,6 +1377,6 @@ async function roamStory(options){
   await exploreStory({...options,level:l,onTask:()=>leave(options.onTask),onExit:()=>leave(options.onExit),onComplete:()=>leave(options.onComplete)})
  }catch(err){console.error(err);leave(options.onTask)}
 }
-hub.init({sheet,$,$$,S,unlock,start,startHailibu,tale,talk,examLv,drill,std,show,roamStory,svg:k=>svg(k)})
+hub.init({startJianghan,sheet,$,$$,S,unlock,start,startHailibu,tale,talk,examLv,drill,std,show,roamStory,svg:k=>svg(k)})
 ;(async()=>{const [a,b,c]=location.hash.slice(1).split('/'),l=LV.find(x=>x.id===(b||a));const pkCode=new URLSearchParams(location.search).get('pk');if(pkCode)hub.open('pk',pkCode);else if(l)detail(l,c===undefined?undefined:+c);else hub.open(a);window.__up?.();history.replaceState(null,'',location.pathname+location.search);await W.assets();ready=true;requestAnimationFrame(loop)})().catch(e=>{sheet('<h1 class="s">打不开</h1><p>这台手机的浏览器不支持 3D，请换 Safari 或 Chrome 再试。</p><button class="dim" onclick="location.href=\'../\'">回星痕远征</button>','mid');console.error(e)})
 window.__w={get hailibu(){return hai},startHailibu,get soul(){return soul},get soulReady(){return soulReady()},openSoul,borrowSoul,activateSoulGuard,get cur(){return curX},hub,pushRevengeItem,AFX,fireChargeWave,doSlide,arm:id=>{arm();A.equip(id);syncAvatarWeapon();arms()},drill,upg:raise,get deal(){return deal},health,P,F,A,W,FX,LV,save,get mode(){return mode},set mode(v){mode=v},get lv(){return lv},get fight(){return fight},get boss(){return boss},get encs(){return encs},get barriers(){return barriers},get crates(){return crates},get waves(){return waves},get comboN(){return comboN},get thirdPerson(){return thirdPerson},setCam,get avatar(){return avatar},syncAvatarWeapon,doMelee,toggleCrouch,doJump,dash,hitBarrier,smashCrate,spawnWave,openPrintSheet,collectSessionWrongItems,collectAllWrongItems,get PK(){return PK},get exam(){return exam},get D(){return D},enter,quiz,ult,start,I,J,get log(){return log},S,shoot,finish,spawn,wardUp,talk,perk}
