@@ -1,6 +1,6 @@
 import {acts,questions,checkStory,recordStory,canInteract,crossedLog,partyArrived,reviewStats} from './hailibu-rules.js?v=hai1'
 import {people,human,serpent,bird,stoneHero,marker,logProp,vines,jewel,arch,house,safeFlag,floodLight,disposeStoryProp} from './hailibu-scene.js?v=hai1'
-import {say,hush} from './listen.js'
+import {say,hush,announce,resetAnnouncements} from './listen.js'
 import {isResting} from './rest.js'
 import {shuffle} from './learning-rules.js?v=learn4'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -24,7 +24,7 @@ export function createHailibu(ctx,game){
  function point(z,off=0){return {position:ground(pos(z,off))}}
  function rootOf(o){return o?.root||o}
  function track(o,action,goal){target=rootOf(o);targetText=action;$('#haiGoal').textContent=goal;auto=false;$('#haiGuide').textContent='引路';refresh()}
- function line(p,text,read=true){currentProfile=p;lastLine=text;$('#haiSpeaker').textContent=p.name;$('#haiLine').textContent=text;const img=$('#haiPortrait');img.hidden=!p.front;if(p.front)img.src=p.front;else img.removeAttribute('src');if(read)say({tts:text,ttsLang:'zh-CN'}).catch(()=>{})}
+ function line(p,text,read=true){currentProfile=p;lastLine=text;$('#haiSpeaker').textContent=p.name;$('#haiLine').textContent=text;const img=$('#haiPortrait');img.hidden=!p.front;if(p.front)img.src=p.front;else img.removeAttribute('src');if(read)(ctx.announce||announce)(text).catch(()=>{})}
  function progress(){
   $('#haiChapter').textContent='猎人海力布 · '+(stage+1)+'/4 '+acts[stage].title
   $('#haiSteps').innerHTML=acts.map((a,i)=>'<i class="'+(i<stage?'done':i===stage?'now':'')+'"></i>').join('')
@@ -37,7 +37,7 @@ export function createHailibu(ctx,game){
   if(pin){pin.root.visible=!!loc; if(loc){pin.root.position.copy(loc);pin.root.position.y=W.height(loc.x,loc.z)+.06}}
  }
  function clearStage(){
-  hush();auto=false;watchers=[];flights=[];party=[];logs=[];routeTargets=[];hutTargets=[];escortSafe=null;target=null;gemFx=null;flood=null
+  hush();resetAnnouncements();auto=false;watchers=[];flights=[];party=[];logs=[];routeTargets=[];hutTargets=[];escortSafe=null;target=null;gemFx=null;flood=null
   for(const a of Object.values(actors))a.close();actors={}
   pin?.close();pin=null
   for(const o of props)disposeStoryProp(o);props=[]
@@ -185,6 +185,6 @@ export function createHailibu(ctx,game){
  }
  $('#haiAction').onclick=()=>interact().catch(e=>{console.error('海力布任务',e);busy=false;ctx.showPanel(false);refresh()})
  $('#haiGuide').onclick=()=>{if(!ctx.isPlaying()||isResting()||!target)return;auto=!auto;$('#haiGuide').textContent=auto?'停止引路':'引路';S.ui()}
- $('#haiRepeat').onclick=()=>{if(!isResting()&&lastLine)say({tts:lastLine,ttsLang:'zh-CN'}).catch(()=>{})}
+ $('#haiRepeat').onclick=()=>{if(!isResting()&&lastLine)(ctx.announce||announce)(lastLine,{force:true}).catch(()=>{})}
  return {enter,tick,direction,clearStage,close(){clearStage();hud.remove()},get step(){return step},get target(){return target?.position?.clone()},get party(){return party.map(a=>a.root.position.clone())},get stage(){return stage},get game(){return game}}
 }
