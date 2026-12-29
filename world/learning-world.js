@@ -1,0 +1,192 @@
+import {route,shuffle,check,initial,recordResult} from './learning-rules.js?v=learn1'
+import {extras,evidence,recallAnswer,audioFor,cleanText} from './learning-bank.js?v=learn1'
+import {GRADE} from './grades.js'
+import {isResting} from './rest.js'
+import {say,hush} from './listen.js'
+import {district} from './learning-scene.js?v=learn1'
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
+const keysMap={zh:'语文',en:'英语',math:'数学'}
+const storage='startrail.learning.'+GRADE.id+'.1'
+function persistRead(){try{const x=JSON.parse(localStorage.getItem(storage));if(x&&typeof x==='object'&&!Array.isArray(x))return x}catch{}return {}}
+export function learningWorld(sheet,exit,sub,first,S){
+ let mini=null,drag=null,dragEnded=0,book=persistRead(),unit=0,task=null,index=0,x=[],selection=-1,order=[],variant=0,attempted=false,assisted=false,finished=false,note='',verify=null,verifyX=[],verified=false,verifyAssist=false,verifyHeard=false,view='map',serial=0
+ const units=GRADE.units[sub]
+ const stateKey=()=>sub+unit
+ const state=()=>book[stateKey()]??={tasks:{},checks:{}}
+ const allTasks=v=>{const r=route(GRADE.id,sub,unit,v);return [...(r?.tasks||[]),...extras(sub,unit)]}
+ function keep(){try{localStorage.setItem(storage,JSON.stringify(book))}catch{note+=' 本机无法保存进度。'}}
+ function play(ok){try{ok?S?.get?.():S?.ui?.()}catch{}}
+ sheet('<div id="learn-world" data-sub="'+sub+'"><header></header><div class="lw-story"></div><main></main><div role="status" aria-live="polite"></div><footer></footer></div>','port')
+ const root=document.getElementById('learn-world'),$=s=>root.querySelector(s),main=$('main'),status=$('[role=status]')
+ function head(title,right='任务地图'){ $('header').innerHTML=btn('exit','‹ 返回')+'<strong>'+esc(title)+'</strong>'+btn('map',right)}
+ function notify(s){note=s;status.textContent=s}
+ function stopAudio(){serial++;hush();mini?.close();mini=null}
+ function sceneMap(stations,onVisit){
+  const board=document.createElement('div');board.className='lw-district';board.innerHTML='<canvas aria-label="点空地自由移动，点建筑进入任务"></canvas><small>点空地自由移动 · 点建筑靠近接单 · 下方也可直接选择</small>';main.prepend(board)
+  try{mini=district(board.querySelector('canvas'),stations,sub,onVisit)}catch{board.remove()}
+ }
+ function titleOf(u){return route(GRADE.id,sub,u)?.name||('第 '+u+' 单元')}
+ function routeMap(){stopAudio();view='map';unit=0;task=verify=null;note='';head(GRADE.short+' · '+keysMap[sub]+'行动世界');$('.lw-story').innerHTML='<span>✦</span><div><b>自由探索航线</b><small>先选择喜欢的地点，再接任务。不扣血、不锁关。独立验证在任务之后，随时可以休息。</small></div>'
+ main.innerHTML='<div class="lw-atlas">'+units.map(u=>{let obj=route(GRADE.id,sub,u),b=book[sub+u]?.tasks||{},w=Object.values(b).filter(t=>t.wins).length;return btn('unit'+u,'<i>'+esc(obj?.icon||'🗺️')+'</i><span>'+u+' · '+esc(titleOf(u))+'</span><small>'+w+' 项任务已完成</small>','lw-island')}).join('')+'</div>'
+ sceneMap(units.map(u=>({done:Object.values(book[sub+u]?.tasks||{}).some(t=>t.wins)})),i=>enter(units[i]))
+ $('footer').innerHTML='<small>操作任务与原有题库练习分别保留；不影响角色、旧存档或错题。</small>';notify('')
+ }
+ function enter(u){stopAudio();unit=u;task=verify=null;view='unit';finished=false;note='';const r=route(GRADE.id,sub,u),list=allTasks(0),b=state()
+ head(titleOf(u));$('.lw-story').innerHTML='<span>'+esc(r?.icon||'🗺️')+'</span><div><b>第 '+u+' 单元 · 场景任务</b><small>点亮每个场景，运用知识完成真正的操作。</small></div>'
+ const total=evidence(sub,u),verifiedCount=total.filter(q=>b.checks[q.id]?.independent).length
+ main.innerHTML='<div class="lw-places">'+list.map((t,i)=>{const q=b.tasks[i]||{};return btn('task'+i,'<i>'+(['🧭','🛠️','🌟','📜','🎒'][i%5])+'</i><span>'+esc(t.title)+'</span><small>'+ (q.needsReview?'↻ 下次再练':q.independent?'✓ 独立完成':q.wins?'完成过':'待探索')+'</small>','lw-place')}).join('')+'</div><section class="lw-report"><b>知识档案</b><small>原题库独立验证 '+verifiedCount+' / '+total.length+' 项（表达类仅自查）</small>'+btn('verify','进入独立验证','lw-gold')+btn('coverage','查看知识点记录')+'</section>'
+ sceneMap(list.slice(0,8).map((t,i)=>({done:!!b.tasks[i]?.wins})),i=>begin(i))
+ $('footer').innerHTML=btn('map','回所有单元');notify('')
+ }
+ function begin(i){stopAudio();view='task';index=i;const r=state().tasks[i]||{};variant=r.next||0;task=allTasks(variant)[i];if(!task)return enter(unit)
+ x=initial(task);selection=-1;order=shuffle(task.items?.length||task.pairs?.length||0,1707+unit*193+i*47+variant*211);attempted=false;assisted=!!r.needsReview&&!!r.pending;finished=false;note='';head(task.title,'所有单元')
+ $('.lw-story').innerHTML='<span>'+esc(route(GRADE.id,sub,unit)?.icon||'📍')+'</span><div><b>'+esc(task.goal)+'</b><small>'+esc(task.source||'场景行动 · 通过操作完成委托')+'</small></div>'
+ renderTask()
+ }
+ function cards(items,indices,op,used=()=>false){return '<div class="lw-cards">'+indices.map(i=>btn(op+i,'<span>'+esc(items[i])+'</span>',(used(i)?'lw-used ':'')+'lw-item')).join('')+'</div>'}
+ function quantity(t,n,j){const limit=18,count=Math.min(n,limit);return '<div class="lw-pile" aria-hidden="true">'+Array.from({length:count},()=>'<span>'+esc(t.icons?.[j]||'🔹')+'</span>').join('')+(n>limit?'<small>＋'+(n-limit)+'</small>':'')+(n===0?'<small>空</small>':'')+'</div>'}
+ function renderTask(){
+  const t=task;if(!t)return;let body=''
+  if(t.kind==='sequence'){
+   body='<div class="lw-board"><b>行动路线</b><div class="lw-slots">'+Array.from({length:t.items.length},(_,i)=>btn('remove'+i,x[i]===undefined?'· '+(i+1):esc(t.items[x[i]]),x[i]===undefined?'':'lw-filled')).join('')+'</div><small>依次点击或拖动物品，将它们送到行动路线。点击路线里的物品可撤回。</small></div>'+cards(t.items,order.filter(i=>!x.includes(i)),'take')
+  }else if(t.kind==='collect'){
+   body='<div class="lw-board"><b>任务收集箱 · '+x.length+' 件</b>'+cards(t.items,x,'untake')+'<small>点击现场物品搬入收集箱，点击箱中物品放回。</small></div>'+cards(t.items,order.filter(i=>!x.includes(i)),'take')
+  }else if(t.kind==='pair'){
+   body='<div class="lw-board"><b>现场展台 · '+x.filter(n=>n!==-1).length+'/'+x.length+'</b><div class="lw-match">'+t.pairs.map(([label],i)=>btn('slot'+i,'<span>'+esc(label)+'</span><small>'+ (x[i]!==-1?esc(t.pairs[x[i]][1]):'放置标签')+'</small>',(x[i]!==-1?'lw-filled ':'')+(selection===i?'lw-selected':''))).join('')+'</div><small>拖动标签到展台，或先点展台再点标签；点击已放置的展台可重新分配。</small></div>'+cards(t.pairs.map(p=>p[1]),order.filter(i=>!x.includes(i)),'label')+(t.voiceLabels?btn('speakLabel','🔊 听已选展台上的英文'):'')
+  }else if(t.kind==='dial'){
+   body=(t.stock===undefined?'':'<div class="lw-stock">🔶 物资池剩余 '+(t.stock-x.reduce((a,b)=>a+b,0))+' / '+t.stock+' · 拖到容器或点击＋取出，−退回</div>')+'<div class="lw-quantity">'+t.labels.map((label,i)=>'<section data-bin="'+i+'"><b>'+esc(label)+'</b>'+quantity(t,x[i],i)+'<div class="lw-count">'+btn('minus'+i,'−')+'<output>'+x[i]+'</output>'+btn('plus'+i,'＋')+'</div>'+((t.max?.[i]||0)>20?'<div class="lw-count">'+btn('minus10:'+i,'−10')+btn('plus10:'+i,'＋10')+'</div>':'')+'</section>').join('')+'</div>'
+  }
+  main.innerHTML=body+(finished?'<div class="lw-done">✓ 委托已完成，'+(assisted||attempted?'本次为练习记录。':'本次为首次独立操作。')+'</div>':'<div class="lw-controls">'+btn('reset','重新整理')+btn('hint','向导提示')+btn('check','交付委托','lw-gold')+'</div>')
+  if(sub==='en'&&!finished)main.insertAdjacentHTML('afterbegin',btn('listen','🔊 读任务指令','lw-voice'))
+  $('footer').innerHTML=btn('back','‹ 其他任务')+(finished?btn('again','再挑战一次')+btn('verify','独立验证 →','lw-gold'):'')
+  notify(note)
+ }
+ function update(){notify('');renderTask()}
+ function submit(){
+  if(finished)return
+  const ok=check(task,x),r=state().tasks[index]||{},used=assisted||attempted
+  state().tasks[index]={...recordResult(r,ok,used,variant),pending:!ok&&true}
+  if(ok){finished=true;play(true);note=task.why+(used?'　换新任务或验证后再确认掌握。':'')}
+  else{attempted=assisted=true;note='暂时还不能交付。'+task.why+' 试着重新安排；不会扣分或没收成果。'}
+  keep();renderTask()
+ }
+ function usable(q){
+  if(!q)return false
+  if(q.kind==='say')return true
+  if(q.kind==='math'&&q.ch?.w==='tap')return false
+  if(q.ch?.L?.some(z=>/<svg/i.test(z.h)))return false
+  return !!(q.t||q.ch?.L?.length||q.kind==='say')
+ }
+ function nextCheck(key=null){
+  stopAudio();view='verify';task=null;finished=false;verified=false;verifyAssist=false;verifyHeard=false;verifyX=[];note='';const b=state(),all=evidence(sub,unit)
+  const candidates=key?all.filter(q=>q.id===key):[...all].sort((p,q)=>{const w=e=>{const z=b.checks[e.id];return z?.needsReview&&z.dueAt<=Date.now()?-1:z?.independent?3:z?.seen?2:0};return w(p)-w(q)})
+  verify=null
+  for(const e of candidates){try{const q=e.get(b.checks[e.id]?.tries||0);if(usable(q)){verify={e,q};break}}catch{}}
+  head('独立验证','任务地图');$('.lw-story').innerHTML='<span>📝</span><div><b>脱离场景，检查真实掌握</b><small>不计游戏输赢。答完一项再查看反馈；口头表达由自己或家长确认。</small></div>'
+  if(!verify){main.innerHTML='<p>这一知识点请到原来的专项练习完成图形操作。</p>'; $('footer').innerHTML=btn('back','返回场景');notify('');return}
+  renderVerify()
+ }
+ function renderVerify(){
+  const {q,e}=verify,b=state().checks[e.id]||{};let body='<h3>'+esc(e.cat)+'</h3>'
+  if(q.kind==='say')body+='<p>'+esc(cleanText(q.q))+'</p><textarea id="lwAnswer" rows="4" placeholder="先开口表达，再记下自己的重点"></textarea>'
+  else if(q.ch?.L?.length&&!q.nt){body+='<p>'+esc(cleanText(q.ps||''))+'</p><p>'+esc(cleanText(q.q))+'</p><div class="lw-cards">'+q.ch.L.map((z,i)=>btn('choose'+i,esc(cleanText(z.h)),verifyX.includes(i)?'lw-selected':'')).join('')+'</div>'}
+  else{
+   const cue=q.q?cleanText(q.q):q.k==='t'?'补全下句：'+q.spoken:q.zh?'写出英文：'+q.zh:q.kind==='box'?'听写词语':'独立写出答案'
+   body+='<p>'+esc(cue)+'</p>'+(q.pic&&q.kind==='math'&&typeof q.pic==='string'?'<div class="lw-illustration">'+q.pic+'</div>':'')+'<input id="lwAnswer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里填写" '+(q.nt?'inputmode="decimal"':'')+'>'
+  }
+  const audio=audioFor(q)
+  if(audio.c.length||audio.tts)body+=btn('verifyListen','🔊 听一听','lw-voice')
+  if(verified)body='<h3>'+esc(e.cat)+'</h3><div class="lw-done">'+esc(note)+'</div>'
+  main.innerHTML=body+(verified?'':btn('verifySubmit','提交独立答案','lw-gold'))
+  $('footer').innerHTML=btn('back','回任务')+(verified?btn('verify','下一项 →','lw-gold'):'')
+  notify(verified?'':'')
+ }
+ function needsAudio(q){return /听力/.test(q.cat||'')||q.kind==='box'&&!q.q}
+ function verifySubmit(){
+  if(verified||!verify)return
+  const {e,q}=verify,b=state().checks[e.id]||{},v=$('#lwAnswer')?.value?.trim()||''
+  if(needsAudio(q)&&!verifyHeard)return notify('先听完题目再提交。播放失败可重听或返回，不会判错。')
+  if(q.kind==='say'||q.free){
+   if(!v){notify('先自己表达或写下要点，再看参考。');return}
+   state().checks[e.id]={...b,seen:true,tries:(b.tries||0)+1,selfCheck:true};note='表达自查：'+(q.pts?.join('；')||cleanText(q.t))+'。请自己或家长对照要点，未计为独立掌握。'
+  }else{
+   let ok
+   if(q.ch?.L?.length&&!q.nt){if(!verifyX.length){notify('先完成选择。');return};const good=q.ch.L.map((z,i)=>z.ok?i:-1).filter(i=>i>=0);ok=verifyX.length===good.length&&good.every(i=>verifyX.includes(i))}
+   else {if(!v){notify('请先填写答案。');return};ok=recallAnswer(q,v)}
+   const independently=ok&&!verifyAssist&&!(b.needsReview&&b.dueAt>Date.now());state().checks[e.id]={...b,seen:true,tries:(b.tries||0)+1,independent:!!independently,needsReview:!independently,dueAt:Date.now()+(independently?7:1)*86400000}
+   note=(independently?'✓ 独立完成。':ok?'✓ 本次练习完成，下一次独立复测再确认掌握。':'这项需要再练，明天优先复习。')+' 参考：'+cleanText(q.t)+' '+cleanText(q.why||q.steps?.at(-1)?.[0]||'');if(ok)play(true)
+  }
+  verified=true;keep();renderVerify()
+ }
+ function coverage(){
+  stopAudio();view='coverage';head('知识点档案');$('.lw-story').innerHTML='<span>📚</span><div><b>题库覆盖与掌握分别显示</b><small>这里包括原题库中的全部知识点。场景任务只是代表性操作，并不等于已经掌握全部。</small></div>'
+  const all=evidence(sub,unit),groups={}
+  for(const q of all)(groups[q.cat]??=[]).push(q)
+  main.innerHTML=Object.entries(groups).map(([cat,qs])=>'<details class="lw-report"><summary>'+esc(cat)+' · '+qs.filter(q=>state().checks[q.id]?.independent).length+'/'+qs.length+'</summary>'+qs.map((q,i)=>btn('checkId:'+encodeURIComponent(q.id),'#'+(i+1)+' '+(state().checks[q.id]?.independent?'✓ 已验证':state().checks[q.id]?.selfCheck?'表达自查':'待验证'))).join('')+'</details>').join('')
+  $('footer').innerHTML=btn('back','返回任务');notify('')
+ }
+ async function speak(q){const token=++serial;notify('正在朗读…');const ok=await say(q);if(token!==serial||!root.isConnected||isResting())return;notify(ok?'朗读结束，可再次播放。':'声音没有播放成功。可以重听，或查看文字继续，未判错。');return ok}
+ root.addEventListener('click',e=>{
+  const op=e.target.closest('[data-act]')?.dataset.act;if(!op||isResting()||Date.now()-dragEnded<180)return
+  if(op==='exit'){stopAudio();return exit()}
+  if(op==='map')return routeMap()
+  if(op==='back')return enter(unit)
+  if(op.startsWith('unit'))return enter(+op.slice(4))
+  if(op.startsWith('task'))return begin(+op.slice(4))
+  if(op==='coverage')return coverage()
+  if(op==='verify')return nextCheck()
+  if(op.startsWith('checkId:'))return nextCheck(decodeURIComponent(op.slice(8)))
+  if(view==='verify'){
+   if(op==='verifyListen'){const current=verify,q=current.q;if(q.zh||q.q&&!/听力|听写/.test(q.cat||'')&&q.k!=='t'&&q.kind!=='box')verifyAssist=true;return speak(audioFor(q)).then(ok=>{if(view==='verify'&&verify===current&&ok)verifyHeard=true})}
+   if(op==='verifySubmit')return verifySubmit()
+   if(op.startsWith('choose')&&!verified){const y=+op.slice(6);verifyX=verify.q.ch.L.filter(z=>z.ok).length>1?(verifyX.includes(y)?verifyX.filter(z=>z!==y):[...verifyX,y]):[y];renderVerify()}
+   return
+  }
+  if(!task||view!=='task')return
+  if(op==='again')return begin(index)
+  if(op==='listen')return speak({tts:task.goal,ttsLang:'en-US'})
+  if(op==='speakLabel'){const i=selection>=0?x[selection]:x.find(n=>n>=0);if(i>=0)return speak({tts:task.pairs[i][1],ttsLang:'en-US'});return notify('先为展台放一个标签。')}
+  if(finished)return
+  if(op==='hint'){assisted=true;const r=state().tasks[index]||{};state().tasks[index]={...r,pending:true,needsReview:true};note=task.why;keep();return renderTask()}
+  if(op==='reset'){x=initial(task);selection=-1;return update()}
+  if(op==='check')return submit()
+  if(op.startsWith('take')){const i=+op.slice(4);if(!x.includes(i))x.push(i);return update()}
+  if(op.startsWith('remove')){x.splice(+op.slice(6),1);return update()}
+  if(op.startsWith('untake')){x=x.filter(i=>i!==+op.slice(6));return update()}
+  if(op.startsWith('slot')){const i=+op.slice(4);selection=i;if(x[i]>=0)x[i]=-1;return update()}
+  if(op.startsWith('label')){if(selection<0)return notify('先选择一个展台。');x[selection]=+op.slice(5);selection=x.findIndex(n=>n<0);return update()}
+  const d=op.match(/^(plus|minus)(10:)?(\d+)$/)
+  if(d){const i=+d[3],step=d[2]?10:1,min=task.min?.[i]||0,max=task.max?.[i]??20;let next=Math.max(min,Math.min(max,x[i]+(d[1]==='plus'?step:-step)));if(task.stock!==undefined&&x.reduce((a,b)=>a+b,0)-x[i]+next>task.stock)return notify('库存不够了，先把其他容器中的物资退回。');x[i]=next;return update()}
+ })
+ // Touch and mouse dragging supplement the tap controls; both use the same validator.
+ root.addEventListener('pointerdown',e=>{
+  if(view!=='task'||finished||isResting()||e.button!==0)return
+  const card=e.target.closest('.lw-item,.lw-stock');if(!card)return
+  const act=card.dataset.act||'stock';if(!/^(take|label|stock)/.test(act))return
+  drag={id:e.pointerId,act,card,x:e.clientX,y:e.clientY,ghost:null}
+  try{card.setPointerCapture(e.pointerId)}catch{}
+ })
+ root.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||isResting())return
+  if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12){drag.ghost=document.createElement('div');drag.ghost.className='lw-ghost';drag.ghost.textContent=drag.act==='stock'?'🔶 物资':drag.card.textContent;root.append(drag.ghost)}
+  if(drag.ghost){drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px'}
+ })
+ function release(e,cancel=false){
+  if(!drag||e.pointerId!==drag.id)return;const current=drag;drag=null
+  if(!current.ghost)return;current.ghost.remove();dragEnded=Date.now()
+  if(cancel||isResting()||finished||view!=='task')return
+  const target=document.elementFromPoint(e.clientX,e.clientY)
+  if(current.act==='stock'){
+   const bin=target?.closest('[data-bin]');if(!bin)return;const i=+bin.dataset.bin
+   if(x.reduce((a,b)=>a+b,0)<task.stock&&x[i]<(task.max[i]??20)){x[i]++;update()}else notify('物资池不足或容器已满。')
+  }else if(current.act.startsWith('label')){
+   const slot=target?.closest('[data-act^=slot]');if(!slot)return;const i=+slot.dataset.act.slice(4),j=+current.act.slice(5)
+   x[i]=j;selection=x.findIndex(n=>n<0);update()
+  }else if(current.act.startsWith('take')&&target?.closest('.lw-board')){
+   const i=+current.act.slice(4);if(!x.includes(i)){x.push(i);update()}
+  }
+ }
+ root.addEventListener('pointerup',e=>release(e));root.addEventListener('pointercancel',e=>release(e,true))
+ if(first&&units.includes(first))enter(first);else routeMap()
+}
