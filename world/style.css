@@ -717,3 +717,38 @@ body.force-land #hud #soulHud{left:var(--sr,12px);top:calc(var(--st,8px) + 77px)
 .soul-coverage li{padding:5px;border-bottom:1px solid #ffffff15}
 .soul-coverage li b{display:inline-block;color:#e0c984;margin-right:5px;font-size:11px}
 .soul-stage-list p{display:flex;gap:8px;font-size:13px}.soul-stage-list b{color:#ffd98a;flex:none}
+/* Hailibu story: original adventure controls remain visible; small mobile dialogue and action overlay. */
+body.hai-active #hud .goal,body.hai-active #hud #walk,body.hai-active #hud #soulHud,body.hai-active #hud #progBar,body.hai-active #hud #load{display:none!important}
+#haiHud{inset:0;pointer-events:none;z-index:3;position:absolute;font-size:13px;text-shadow:0 2px 4px #000}
+#haiHud[hidden]{display:none!important}
+.hai-chapters{position:absolute;left:50%;top:calc(38px + env(safe-area-inset-top));transform:translateX(-50%);padding:5px 9px;background:#071b2cb8;border:1px solid #9ad6c755;border-radius:10px;text-align:center;width:max-content;max-width:58%}
+.hai-chapters b{color:#ffdf9a;font-size:12px;display:block;white-space:normal}
+#haiSteps{display:flex;gap:4px;margin:3px auto 0;justify-content:center}
+#haiSteps i{height:4px;width:22px;border-radius:5px;background:#ffffff40}
+#haiSteps .done{background:#80eac1}#haiSteps .now{background:#ffe1a1;box-shadow:0 0 6px #ffd373}
+.hai-quest{position:absolute;top:calc(112px + env(safe-area-inset-top));left:10px;max-width:65%;width:255px;background:linear-gradient(110deg,#122e43e8,#071c2ed0);border:1px solid #95d6ca70;border-radius:11px;padding:8px 10px;color:#efffff;display:grid;gap:3px}
+.hai-quest small{color:#bfe3d4;font-size:11px}.hai-quest b{color:#ffe5a6;font-size:14px;line-height:1.35}.hai-quest span{color:#b7d7ef;font-size:11px}
+.hai-tools{display:flex;gap:5px}.hai-tools button{pointer-events:auto;font-size:11px;padding:3px 8px;min-height:29px;border:1px solid #98ccd588;background:#0c2741d9;border-radius:7px;color:#e3f6ff}
+.hai-talk{position:absolute;left:10px;top:calc(236px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;max-width:min(82%,360px);background:#0c2036dc;border:1px solid #b5d8cc66;border-radius:10px;padding:7px}
+.hai-talk img{width:43px;height:68px;object-fit:contain;flex:none}.hai-talk b{font-size:12px;color:#ffd998}.hai-talk p{line-height:1.4;font-size:13px;color:#fff;margin:3px 0}
+#haiAction{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(302px + env(safe-area-inset-bottom));min-height:46px;padding:7px 14px;border-radius:13px;max-width:52%;background:linear-gradient(#ffe9aa,#d09743);border:1px solid #ffe6ac;color:#392500;font-weight:800;font-size:14px;box-shadow:0 5px 14px #13231b88;text-shadow:none}
+#haiAction:disabled{background:#0a223bc9;border:1px solid #98b4c45e;color:#c5e2f7;opacity:.85;box-shadow:none;font-size:12px}
+#haiAction[hidden],#haiPortrait[hidden]{display:none!important}
+.hai-entry{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;margin:10px 0;border:1px solid #cdb17f;border-radius:15px;background:linear-gradient(125deg,#234a46,#112b3e);text-align:left;color:#fff;box-shadow:0 5px 10px #0005}
+.hai-entry img{width:56px;height:82px;object-fit:contain}.hai-entry span{display:grid;gap:3px;flex:1}.hai-entry small{font-size:11px;color:#add8d0}.hai-entry b{color:#ffdf9a;font-size:20px}.hai-entry em{font-size:12px;font-style:normal;color:#e1f0ed}.hai-entry i{font-style:normal;color:#ffdb95;font-size:23px}
+.hai-lobby{padding:16px;background:radial-gradient(ellipse at 50% 10%,#386858,#122b42 65%,#13263b);border-radius:17px;border:1px solid #9dd4bf;text-align:center}
+.hai-lobby-art{display:flex;justify-content:center;height:185px;margin-bottom:3px;gap:9px}.hai-lobby-art img{width:42%;object-fit:contain}.hai-lobby small,.hai-finale small{color:#c4eadb;font-size:12px}.hai-lobby h1,.hai-finale h1{font-size:30px;color:#ffe1a2;margin:3px 0}.hai-lobby p{color:#d7ebe7;font-size:14px}
+.hai-lobby-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}.hai-lobby-acts span{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #87b6c04e;border-radius:8px;background:#12273d;font-size:13px}.hai-lobby-acts i{font-style:normal;color:#ffdf93;font-size:16px;font-weight:800}
+.hai-qhead{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#ffe1a2}.hai-qhead small{font-size:11px;color:#bfe5de}.hai-opt{display:grid;gap:6px}.hai-opt button{font-size:14px;text-align:left;min-height:42px;padding:8px;background:#102e46;border:1px solid #a7cfe871;border-radius:9px;color:#fff}
+.hai-opt button[aria-pressed=true]{background:#5a441e;color:#ffe6a8;border-color:#ffe6a8}.hai-opt button[data-order]:not([data-order=""])::before{content:attr(data-order) " · ";color:#ffe6a8}
+.hai-picked,#haiQMsg{padding:5px;font-size:12px;color:#bbe8d9;line-height:1.45}
+.hai-finale{text-align:center;padding:15px;border-radius:15px;background:radial-gradient(#284c4c,#152636);border:1px solid #82cead88}.hai-finale img{height:180px;max-width:160px;object-fit:contain}.hai-finale p{font-size:14px;color:#dddcc9}
+.hai-result{background:#152d44;padding:12px;border-radius:12px;border:1px solid #83b4c755}.hai-result small{color:#abc4d9;font-size:12px}
+@media(orientation:landscape) and (max-height:540px){
+ .hai-chapters{top:32px;max-width:37%}.hai-quest{top:calc(63px + env(safe-area-inset-top));width:220px;max-width:29%;padding:5px 8px}.hai-quest b{font-size:12px}
+ .hai-talk{top:calc(154px + env(safe-area-inset-top));max-width:34%;padding:5px}.hai-talk img{height:50px;width:30px}.hai-talk p{font-size:12px}
+ #haiAction{bottom:calc(82px + env(safe-area-inset-bottom));max-width:36%;min-height:39px;padding:6px 11px;font-size:13px}
+ .hai-opt{grid-template-columns:1fr 1fr}.hai-opt button{font-size:13px;min-height:39px;padding:5px}
+ .hai-lobby-art{height:135px}
+}
+body.force-land .hai-chapters{top:32px;max-width:37%}body.force-land .hai-quest{top:60px;width:220px;max-width:29%}body.force-land .hai-talk{top:150px;max-width:34%}body.force-land #haiAction{bottom:82px;max-width:36%}
