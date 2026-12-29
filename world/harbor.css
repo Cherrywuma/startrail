@@ -1,0 +1,27 @@
+#menu.port{padding:calc(36px + env(safe-area-inset-top)) 9px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(#0d3247,#061526);touch-action:auto}
+#harbor{font:15px/1.45 system-ui;color:#e7f5ff;text-align:center}
+#harbor header,#harbor .hr{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#harbor header button{width:auto;padding:6px 12px}
+#harbor .water{position:relative;background:#98daef;overflow:hidden;border-radius:16px;margin:6px 0}
+#harbor canvas{display:block;width:100%;height:clamp(190px,32dvh,390px);touch-action:none}
+#harbor.roam canvas{height:clamp(280px,56dvh,600px)}
+#harbor.exam .water{display:none}
+#harbor #sign{position:absolute;inset:9px 8px auto;padding:7px 10px;border-radius:10px;background:#081e36dc;color:#fff2bf;pointer-events:none;font-size:14px}
+#harbor section{background:#112d44;border:1px solid #30506a;border-radius:15px;padding:8px}
+#harbor button{width:100%;padding:6px 2px;min-height:42px;border-radius:10px;font-weight:650;background:#244966;color:#eef9ff;font-size:15px}
+#harbor button:active{background:#347680}
+#harbor .hr{margin:5px 0}
+#harbor .hr>*{flex:1}
+#harbor .hr .pad,#harbor .digits,#harbor .pixels{display:grid;gap:3px}
+#harbor .pixels{width:fit-content;margin:4px auto}
+#harbor .pixels i{width:17px;height:17px;background:#47647a;border-radius:2px}
+#harbor .pixels i.lit,#harbor .lit{background:#76e3ce;color:#07363d}
+#harbor .edit button{width:42px;font-size:18px}
+#harbor .pad button{min-height:40px}
+#harbor .digits{grid-template-columns:repeat(6,1fr)}
+#harbor .cargoMsg{color:#ffdb91;line-height:1.6;text-align:left;padding:8px}
+#harbor small{display:block;color:#bad4e9;margin:4px 0}
+#harbor summary{cursor:pointer;padding:11px;color:#fdcf78}
+#harbor details button{margin-top:5px}
+#menu button.portEntry{background:linear-gradient(115deg,#116768,#1c496b);border:1px solid #68dcce;color:white;font-size:17px;font-weight:bold;border-radius:14px;width:100%;padding:12px}
+#menu .portEntry small{display:block;color:#d0ebe9;font-size:13px;margin-top:3px}
