@@ -38,5 +38,5 @@ test('primary story path enters original full 3D level without combat or automat
  assert.match(travel,/walker=actor\(W\.scene/);assert.match(travel,/sxTask.*disabled/)
  assert.match(travel,/arrived=d<2.8/);assert.ok(main.includes("if(mode==='story')return;"))
  assert.match(main,/roamStory/);assert.doesNotMatch(travel,/keepRun\(|triggerStrike\(|quiz\(/)
- assert.match(read('world/index.html'),/main\.js\?v=learn4/)
+ assert.match(read('world/index.html'),/main\.js\?v=soul1/)
 })
