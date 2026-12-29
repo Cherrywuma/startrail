@@ -17,7 +17,7 @@ await go('2a','en1');await click('task0');
 for(let i=0;i<3;i++){await click('slot'+i);await click('label'+i)}
 await click('check');assert.match(await p.locator('#learn-world [role=status]').textContent(),/家庭成员/);assert.match(await p.locator('.lw-done').textContent(),/独立/)
 await click('verify');assert.ok(await p.locator('#lwAnswer,.lw-cards').count());await p.locator('#lwAnswer').fill('aunt');await click('verifySubmit');assert.match(await p.locator('.lw-done').textContent(),/独立完成/);
-await go('2a','math1');await click('task0');await click('check');assert.match(await p.locator('#learn-world [role=status]').textContent(),/暂时/)
+await go('2a','math1');await click('task0');const wb=p.locator('.lw-workbench canvas');assert.ok(await wb.isVisible());const rect=await wb.boundingBox();await wb.click({position:{x:rect.width/2,y:rect.height/2}});assert.equal(await p.locator('.lw-count output').evaluateAll(a=>a.reduce((s,x)=>s+Number(x.textContent),0)),1);await click('reset');await click('check');assert.match(await p.locator('#learn-world [role=status]').textContent(),/暂时/)
 for(let i=0;i<3;i++){await click('plus'+i);await click('plus'+i)}
 await click('check');assert.match(await p.locator('.lw-done').textContent(),/练习/)
 let a=await p.evaluate(()=>JSON.parse(localStorage.getItem('startrail.learning.2a.1')));assert.equal(a.math1.tasks[0].independent,0);assert.equal(a.math1.tasks[0].wins,1);assert.equal(a.en1.tasks[0].independent,1)
