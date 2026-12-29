@@ -16,7 +16,7 @@ test('3D 地图各单元覆盖所有新题，二年级和其他模式不混入',
    assert.deepEqual(pool(unit(s,1),'2a'),[])
    for(const mode of ['ex','day','dr','fin'])assert.deepEqual(pool({...unit(s,1),[mode]:1},'5a'),[])
  }
- assert.deepEqual(bank('zh',8),[])
+ assert.ok(bank('zh',8).some(q=>q.title==='忆读书'))
  assert.deepEqual(bank('en',1),[])
 })
 test('重练优先错题和未过题，首领抽查本关错题',()=>{
@@ -70,7 +70,7 @@ test('3D 母题：两轮变式及首领题均换数，两步都对才充能',asy
  }
 })
 test('语文先背再写，空答不揭晓，答错后显示答案再重试',async()=>{
- for(let i=1;i<=7;i++)for(const item of bank('zh',i)){
+ for(let i=1;i<=8;i++)for(const item of bank('zh',i)){
    const p=open({item,seed:0})
    for(let j=0;j<2;j++){
      assert.ok(!p.html().includes(item.answer))

@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict')
 const {cards,check,numeric,advance}=require('../focus/rules.js')
 const {models}=require('../focus/math.js')
 test('逐题验收：全答通过，少一项、错一个字或追加反话均不通过',()=>{
-  assert.equal(cards.length,158)
+  assert.equal(cards.length,180)
   for(const c of cards){
     const p=c.parts.map(a=>a[0])
     assert.ok(check(c,c.answer),c.q)

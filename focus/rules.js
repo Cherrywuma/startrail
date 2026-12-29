@@ -1,4 +1,4 @@
-import {source} from './chinese.js'
+import {source} from './chinese.js?v=soul1'
 export const cards=[]
 let unit,title
 for(const line of source.trim().split('\n')){

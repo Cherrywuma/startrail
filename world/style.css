@@ -674,3 +674,32 @@ body.rk-on #landBar{display:none!important}
   body.force-land #hud #actTag{left:var(--sl);top:calc(var(--st) + 106px);font-size:13.5px}
   body.force-land .rk-act-tag{left:var(--sl);top:calc(var(--st) + 74px);font-size:13.5px}
 }
+
+/* Soul cultivation HUD: small enough to leave the existing 3D combat view unobstructed. */
+#soulHud{left:14px;top:calc(125px + env(safe-area-inset-top));display:grid;gap:4px;width:148px;pointer-events:none;text-shadow:0 1px 3px #000;z-index:2}
+#soulHud[hidden],#soulHud [hidden]{display:none!important}
+.soul-meter{display:grid;gap:3px;padding:5px 8px;border:1px solid #85cfff88;border-radius:10px;background:#091b35cb;font-size:12px}
+.soul-meter b{color:#c5edff}.soul-meter i{height:5px;background:#ffffff20;border-radius:5px;overflow:hidden}
+#soulFill{display:block;height:100%;background:linear-gradient(90deg,#62bdf7,#f7da8b);transition:width .2s}
+#soulDebt{font-size:10px;color:#ffcb8a;min-height:0}
+#soulGuide,#soulPass{pointer-events:auto;min-height:35px;border:1px solid #c2e9ef99;border-radius:10px;padding:5px 7px;background:#0c2743d9;color:#fff2b3;font-size:12px;font-weight:700}
+#soulPass{background:#6f502cdd;color:#fff0c6}
+#hud #load{font-size:14px;animation:none;box-shadow:0 3px 15px #f2c37266}
+#hud.talk #soulHud{visibility:hidden!important}
+.soul-fold{border:1px solid #98c3ed44;border-radius:12px;padding:7px 10px;margin:8px 0;color:#a6bfd8;font-size:12px;background:#07152b88}
+.soul-fold summary{cursor:pointer;min-height:30px;display:flex;align-items:center;gap:6px;font-weight:600}
+.soul-fold summary:before{content:'▸';color:#ffd98a}.soul-fold[open] summary:before{content:'▾'}
+.soul-mapintro,.soul-report{border:1px solid #9ddbff70;background:linear-gradient(125deg,#112c46,#0c1936);border-radius:13px;padding:10px;margin:8px 0}
+.soul-mapintro b,.soul-mapintro small{display:block}.soul-mapintro b{color:#ffd98a;font-size:17px}.soul-mapintro small,.soul-report small{font-size:12px;color:#c4d4ed}
+.soul-dialogue{display:flex;align-items:center;gap:10px;background:#142b46;border:1px solid #81cbdd88;border-radius:12px;padding:6px 10px}
+.soul-dialogue img{width:62px;height:76px;object-fit:contain}.soul-dialogue b,.soul-dialogue small{display:block}.soul-dialogue b{color:#ffd98a;font-size:19px}.soul-dialogue small{color:#c5e9ff;font-size:12px}
+.soul-question{padding:12px;background:#e6f5fd;color:#15324e;border-radius:11px;font-weight:650;font-size:17px}.soul-question p{margin:5px 0}.soul-question small{display:block;color:#355f7b;font-size:13px}
+.soul-question svg{max-width:100%;height:auto}
+.soul-question-actions{display:flex;gap:6px}.soul-question-actions button{flex:1;font-size:13px}
+#soul-text,.soul-number input{font:inherit;width:100%;user-select:text;touch-action:pan-y;background:#fff;color:#122b45;border:2px solid #528fbe;border-radius:8px;padding:8px}
+.soul-number{display:grid;gap:5px;color:#d6e9fa;font-weight:600}
+.soul-cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.soul-cast button{display:grid;justify-items:center;gap:4px;border:1px solid #a6dcff88;background:#152d49;border-radius:10px;padding:7px}
+.soul-cast img{width:100%;height:100px;object-fit:contain}.soul-cast b{font-size:14px;color:#ffdc8c}.soul-cast small{font-size:11px;color:#cfebfa}
+#soul-message{color:#ffd9a5;font-size:13px}
+@media(orientation:landscape) and (max-height:540px){#hud #soulHud{left:var(--sr,12px);top:calc(var(--st,8px) + 77px);width:130px}.soul-dialogue img{width:44px;height:54px}.soul-cast img{height:70px}}
+body.force-land #hud #soulHud{left:var(--sr,12px);top:calc(var(--st,8px) + 77px);width:130px}
