@@ -33,5 +33,5 @@ test('original 3D engine uses knowledge guards, multiple guides, same position a
  const main=read('world/main.js'),ui=read('world/soul-ui.js'),hub=read('world/hub.js'),html=read('world/index.html')
  a.match(main,/activateSoulGuard\(f\)/);a.match(main,/openSoul\(true\)/);a.match(main,/F\.shield\(f,false\)/);a.match(main,/soul:soulOn\(\)\?soul:null/)
  a.match(main,/f===boss\|\|!deferSoul/);a.match(main,/if\(!spendSoul\(soul,20\)\)/);a.match(main,/soulReview/);a.match(main,/createGuideActor\(scene/);a.match(main,/recallTrial/)
- a.match(ui,/SpeechRecognition/);a.match(ui,/validate\(task,round,normalized\)/);a.match(ui,/recallAnswer\(x,value\)/);a.match(hub,/details class="soul-fold"/);a.match(html,/id="soulGuide"/)
+ a.match(ui,/focusChoices/);a.match(ui,/checkChoices/);a.match(ui,/recallAnswer\(x,value\)/);a.match(hub,/details class="soul-fold"/);a.match(html,/id="soulGuide"/)
 })

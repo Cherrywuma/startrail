@@ -1,5 +1,5 @@
 import {solution} from './solutions.js'
-import {cards,check,numeric} from '../focus/rules.js?v=soul1'
+import {cards,check,numeric} from '../focus/rules.js?v=soul2'
 import {models} from '../focus/math.js'
 
 const mathSets=Array.from({length:6},(_,n)=>models(n))
@@ -37,8 +37,8 @@ export function validate(task,variant,values){
 export function brief(list,progress){
   if(!list.length)return ''
   const done=list.filter(q=>progress[q.key]?.wins&&!progress[q.key].retry).length
-  return `<div class="master-brief"><b>${list[0].math?'母题双练':'背诵与默写'} · 已通过 ${done} / ${list.length}</b>
-    <p>先自由战斗，激活知识护盾后挑战；正确获得灵力，错题由仙师辅导并在后续变式复查。</p>
+  return `<div class="master-brief"><b>${list[0].math?'母题目录':'重点考点目录'} · 旧自由作答记录 ${done} / ${list.length}</b>
+    <p>先自由战斗，沿途选择题；末段集中少量默写，首领理解题可选择关键词口述。新的修炼记录见家长知识档案。</p>
     <label>第一波练什么？<select id="master-first"><option value="">自动安排</option>${list.map(q=>`<option value="${q.key}">${progress[q.key]?.retry?'待练 · ':progress[q.key]?.wins?'★ ':''}${q.title}${q.math?'':' · '+q.q}</option>`).join('')}</select></label></div>`
 }
 // Uses the normal battle panel. Only a successful final submission resolves.

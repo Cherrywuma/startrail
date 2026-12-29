@@ -22,8 +22,9 @@ import {hub,detail,bars2} from './hub.js'
 import {openPrintSheet,collectSessionWrongItems,collectAllWrongItems} from './print-book.js'
 import {syncDailyRewards,recordClear,recordRevengeWin,pushRevengeItem,clearSessionRevenge,popRevengeItem,microTipOf} from './study-loop.js'
 import {createActionFx,buildChargeHalo} from './action-fx.js'
-import {soulInitial,soulAnswer,spendSoul,chooseFocus,eligibleSoul,shieldOutcome,canDefer,deferSoul} from './soul-rules.js?v=soul1'
-import {focusTrial,recallTrial,chooseGuide,guidePreview} from './soul-ui.js?v=soul1'
+import {soulInitial,soulAnswer,spendSoul,chooseFocus,eligibleSoul,shieldOutcome,canDefer,deferSoul} from './soul-rules.js?v=soul2'
+import {inventory,stageTitle,selectEntry,challengeFor,recordStudy,stats as curriculumStats} from './soul-curriculum.js?v=soul2'
+import {focusTrial,recallTrial,chooseGuide,guidePreview} from './soul-ui.js?v=soul2'
 import {story as storyArc,cast} from './learning-story.js?v=learn4'
 import {actor as createGuideActor} from './learning-character.js?v=learn4'
 globalThis.__printBook={openPrintSheet,collectSessionWrongItems,collectAllWrongItems}
@@ -32,7 +33,7 @@ const {THREE,camera,scene,height,pathX,LEN}=W,V3=THREE.Vector3,$=s=>document.que
 FX.setFloor((x,z)=>height(x,z));const AFX=createActionFx(scene);initLand();W.resize();document.body.classList.toggle('g2',isG2);document.title=GRADE.title+' 3D'
 const P={x:0,z:3,y:0,yaw:0,pitch:0,hp:100,max:100,ammo:0,ult:0,bob:0,move:0,dash:0,dx:0,dz:0,own:save.own,inv:0,crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,slideX:0,slideZ:0,slideSpk:0,chargeHold:false,chargeT:0,counterT:0,ghostCd:0,fovKick:0,slashT:0,slashDir:1,slashCombo:0,slashLast:-9,slashCool:0,slashStyle:0,actT:0},J={on:false,x:0,y:0},I={fire:false,look:null,keys:{}}
 let mode='load',lv=LV[4],zi=0,Z=null,ei=0,encs=[],fight=null,T=0,cool=0,pick=[],turn=0,shake=0,log=[],slow=1,stats={kills:0},diff=0,D=DIFF[0],PK={},got=0,lit0=0,exam=null,boss=null,deal=null,wardG=null,hz=0
-let soul=soulInitial(),soulRequested='',soulBusy=false,soulActiveQuestion=null,soulGuided=false,guideActor=null,guideUntil=0,lastSoulQuiz=null
+let soul=soulInitial(),soulRecords={},soulRequested='',soulBusy=false,soulActiveQuestion=null,soulGuided=false,guideActor=null,guideUntil=0,lastSoulQuiz=null
 const soulOn=()=>eligibleSoul(GRADE.id,lv)
 const textOnly=s=>String(s??'').replace(/<[^>]+>/g,' ').trim()
 
@@ -80,7 +81,7 @@ function summonGuide(profile){
 }
 function packQuestion(id){const p=id?.match(/^(zh|en)\d+/)?.[0];return p?pack(p).find(x=>x.id===id):null}
 function soulDesc(q){
- return q.kind==='focus'?{kind:'focus',key:q.task.item.key,seed:q.task.seed}: {kind:q.kind,key:q.x.id,ref:refOf(q.x)||null}
+ return q.kind==='focus'?{kind:'focus',key:q.key||q.task.item.key,seed:q.task.seed}: {kind:q.kind,key:q.key||q.x.id,ref:refOf(q.x)||null}
 }
 function soulFrom(desc,list){
  if(!desc)return null
@@ -89,63 +90,67 @@ function soulFrom(desc,list){
  return x?{kind:desc.kind==='recall'?'recall':'bank',x:again(x)}:null
 }
 function nextSoulQuestion(f=null){
- const list=masteryPool(lv,GRADE.id)
- // Rehearse previously missed concepts, then rotate untouched knowledge instead of random repeats.
- if(!(f===boss&&ph===2&&lv.sub!=='math'))for(const d of Object.values(soul.pending)){
-  const q=soulFrom(d,list);if(q)return q
- }
- const n=soul.serial++
- // Preserve actual end-of-unit spelling/poetry recall, rather than letting every boss phase become a choice question.
- if(f===boss&&ph===2&&lv.sub!=='math'){
-  const x=[qs[2]||[]].flat().find(y=>y&&!y.auto&&(y.kind==='box'||y.kind==='en'||y.k==='t'))
-  if(x)return {kind:'recall',x}
- }
- const prefer=list.length&&(n%2===0||f===boss||soulRequested)
- if(prefer){
-  let item=chooseFocus(list,save.mastery||{},soul.answers,soulRequested)
-  if(!soulRequested&&GRADE.id==='5a'&&lv.id==='zh5'&&n===0)item=list.find(x=>x.q==='太阳的三个特点是什么？')||item
-  soulRequested=''
-  return {kind:'focus',task:{item,seed:(n+zi*2)%6}}
- }
- const queue=f?.isDuel?f.duelQ:fight?.qQueue
- let x=f?.revengeQ?again(f.revengeQ):queue?.find(y=>y.auto)
- if(x&&queue){const i=queue.indexOf(x);if(i>=0)queue.splice(i,1)}
- if(!x&&f===boss)x=[qs[ph]||[]].flat().find(y=>y.auto)
- if(!x)x=deal.duel(3).find(y=>y.auto)||fastOne()
+ const list=inventory(lv),n=soul.serial++,final=f===boss&&ph===2&&lv.sub!=='math'
+ const already=[...(f?.soulFinalKeys||[]),...F.foes.filter(o=>o!==f&&o.soulQuestion&&o.soulReady).map(o=>soulDesc(o.soulQuestion).key)]
+ // Newly queued errors wait for two other challenges; an old saved error becomes due on a new expedition.
+ let dueLegacy=Object.values(soul.pending).find(d=>(final||d.kind!=='recall')&&(d.run!==soul.runTag||Number(d.due||0)<=n)&&!list.some(e=>e.key===d.key)&&!already.includes(d.key))
+ if(dueLegacy&&!final){const q=soulFrom(dueLegacy,masteryPool(lv,GRADE.id));if(q)return q}
+ let requested=soulRequested
+ if(!requested&&GRADE.id==='5a'&&lv.id==='zh5'&&n===0&&!soulRecords[masteryPool(lv,GRADE.id).find(x=>x.q==='太阳的三个特点是什么？')?.key])requested=masteryPool(lv,GRADE.id).find(x=>x.q==='太阳的三个特点是什么？')?.key||''
+ soulRequested=''
+ const prefer=final?'recall':n%2===0?'focus':'bank'
+ // Main gameplay is predominantly objective selection: written recall is occasional and on the final shield.
+ const eligible=final?list.filter(e=>e.mode==='recall'):list.filter(e=>e.mode!=='recall')
+ const options={serial:n,zone:zi,runTag:soul.runTag,record:soulRecords,pending:soul.pending,requested,prefer,exclude:already}
+ const chosen=selectEntry(eligible,options)||selectEntry(list.filter(e=>e.mode!=='recall'),options)
+ let q=challengeFor(chosen,n+zi*83+1)
+ if(q)return q
+ // A unit with unavailable bank data falls back to its original fast question, never a different grade.
+ const x=deal.duel(3).find(y=>y.auto)||fastOne()
  return {kind:'bank',x}
 }
-function soulPrompt(q){return q.kind==='focus'?q.task.item.q:textOnly(q.x.q||q.x.tip||q.x.zh||'完成本关知识口令')}
+function soulPrompt(q){return q.kind==='focus'?q.task.item.q:q.kind==='recall'?'完成本幕的教材词句记忆口令':textOnly(q.x.q||q.x.tip||q.x.zh||'完成本关知识口令')}
 function activateSoulGuard(f){
  if(!soulOn()||!f||f.dead||!f.sh||f.soulReady)return
  f.soulQuestion??=nextSoulQuestion(f);f.soulReady=true
  const p=soulProfiles()[0]
- toast('护盾已显现！挑战知识口令，或召唤仙师。',p.name);goal('守关者知识护盾 · 自由走位，准备后挑战')
+ toast('护盾显现 · '+stageTitle(lv,zi),p.name);goal('守关者知识护盾 · 准备后挑战')
  // Voice never gives away the answer; the pupil may continue combat before accepting.
  say({tts:p.name+'说：'+soulPrompt(f.soulQuestion),ttsLang:'zh-CN'}).catch(()=>{})
  hud()
 }
 function grantSoul(q,result){
- const desc=soulDesc(q),key=desc.key,got=soulAnswer(soul,key,{...result,desc})
+ const desc=soulDesc(q),key=desc.key,got=soulAnswer(soul,key,{...result,desc});recordStudy(soulRecords,key,{...result,method:result.method||(q.kind==='recall'?'dictation':'choice')},soul.runTag,soul.serial)
  if(q.kind==='focus'&&result.submitted){
   const prog=(save.mastery??={})[key]??={wins:0}
-  if(result.ok&&!result.assisted){prog.wins++;prog.retry=false}else prog.retry=true
+  /* Choice recognition is separate from the older free recall mastery counter. */
+  if(!result.ok||result.assisted)prog.retry=true;else prog.choiceWins=(prog.choiceWins||0)+1
  }
  if(q.kind==='recall'&&result.submitted){if(!result.ok||!result.assisted){rec(q.x,result.ok,{});mark(q.x,result.ok)}}
  if(result.ok){ag(28);ug(18);P.hp=Math.min(P.max,P.hp+(result.assisted?8:14))}
  // Keep the learner's previous progress on incorrect answers; no reset of position or spirit.
- (save.soulReview??={})[lv.id]={...soul.pending};keep();hud();keepRun();return got
+ (save.soulReview??={})[lv.id]={...soul.pending};(save.soulCurriculum??={})[lv.id]=soulRecords;keep();hud();keepRun();return got
 }
 async function openSoul(withGuide=false){
  if(!soulOn()||mode!=='play'||asking||soulBusy||isResting())return
- const f=soulReady(),q=f?.soulQuestion||nextSoulQuestion()
+ const f=soulReady();let q=f?.soulQuestion||nextSoulQuestion()
  if(!q||q.kind!=='focus'&&!q.x)return
  soulBusy=asking=true;soulActiveQuestion=q;soulGuided=withGuide;mode='panel';need=true;I.fire=false;J.x=J.y=0;fb.classList.remove('dn');S.freeze();panel(true)
- const pan=$('#pan'),profiles=soulProfiles();let result={ok:false,submitted:false,assisted:false}
+ const pan=$('#pan'),profiles=soulProfiles();let result={ok:false,submitted:false,assisted:false},gain=null
  try{
   if(q.kind==='recall'){
-   result=await recallTrial({pan,x:q.x,profile:profiles[0],profiles,guided:withGuide,onGuide:summonGuide,sound:S})
+   let guideThis=withGuide
+   for(;;){
+    result=await recallTrial({pan,x:q.x,profile:profiles[0],profiles,guided:guideThis,onGuide:summonGuide,sound:S});guideThis=false
+    gain=grantSoul(q,result)
+    if(!shieldOutcome(result)||f!==boss||ph!==2)break
+    f.soulFinalKeys??=[];const key=soulDesc(q).key;if(!f.soulFinalKeys.includes(key))f.soulFinalKeys.push(key)
+    if(f.soulFinalKeys.length>=2||!inventory(lv).some(e=>e.mode==='recall'&&!f.soulFinalKeys.includes(e.key)))break
+    const next=nextSoulQuestion(f);if(next?.kind!=='recall')break
+    q=next;f.soulQuestion=q;soulActiveQuestion=q
+   }
   }else if(q.kind==='focus'){
-   result=await focusTrial({pan,task:q.task,profile:profiles[0],profiles,guided:withGuide,onGuide:summonGuide,sound:S})
+   result=await focusTrial({pan,task:q.task,profile:profiles[0],profiles,local:masteryPool(lv,GRADE.id),allowOral:f===boss,guided:withGuide,onGuide:summonGuide,sound:S})
   }else{
    let x=q.x,assisted=false,proceed=true
    if(withGuide){
@@ -158,7 +163,7 @@ async function openSoul(withGuide=false){
     result={ok:!!lastSoulQuiz?.ok,submitted:!!lastSoulQuiz?.submitted,assisted:assisted||!!lastSoulQuiz?.assisted||!x.auto}
    }
   }
-  const gain=grantSoul(q,result);hush();panel(false);need=true
+  gain??=grantSoul(q,result);hush();panel(false);need=true
   if(result.submitted&&f&&!f.dead){
    if(shieldOutcome(result)){await unlockSoulGuard(f,false);toast(gain.gain?'灵力 +'+gain.gain+' · 回到原战场！':'知识护盾解除，继续战斗！',result.assisted?'辅助修炼完成':'独立修炼完成')}
    else{f.soulWrong=true;f.soulReady=true;toast('灵力没有扣除。可召唤仙师、再答，或暂时借力继续。','护盾保留')}
@@ -168,7 +173,7 @@ async function openSoul(withGuide=false){
 }
 async function unlockSoulGuard(f,deferred=false){
  if(!f||f.dead||!f.sh)return
- f.soulReady=false;f.soulWrong=false;f.soulQuestion=null;f.strikeNeed=0;f.word=null;f.revengeQ=null;F.shield(f,false);S.shbreak()
+ f.soulReady=false;f.soulWrong=false;f.soulQuestion=null;f.soulFinalKeys=null;f.strikeNeed=0;f.word=null;f.revengeQ=null;F.shield(f,false);S.shbreak()
  mode='watch';need=true;shake=.45;goal('知识护盾已解除 · 继续自由战斗')
  if(f===boss){ph++;bt=0;f.froze=2.2;strike(f,Math.round(f.max*.12));if(ph===3)P.ult=100}
  else{f.froze=1.5;strike(f,Math.round(f.max*(deferred?.18:.42)))}
@@ -823,7 +828,7 @@ async function enter(i){closeGuide();zi=i;Z=lv.z[i];ei=0;fight=null;boss=null;as
  if(!exam){if(lv.day&&i<4)spawnBarrier(-7.5);else if(!lv.day&&i<2){spawnBarrier(-8.5);spawnBarrier(-28)}else if(!lv.day&&i===2)spawnBarrier(-7.5)}
  spawnCrates()
  pick.forEach(p=>scene.remove(p.g));const lack=GEAR.filter(w=>!P.own.includes(w));pick=(lv.day?[-5]:i<2?[-5,-31]:[-22]).map((z,j)=>{const id=lv.day||i<2?lack[j]:null,w=id?A.LIST.find(w=>w.id===id):null,c=w?0xffc860:0x5ae0ff,g=new THREE.Group,x=cl(pathX(z)+rnd(1.4,-1.4),z);const b=new THREE.Mesh(new THREE.OctahedronGeometry(.34),W.Std({color:c,emissive:c,emissiveIntensity:.9,metalness:.4,roughness:.2}));b.position.y=1.2;const m=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,9,20,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.position.y=4.5;g.add(b,m,W.glow(c,2.6,.7));g.children[2].position.y=1.2;g.position.set(x,height(x,z),z);scene.add(g);return{g,w,b}})
- buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);need=true;PT.equip(save.pet&&petOn(save.pet)?save.pet:null);if(i===0&&P.tale){mode='watch';cover(false);await once('i')}cover(false);mode='play';need=true;P.hold=T+1.6;walk(false);fl('#flash',1,1100);toast(lv.day?`第 ${i+1} 间`:`${lv.n}　${lv.t}`,lv.zn[i]);goal(barriers.length?'推摇杆前进 · 遇路障先开火':'推摇杆前进 · 遇怪先开火');if(soulOn()){const a=storyArc(GRADE.id,lv.sub,lv.tier);if(a){const sceneLine=a.beats[i%a.beats.length];setTimeout(()=>{if(mode==='play'&&zi===i&&!fight){toast(sceneLine,a.place);goal('探索 '+a.place+' · 遇到守关者再修炼')}},2600)}}hud();keepRun();if(lv.z[i+1])setTimeout(()=>W.preload(lv.z[i+1]),6000)}
+ buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);need=true;PT.equip(save.pet&&petOn(save.pet)?save.pet:null);if(i===0&&P.tale){mode='watch';cover(false);await once('i')}cover(false);mode='play';need=true;P.hold=T+1.6;walk(false);fl('#flash',1,1100);toast(lv.day?`第 ${i+1} 间`:`${lv.n}　${lv.t}`,lv.zn[i]);goal(barriers.length?'推摇杆前进 · 遇路障先开火':'推摇杆前进 · 遇怪先开火');if(soulOn()){const a=storyArc(GRADE.id,lv.sub,lv.tier);if(a){const sceneLine=a.beats[i%a.beats.length];setTimeout(()=>{if(mode==='play'&&zi===i&&!fight){toast(sceneLine,a.place);goal(stageTitle(lv,i)+' · 遇守关者再修炼')}},2600)}}hud();keepRun();if(lv.z[i+1])setTimeout(()=>W.preload(lv.z[i+1]),6000)}
 const keepRun=()=>store(GRADE.runKey,{id:lv.id,zi,d:diff,got,lit0,pk:PK,soul:soulOn()?soul:null,mastery:masteryBatch.map(t=>({key:t.item.key,seed:t.seed,missed:t.missed})),day:lv.day,pp:exam?refs(exam):0,v:2,kills:stats.kills,log:log.map(l=>[l.x.id,l.ok?1:0,l.miss?1:0,refOf(l.x),l.ink.map(q=>[q.c,...q.p]),l.said?1:0,l.sel||0,l.paper?1:0,l.photoId||0])})
 const MIS={c:['先开火轰击怪物 → 答题必杀','先攻破防'],h:['守住星灯，轰击怪物破盾','守护星灯'],p:['先打碎三个阵眼再集火','破阵'],r:['消灭全部敌人','乱石突围']}
 const strike=(f,n)=>{const p=muzzlePos();for(let i=0;i<4;i++)setTimeout(()=>{const g=f.dead?null:f,q=f.pos(0).add(new V3(rnd(1,-1),0,rnd(1,-1)));q.y=height(q.x,q.z)+.2;HIT[hero](q,g,.7,p);if(!i){S.boom(.7);shake=Math.max(shake,.3);if(g){num(g.pos(),n,'c');g.hit(n,g.pos())}}},i*110)}
@@ -1172,7 +1177,7 @@ let used=false;addEventListener('pointerdown',()=>used=false,true);addEventListe
 const press=(root)=>{const dn=new Map;root.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)dn.set(e.pointerId,[b,e.clientX,e.clientY])},true);root.addEventListener('pointercancel',e=>dn.delete(e.pointerId),true);addEventListener('pointerup',e=>{const d=dn.get(e.pointerId);dn.delete(e.pointerId);if(!d||!d[0].isConnected||d[0].disabled||Math.hypot(e.clientX-d[1],e.clientY-d[2])>26)return;used=true;d[0].onclick?.(e)},true);root.addEventListener('click',e=>{if(e.detail>0&&!e.target.closest('input,label,textarea,select')){e.stopImmediatePropagation();e.preventDefault()}},true)}
 press($('#pan'));press($('#dlg'));press($('#perk'))
 const M=$('#menu');function sheet(h,c=''){if(c==='end')guard(M,900);M.className=c;M.onscroll=null;M.style.display='';M.innerHTML=`<div class="in">${h}</div>`;M.scrollTop=0}
-function pause(){if(mode!=='play')return;mode='pause';S.score('pause',0);sheet(`<h1 class="s">暂停</h1><button class="gold" id="go">继续</button><div class="tabs q">${[['-1','自动'],['0','流畅'],['1','均衡'],['2','精美']].map(([k,n])=>`<button data-q="${k}" aria-pressed="${k==W.gfx.pick}">${n}</button>`).join('')}</div><p class="nt">画质，现在每秒 ${Math.round(W.quality.fps)} 帧。卡就选“流畅”。</p><button class="dim" id="muToggle"></button><button class="dim" id="ldToggle"></button><button class="dim" id="dmToggle"></button><button class="dim" id="mc"></button><button class="dim" id="hm">回地图（进度已保存）</button>`,'mid');$$('#menu [data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;S.ui();W.gfx.pick=k;if(k<0)delete save.gfx;else save.gfx=k;keep();M.style.display='none';const t=k<0?0:k;if(t!==W.gfx.tier)rezone(t);else mode='play'});const mu=()=>$('#muToggle').textContent='🔊 国风配乐：'+['关','轻','开'][musicLv()];mu();$('#muToggle').onclick=()=>{save.music=[2,0,1][musicLv()];keep();if(!save.music)S.score(null);S.ui();mu()};const ld=()=>$('#ldToggle').textContent='强制横屏模式（适配苹果快捷方式）：'+(isSoftLand()?'开':'关');ld();$('#ldToggle').onclick=()=>{setForceLand(!isSoftLand());ld()};const dm=()=>$('#dmToggle').textContent='默写放最后（BOSS 必考）：'+(isDictLast()?'开':'关');dm();$('#dmToggle').onclick=()=>{save.dictMode=isDictLast()?'all':'boss';keep();dm()};const mc=()=>$('#mc').textContent='大声读弹药翻倍：'+(save.mic===false?'关':'开');mc();$('#mc').onclick=()=>{save.mic=save.mic===false;keep();mc()};$('#go').onclick=()=>{M.style.display='none';mode='play'};$('#hm').onclick=()=>{leave()}}
+function pause(){if(mode!=='play')return;mode='pause';S.score('pause',0);sheet(`<h1 class="s">暂停</h1><button class="gold" id="go">继续</button><div class="tabs q">${[['-1','自动'],['0','流畅'],['1','均衡'],['2','精美']].map(([k,n])=>`<button data-q="${k}" aria-pressed="${k==W.gfx.pick}">${n}</button>`).join('')}</div><p class="nt">画质，现在每秒 ${Math.round(W.quality.fps)} 帧。卡就选“流畅”。</p><button class="dim" id="muToggle"></button><button class="dim" id="ldToggle"></button><button class="dim" id="dmToggle"></button><button class="dim" id="mc"></button><button class="dim" id="hm">回地图（进度已保存）</button>`,'mid');$$('#menu [data-q]').forEach(b=>b.onclick=()=>{const k=+b.dataset.q;S.ui();W.gfx.pick=k;if(k<0)delete save.gfx;else save.gfx=k;keep();M.style.display='none';const t=k<0?0:k;if(t!==W.gfx.tier)rezone(t);else mode='play'});const mu=()=>$('#muToggle').textContent='🔊 国风配乐：'+['关','轻','开'][musicLv()];mu();$('#muToggle').onclick=()=>{save.music=[2,0,1][musicLv()];keep();if(!save.music)S.score(null);S.ui();mu()};const ld=()=>$('#ldToggle').textContent='强制横屏模式（适配苹果快捷方式）：'+(isSoftLand()?'开':'关');ld();$('#ldToggle').onclick=()=>{setForceLand(!isSoftLand());ld()};const dm=()=>{$('#dmToggle').textContent=soulOn()?'本关默写固定在首领末段':'默写放最后（BOSS 必考）：'+(isDictLast()?'开':'关');$('#dmToggle').disabled=soulOn()};dm();$('#dmToggle').onclick=()=>{if(soulOn())return;save.dictMode=isDictLast()?'all':'boss';keep();dm()};const mc=()=>$('#mc').textContent='大声读弹药翻倍：'+(save.mic===false?'关':'开');mc();$('#mc').onclick=()=>{save.mic=save.mic===false;keep();mc()};$('#go').onclick=()=>{M.style.display='none';mode='play'};$('#hm').onclick=()=>{leave()}}
 const leave=()=>{location.href='./'+location.search+'#'+(lv.day?'day':lv.ex?'exam':lv.sub+'/'+lv.id);location.reload()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 // 手机切到后台太久，会把 3D 画面收走。能自己恢复就接着打，恢复不了就请孩子点一下，从这一段重新开始
@@ -1221,7 +1226,7 @@ function finish(){closeGuide();mode='end';S.score(null);ambience();clearWaves();
  if(lv.day){const first=save.day.last!==today();if(first){save.day.n=save.day.last===today(-1)?(save.day.n||0)+1:1;save.day.last=today();save.day.log=[...(save.day.log||[]),today()].slice(-30)}top=`<h1 class="s">秘境通关</h1><p>${first?`连续 <b>${save.day.n}</b> 天。`:'今天已经通过一次了。'}明天的秘境会换新的地方和新的敌人。</p><p>打败 ${stats.kills} 个敌人，答了 ${n} 题，第一次就对 ${f} 题。</p>`}
  else{const k=bkey(lv.id,diff),old=save.best[k];if(!old||G4.indexOf(g)>G4.indexOf(old))save.best[k]=g;const [a,b]=mastery(lv);top=`<h1 class="s">${g}　通关</h1><p>${D.n}难度。打败 ${stats.kills} 个敌人，答了 ${n} 题，第一次就对 ${f} 题。</p><p>本单元考点掌握 <b>${a} / ${b}</b></p><div class="bar big"><i style="width:${100*a/b}%"></i></div>`}
  keep();raise();const same=LV.filter(l=>l.sub===lv.sub),nx=lv.day?null:same[same.findIndex(l=>l.id===lv.id)+1],up=!lv.day&&diff<2&&(diff?!save.best[bkey(lv.id,2)]:!save.best[bkey(lv.id,1)])
- sheet(`${top}${soulOn()?'<section class="soul-report"><b>本次修炼</b><p>独立通过 '+Object.values(soul.answers).filter(x=>x.independent>0).length+' 项 · 辅助通过 '+Object.values(soul.answers).filter(x=>x.assisted>0).length+' 项 · 待复练 '+Object.keys(soul.pending).length+' 项</p><small>通过战斗不等于所有教材考点已掌握。</small></section>':''}<p class="gain">✦ 星尘 ＋${got}</p>${fresh()}${arms5()}${printRowHtml()}<p>${log.every(l=>l.x.auto)?'每个考点要对两次才点亮，免得是蒙对的。':'<b>请家长抽查手写题：</b>上面是孩子写的，红色是标准答案。错的点一下，变成红框。选择和填空已经判好了。'}</p>${gal()}<button class="gold" id="dn">查完了</button>${up?`<button class="dim" id="up">再打一次：${DIFF[diff+1].n}难度（${DIFF[diff+1].d[lv.sub]}）</button>`:''}${nx?`<button class="dim" id="nx">下一关：${nx.name}</button>`:''}<button class="dim" id="hm">回地图</button>`,'end');const syncPr=wirePrintBtns(`${lv.n||''} ${lv.name||''} 本局错题卷`.trim());wire(syncPr)
+ sheet(`${top}${soulOn()?'<section class="soul-report"><b>本次修炼</b><p>独立通过 '+Object.values(soul.answers).filter(x=>x.independent>0).length+' 项 · 辅助通过 '+Object.values(soul.answers).filter(x=>x.assisted>0).length+' 项 · 待复练 '+Object.keys(soul.pending).length+' 项</p><small>两次间隔独立正确才计复测；选择正确不等于会背默。家长可在单元知识档案核对未练项目。</small></section>':''}<p class="gain">✦ 星尘 ＋${got}</p>${fresh()}${arms5()}${printRowHtml()}<p>${log.every(l=>l.x.auto)?'每个考点要对两次才点亮，免得是蒙对的。':'<b>请家长抽查手写题：</b>上面是孩子写的，红色是标准答案。错的点一下，变成红框。选择和填空已经判好了。'}</p>${gal()}<button class="gold" id="dn">查完了</button>${up?`<button class="dim" id="up">再打一次：${DIFF[diff+1].n}难度（${DIFF[diff+1].d[lv.sub]}）</button>`:''}${nx?`<button class="dim" id="nx">下一关：${nx.name}</button>`:''}<button class="dim" id="hm">回地图</button>`,'end');const syncPr=wirePrintBtns(`${lv.n||''} ${lv.name||''} 本局错题卷`.trim());wire(syncPr)
  const to=h=>{location.href='./'+location.search+'#'+h;location.reload()};if(nx)$('#nx').onclick=()=>to(nx.sub+'/'+nx.id);if(up)$('#up').onclick=()=>to(lv.sub+'/'+lv.id+'/'+(diff+1));$('#hm').onclick=()=>to(lv.day?'day':lv.sub);$('#dn').onclick=async()=>{const bad=log.filter(l=>!l.ok).map(l=>l.x);if(!bad.length){S.win();$('#dn').textContent='全部正确！';$('#dn').disabled=true;return}M.style.display='none';$('#hud').classList.add('on');S.roar(1.4);await quiz(bad,'查出错题，首领复活！做对才能打败它',true);finish()}
  if(['zhX','enX','mX'].every(k=>save.best[k])&&!save.seen.end){save.seen.end=1;keep();lv.b=['',isG2?'迷糊云大王':'空寂'];setTimeout(()=>talk(END,'e','zhX'),700)}}
 function report(){const sub=lv.sub,H=save.exam[sub]??=[],e={d:today()};H.push(e);if(H.length>20)H.shift();const put=()=>Object.assign(e,mark100())&&keep(),lvl=s=>s>94?'满分级':s>89?'优秀':s>79?'良好':s>59?'及格':'要加油',R=o=>Object.entries(o).map(([k,[a,b]])=>`<div><span>${k}</span>${bars2(a,b)}<small>${a}/${b}</small></div>`).join('')
@@ -1251,7 +1256,7 @@ async function chargeMastery(task,shield=false){
   toast(shield?'知识封印解除！':'答对了，武器充能！','弹药与能量已补充')
   await wait(950)
 }
-async function start(l,run,d=0,first){lv=l;closeGuide();soul=soulInitial(run?.soul||{pending:save.soulReview?.[l.id]||{}});soulRequested=first||'';soulBusy=false;deferredWrites=[];clearSessionRevenge();P.dictHint=0;masteryBatch=prepareMastery(l,run,first);diff=l.ex||l.day?0:run?run.d||0:d;D=l.ex?{...DIFF[0],ear:2,dust:1.5}:l.day?{...DIFF[0],dust:1.3}:DIFF[diff];unlock();document.documentElement.style.setProperty('--c',HERO[hero].css);log=[];got=0;PK={};lit0=peak();exam=null;stats={kills:0};if(l.ex)exam=run?.pp?unref(run.pp):paper(l.sub);deal=l.day?mixDealer(D):dealer(l.ex?{...l,fin:1,id:l.img}:l,D);if(run){stats.kills=run.kills||0;PK=run.pk||{};got=run.got||0;lit0=run.lit0??lit0;log=await restore(l,run.log||[])}artOf(hero);pg=1;P.tale=!l.ex&&!l.day&&!run;A.build(HERO[hero],armLv);A.equip(SK[SID.reduce((a,b)=>tier(b)>tier(a)?b:a)].w);P.ammo=90;P.ult=0;P.max=hpMax(hero)+40*(PK.hp||0);P.hp=P.max;arms();S.get();M.style.display='none';$('#hud').classList.add('on');cover(true,l.zn[0],l.n);if(P.tale&&!save.seen.pro){await talk(PRO,'p','zhX');save.seen.pro=1;keep()}for(let i=0;i<60&&!ready;i++)await wait(500);await enter(run?run.zi:0);if(!save.seen.sq){save.seen.sq=1;setTimeout(()=>{if(mode==='play')toast('下面五件是神器，练哪种本领就升哪件。点 ⇄ 换回原来的武器','新武器')},5600)}if(!run&&!save.seen.tip){save.seen.tip=1;setTimeout(()=>{if(mode==='play')toast('左手推摇杆前进！右下可射击、挥刀三连斩、蹲下翻滚或跳劈！')},2400)}}
+async function start(l,run,d=0,first){lv=l;closeGuide();soul=soulInitial(run?.soul||{pending:save.soulReview?.[l.id]||{}});if(!soul.runTag)soul.runTag=String(Date.now())+'-'+Math.floor(Math.random()*1e6);soulRecords=(save.soulCurriculum??={})[l.id]??={};soulRequested=first||'';soulBusy=false;deferredWrites=[];clearSessionRevenge();P.dictHint=0;masteryBatch=prepareMastery(l,run,first);diff=l.ex||l.day?0:run?run.d||0:d;D=l.ex?{...DIFF[0],ear:2,dust:1.5}:l.day?{...DIFF[0],dust:1.3}:DIFF[diff];unlock();document.documentElement.style.setProperty('--c',HERO[hero].css);log=[];got=0;PK={};lit0=peak();exam=null;stats={kills:0};if(l.ex)exam=run?.pp?unref(run.pp):paper(l.sub);deal=l.day?mixDealer(D):dealer(l.ex?{...l,fin:1,id:l.img}:l,D);if(run){stats.kills=run.kills||0;PK=run.pk||{};got=run.got||0;lit0=run.lit0??lit0;log=await restore(l,run.log||[])}artOf(hero);pg=1;P.tale=!l.ex&&!l.day&&!run;A.build(HERO[hero],armLv);A.equip(SK[SID.reduce((a,b)=>tier(b)>tier(a)?b:a)].w);P.ammo=90;P.ult=0;P.max=hpMax(hero)+40*(PK.hp||0);P.hp=P.max;arms();S.get();M.style.display='none';$('#hud').classList.add('on');cover(true,l.zn[0],l.n);if(P.tale&&!save.seen.pro){await talk(PRO,'p','zhX');save.seen.pro=1;keep()}for(let i=0;i<60&&!ready;i++)await wait(500);await enter(run?run.zi:0);if(!save.seen.sq){save.seen.sq=1;setTimeout(()=>{if(mode==='play')toast('下面五件是神器，练哪种本领就升哪件。点 ⇄ 换回原来的武器','新武器')},5600)}if(!run&&!save.seen.tip){save.seen.tip=1;setTimeout(()=>{if(mode==='play')toast('左手推摇杆前进！右下可射击、挥刀三连斩、蹲下翻滚或跳劈！')},2400)}}
 async function restore(l,L){const all=l.day?['zh','en'].flatMap(s=>unitsOf({sub:s,fin:1}).flatMap(pack)):l.sub==='math'?[]:unitsOf({...l,fin:l.fin||l.ex}).flatMap(pack),E=exam?.flat()||[],o=[];for(const [id,ok,miss,m,ink,said,sel,paper,photoId]of L){const x=E.find(x=>x.id===id&&(!m||x.seed===m.at(-1)))||(m?fromRef(m):all.find(x=>x.id===id));if(x)o.push({x,ok:!!ok,miss:!!miss,said:!!said,sel:sel||undefined,paper:!!paper,photoId:photoId||null,ink:ink.map(q=>({c:q[0],p:q.slice(1)}))})}return o}
 const tale=async l=>{lv=l;M.style.display='none';const [i,b,o]=STORY[l.id];await talk(i,l.id+'i',l.id);await talk(b,l.id+'b',l.id);if(save.best[l.id])await talk(o,l.id+'o',l.id);M.style.display=''}
 // ───── 练功房：不打怪，只练一种本领 ─────
