@@ -3,7 +3,7 @@ let ac,out,nb,amb=null;const rnd=(a=1,b=0)=>b+Math.random()*(a-b)
 let last=null,dead=false,lt=-1,stall=0
 // 告诉手机这是“播放”类声音：静音键开着也能听见，听写停了也不会把枪声一起关掉
 const sess=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}}
-function make(){const old=ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=6;out=ac.createGain();out.gain.value=reading?.035:.8;out.connect(c).connect(ac.destination);scoreBus=ac.createGain();scoreBus.gain.value=reading?0:level;scoreBus.connect(c);nextBeat=0;nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;dead=false;stall=0;lt=-1;if(amb){clearInterval(amb.h);amb=null}if(old&&old.state!=='closed')old.close().catch(()=>{})}
+function make(){const old=ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=6;out=ac.createGain();out.gain.value=reading===true?.035:reading==="guidance"?.20:.8;out.connect(c).connect(ac.destination);scoreBus=ac.createGain();scoreBus.gain.value=reading===true?0:reading==="guidance"?level*.16:level;scoreBus.connect(c);nextBeat=0;nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;dead=false;stall=0;lt=-1;if(amb){clearInterval(amb.h);amb=null}if(old&&old.state!=='closed')old.close().catch(()=>{})}
 export function unlock(){sess();if(!ac||dead||ac.state==='closed'){make();if(last)ambience(...last)}if(ac.state!=='running')ac.resume().catch(()=>{})}
 // 每次手指抬起都看一眼：声音断了就接上，接不上就重建一条
 for(const e of['touchend','click','keydown'])addEventListener(e,()=>{if(ac&&(dead||ac.state!=='running'))unlock()},{capture:true,passive:true})
@@ -48,7 +48,7 @@ export async function sayClip(u,r=1,vol=1.5){
 const env=(v,a,d,t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g}
 function noise(f,q,v,d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=nb;s.loop=true;s.playbackRate.value=o.r||rnd(1.1,.9);b.type=o.type||'bandpass';b.frequency.setValueAtTime(f,t);if(o.to)b.frequency.exponentialRampToValueAtTime(o.to,t+d);b.Q.value=q;s.connect(b).connect(env(v,o.a||.002,d,t));s.start(t,rnd(1.5));s.stop(t+d+.1)}
 function tone(f,to,v,d,type='sine',at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);o.connect(env(v,.002,d,t));o.start(t);o.stop(t+d+.1)}
-// 国风五声动态配乐（支持探索 / 遭遇战 / 首领战 / 暂停，自动避让中英文朗读与听力）
+// 原创「星野远征」动态配乐：宽阔柔和弦乐、低音脉冲和木质拨弦；随情境变奏。
 let scoreBus,reading=false,level=0,nextBeat=0,beat=0
 function fade(bus,value){
   if(!bus||!ac||ac.state==='closed')return
@@ -56,78 +56,80 @@ function fade(bus,value){
   bus.gain.cancelScheduledValues(t)
   bus.gain.setTargetAtTime(value,t,.035)
 }
-export function quietForVoice(active){
-  reading=active
-  fade(out,active?.035:.8)
-  fade(scoreBus,active?0:level)
+export function quietForVoice(active,kind="lesson"){
+  reading=active?(kind==="guidance"?"guidance":true):false
+  fade(out,reading===true?.035:reading==="guidance"?.20:.8)
+  fade(scoreBus,reading===true?0:reading==="guidance"?level*.16:level)
 }
-const bass=[45,41,48,43,45,50,41,43]
-const bassBoss=[45,45,48,43,41,43,45,40]
-const bells=[
-  [76,null,72,74,null,69,72,null],[69,null,76,null,72,null,67,69],
-  [72,76,null,79,null,74,72,null],[71,null,67,null,74,76,null,null],
-  [81,null,76,72,null,74,76,null],[77,null,74,null,69,72,74,null],
-  [72,null,69,67,null,65,69,null],[74,71,null,67,69,null,null,null]
+// Original 16-bar modal orchestration. No borrowed melodies or samples.
+// A slow woodland journey gathers rhythmic layers for encounters and a brighter final cadence.
+const chords=[
+ [50,57,60,65],[46,53,57,62],[53,60,64,69],[48,55,60,64],
+ [50,57,60,65],[43,50,58,62],[46,53,60,65],[45,52,57,64],
+ [53,60,65,69],[48,55,60,67],[50,57,62,65],[46,53,57,65],
+ [43,50,58,65],[46,53,57,62],[48,55,64,67],[50,57,62,65]
 ]
-const bellsB=[
-  [79,null,76,74,null,72,74,null],[76,null,81,null,79,null,76,74],
-  [72,74,null,76,null,79,81,null],[74,null,72,null,69,72,null,null],
-  [84,null,81,79,null,76,74,null],[76,null,74,null,72,69,72,null],
-  [69,null,72,74,null,76,72,null],[74,null,69,null,69,null,null,null]
+const melody=[
+ [null,65,null,null,69,null,67,null],[null,null,65,null,62,null,null,null],
+ [69,null,null,72,null,70,null,null],[67,null,65,null,null,64,null,null],
+ [null,62,null,65,null,null,69,null],[67,null,null,65,null,62,null,null],
+ [null,null,65,null,67,null,69,null],[64,null,null,67,null,null,69,null],
+ [72,null,null,null,69,null,65,null],[67,null,69,null,null,64,null,null],
+ [null,65,67,null,69,null,72,null],[70,null,null,69,null,65,null,null],
+ [null,62,null,65,null,67,null,null],[69,null,65,null,null,62,null,null],
+ [64,null,67,null,69,null,null,null],[65,null,null,62,null,null,null,null]
 ]
-function note(pitch,time,duration,volume,wave='sine',drop=0,atk=.014){
+function note(pitch,time,duration,volume,wave='sine',drop=0,atk=.028){
   const o=ac.createOscillator(),g=ac.createGain(),hz=440*2**((pitch-69)/12)
   o.type=wave
   o.frequency.setValueAtTime(hz,time)
   if(drop)o.frequency.exponentialRampToValueAtTime(drop,time+duration)
   g.gain.setValueAtTime(.0001,time)
-  g.gain.linearRampToValueAtTime(volume,time+atk)
+  g.gain.linearRampToValueAtTime(volume,time+Math.min(atk,duration*.6))
   g.gain.exponentialRampToValueAtTime(.0001,time+duration)
   o.connect(g).connect(scoreBus)
-  o.start(time);o.stop(time+duration+.01)
+  o.start(time);o.stop(time+duration+.025)
 }
-// 古筝拨弦音色（基音 + 八度清脆泛音）
-function guzheng(pitch,time,duration,vol){
-  note(pitch,time,duration,vol,'triangle',0,.007)
-  note(pitch+12,time,duration*.38,vol*.24,'sine',0,.005)
+function lyre(pitch,time,duration,vol){
+  note(pitch,time,duration,vol,'triangle',0,.025)
+  note(pitch+12,time,duration*.38,vol*.11,'sine',0,.012)
 }
-// 箫笛柔音垫底（缓起音暖声）
-function flute(pitch,time,duration,vol){
-  note(pitch,time,duration,vol,'sine',0,.09)
+function strings(chord,time,duration,volume){
+  for(let k=1;k<chord.length;k++){
+    const p=chord[k]
+    note(p,time+k*.016,duration,volume,'sine',0,.18)
+    note(p+12,time+k*.017,duration*.82,volume*.14,'triangle',0,.22)
+  }
 }
 function score(mode,volume=1){
   if(!scoreBus)return
-  const target=mode&&mode!=='pause'?volume*.36:0
-  if(level!==target){level=target;fade(scoreBus,reading?0:level)}
+  const target=mode&&mode!=='pause'?Math.max(0,Math.min(1,volume))*.45:0
+  if(level!==target){level=target;fade(scoreBus,reading===true?0:reading==="guidance"?level*.16:level)}
   if(!mode){beat=0;nextBeat=0;return}
-  if(!target||ac.state!=='running'||reading)return
+  if(!target||ac.state!=='running'||reading===true)return
   const now=ac.currentTime
   if(nextBeat<now)nextBeat=now+.025
   while(nextBeat<now+.18){
-    const bar=(beat>>3)%8,j=beat%8,t=nextBeat,alt=beat>=64
+    const bar=(beat>>3)%chords.length,j=beat%8,t=nextBeat
     const boss=mode==='boss',danger=mode==='duel'||boss
-    const root=(boss?bassBoss:bass)[bar]
+    const step=boss?.24:danger?.30:.38, chord=chords[bar],root=chord[0]
     if(!j){
-      note(root,t,boss?1.5:2.0,.30,'triangle',0,.025)
-      flute(root+7,t,boss?1.2:1.75,.11)
-      if(!danger)flute(root+12,t,1.6,.055)
+      note(root-12,t,step*7.7,.19,'sine',0,.12)
+      strings(chord,t,step*7.7,danger?.091:.112)
     }
-    const mel=(alt?bellsB:bells)[bar][j]
-    if(mel!=null&&(danger||j%2===0||alt)){
-      guzheng(boss&&j%4===0?mel+12:mel,t,danger?.62:.92,danger?.18:.15)
-    }
-    // 探索轻柔五声伴奏拨弦
-    if(!danger&&(j===3||j===6)){
-      note(root+12+(j===6?7:0),t,.55,.065,'sine',0,.012)
-    }
-    // 战斗/首领战鼓点与低音律动
+    if(j===0||j===3||j===6)lyre(chord[1+(j===6?2:j===3?1:0)],t,step*2.7,.075)
+    const p=melody[bar][j]
+    if(p!=null)lyre(p,t,step*2.45,danger?.145:.134)
+    if(!danger&&j===4)note(root,t,step*3,.09,'sine',0,.10)
     if(danger){
-      if(j===0||j===3||j===6||(boss&&j===2))note(boss?45:47,t,.17,boss?.44:.36,'sine',36,.004)
-      if(j===4||(boss&&(j===1||j===5)))note(boss?54:52,t,.09,.18,'triangle',38,.003)
-      if(j%2)note(root+12,t,.18,boss?.14:.10,'triangle',0,.008)
+      // Soft cinematic percussion; avoid the old bright rapidly repeating beeps.
+      if(j===0||j===4||(boss&&(j===2||j===6)))note(36,t,.22,boss?.32:.22,'sine',28,.008)
+      if(j===2||j===6)note(45,t,.13,.115,'triangle',35,.012)
+      if(j%2===0||boss)note(root-12+(j===6?7:0),t,step*.87,boss?.16:.11,'triangle',0,.035)
+      if(boss&&j%2===1)lyre(chord[2]+12,t,step*.85,.068)
     }
-    beat=(beat+1)%128
-    nextBeat+=boss?.21:danger?.25:.34
+    beat=(beat+1)%(chords.length*8)
+    nextBeat+=step
   }
 }
 const PENTA=[523,587,659,784,880,1047,1175,1319,1568]
@@ -182,6 +184,6 @@ roar(k=1){noise(210,1.6,1.45*k,.9,{a:.12,to:90});tone(84/k,40,.95*k,.9,'sawtooth
 // 环境声：风、水、雨、岩浆打底，再随机来几声鸟叫、虫鸣、滴水、烟花
 const BASE={sand:[620,.17,330,.9,1],sea:[260,.32,90],lava:[150,.36,50],forest:[900,.06,400,.6,1],meadow:[700,.08,350,.7,1],snow:[480,.15,260,1,1],cave:[120,.2,30],ruins:[560,.1,280,.8,1],moon:[90,.13,20],city:[210,.16,60],town:[500,.05,200,.7,1],library:[160,.05,30],cloud:[640,.15,330,.8,1],lake:[340,.13,120],bamboo:[1300,.08,600,.7,1],ship:[300,.4,170],wall:[600,.17,330,.9,1]}
 const chirp=()=>{const f=rnd(4200,2600),n=2+Math.random()*3|0;for(let i=0;i<n;i++)tone(f*rnd(1.1,.92),f*rnd(1.35,.8),.022,rnd(.1,.05),'sine',i*rnd(.17,.1))},cricket=()=>{for(let i=0;i<5;i++)tone(4300,4350,.012,.035,'sine',i*.06)},drip=()=>tone(rnd(1500,900),rnd(2600,1900),.05,.09),pop=()=>{noise(700,.5,.25,.5,{type:'lowpass',to:90});for(let i=0;i<5;i++)noise(4200,2,.03,.05,{at:.25+rnd(.5)})},thunder=()=>noise(150,.5,.7,2.6,{type:'lowpass',a:.1,to:45}),gull=()=>tone(1500,950,.03,.35,'triangle'),wave=()=>noise(500,.5,.3,1.6,{type:'lowpass',a:.7,to:180}),hum=()=>noise(300,.7,.12,1.5,{a:.6,to:160})
-export function ambience(k,m){last=k?[k,m]:null;if(!ac)return;if(amb){const a=amb;clearInterval(a.h);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+1.2);setTimeout(()=>a.n.forEach(n=>n.stop()),1500);amb=null}if(!k)return;const B=[...(BASE[k]||BASE.forest)],rainy=m==='storm';if(rainy)B[0]=1500,B[1]=.3,B[2]=300,B[4]=1;const g=ac.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(B[1],ac.currentTime+2);g.connect(out);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();s.buffer=nb;s.loop=true;f.type=B[4]?'bandpass':'lowpass';f.frequency.value=B[0];f.Q.value=rainy?.3:B[3]||.6;l.frequency.value=.11;lg.gain.value=B[2];l.connect(lg).connect(f.frequency);s.connect(f).connect(g);s.start();l.start()
+export function ambience(k,m){last=k?[k,m]:null;if(!ac)return;if(amb){const a=amb;clearInterval(a.h);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+1.2);setTimeout(()=>a.n.forEach(n=>n.stop()),1500);amb=null}if(!k)return;const B=[...(BASE[k]||BASE.forest)],rainy=m==='storm';if(rainy)B[0]=1500,B[1]=.3,B[2]=300,B[4]=1;const g=ac.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(B[1]*.54,ac.currentTime+2);g.connect(out);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();s.buffer=nb;s.loop=true;f.type=B[4]?'bandpass':'lowpass';f.frequency.value=B[0];f.Q.value=rainy?.3:B[3]||.6;l.frequency.value=.11;lg.gain.value=B[2];l.connect(lg).connect(f.frequency);s.connect(f).connect(g);s.start();l.start()
  const nt=m==='night'||m==='dusk',E=[];if(['forest','meadow','bamboo','lake','town','ruins','wall'].includes(k)&&!rainy)E.push(nt?cricket:chirp,nt?cricket:chirp);if(k==='cave')E.push(drip);if(k==='ship'){E.push(wave,wave);if(!rainy)E.push(gull)}if(rainy)E.push(thunder);if(k==='city')E.push(hum);if(k==='town'&&m==='night')E.push(pop,pop);if(k==='sea')E.push(()=>tone(rnd(190,120),rnd(330,90),.06,rnd(2.4,1.2)));const h=E.length?setInterval(()=>{if(Math.random()<.34&&!document.hidden)E[Math.random()*E.length|0]()},900):0;amb={g,n:[s,l],h}}
 

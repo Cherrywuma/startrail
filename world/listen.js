@@ -1,8 +1,9 @@
 import {sayClip,stopSay,unlock,quietForVoice} from './snd.js'
 
-let seq=0, cancelSpeech
+let seq=0, cancelSpeech, voiceKind=null, lastCueText="", lastCueAt=0
 export function hush(){
   seq++
+  voiceKind=null
   stopSay()
   cancelSpeech?.()
   quietForVoice(false)
@@ -35,11 +36,12 @@ function speak(text,lang,rate){
     }catch{finish(false)}
   })
 }
-export async function say(x,rate=1,systemFirst=false){
+export async function say(x,rate=1,systemFirst=false,kind="lesson"){
   hush()
+  voiceKind=kind
   const id=seq
   try{unlock()}catch{}
-  quietForVoice(true)
+  quietForVoice(true,kind)
   try{
     const clips=(x.c||[]).filter(Boolean)
     for(const url of clips.length?clips:[null]){
@@ -53,9 +55,22 @@ export async function say(x,rate=1,systemFirst=false){
     }
     return id===seq
   }finally{
-    if(id===seq)quietForVoice(false)
+    if(id===seq){voiceKind=null;quietForVoice(false)}
   }
 }
+
+// Short, fast and non-blocking game instructions. Academic listening always wins.
+// Calls from animation loops are deduplicated, and callers can manually replay.
+export function announce(text,{force=false,rate=1.65,lang="zh-CN"}={}){
+  text=String(text??"").replace(/<[^>]*>/g,"").replace(/[·→]/g,"，").replace(/BOSS/gi,"首领").replace(/\s+/g," ").trim()
+  if(!text||voiceKind==="lesson")return Promise.resolve(false)
+  const now=Date.now()
+  if(!force&&text===lastCueText&&now-lastCueAt<8500)return Promise.resolve(false)
+  lastCueText=text;lastCueAt=now
+  return say({tts:text,ttsLang:lang==="en-US"?"en-US":"zh-CN"},Math.max(1.25,Math.min(1.9,rate)),true,"guidance")
+}
+export function stopAnnouncement(){if(voiceKind==="guidance")hush()}
+export function resetAnnouncements(){stopAnnouncement();lastCueText="";lastCueAt=0}
 
 // Retrying from a tap also satisfies mobile browsers that block autoplay.
 export function attachListening(x,normal,slow,gate=()=>{},status=normal,failed=()=>{}){

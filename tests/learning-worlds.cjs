@@ -36,7 +36,7 @@ test('new learning route uses isolated grade-specific storage and does not repla
  const hub=read('world/hub.js'),world=read('world/learning-world.js'),html=read('world/index.html')
  a.match(hub,/learningEntry\(sub\)/);a.match(hub,/visitLearning\(l.sub,l.tier\)/);a.match(hub,/visitPort/);a.match(hub,/visitIsles/)
  a.match(world,/startrail.learning.'\+GRADE.id/);a.match(world,/isResting\(\)/);a.match(world,/独立验证/)
- a.match(html,/learning.css\?v=learn4/);a.match(html,/hub.js\?v=hai1/)
+ a.match(html,/learning.css\?v=learn4/);a.match(html,/hub.js\?v=campaign1/)
 })
 test('deterministic shuffled cards maintain every unique ID and never return identity',()=>{
  for(let seed=0;seed<100;seed++){const x=shuffle(5,seed);a.deepEqual([...x].sort(),[0,1,2,3,4]);a.notDeepEqual(x,[0,1,2,3,4])}
