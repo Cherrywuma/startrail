@@ -23,3 +23,10 @@
  #haiHud.jh-field .hai-quest{top:56px;padding:4px 6px}
 }
 body.force-land #haiHud.jh-field #jhSkill{top:64px;right:16px}
+#jhCrates{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(115px + env(safe-area-inset-bottom));width:min(238px,57vw);font-size:12px;background:#0b2036ed;padding:9px;border-radius:14px;color:#fff;pointer-events:auto;text-align:center}
+#jhCrates small{display:block;color:#fdd688}
+#jhCrates div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:5px 0}
+#jhCrates button{background:#276281;border:1px solid #75e7f4;border-radius:8px;color:white;min-height:38px}
+#haiHud:has(#jhCrates:not([hidden])) #haiAction{display:none}
+@media(orientation:landscape){#jhCrates{bottom:12px}}
+body.force-land #jhCrates{bottom:12px}

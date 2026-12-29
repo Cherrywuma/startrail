@@ -9,7 +9,7 @@ export const slot=(grade,id)=>'startrail.jianghan.1.'+grade+'.'+id
 export function restore(data){
  const d=data||{},leader=Object.hasOwn(leaders,d.leader)?d.leader:'zhaoyun'
  return {leader,ally:d.ally!==leader&&Object.hasOwn(allies,d.ally)?d.ally:Object.keys(allies).find(k=>k!==leader),
- last:Number.isInteger(d.last)&&d.last>=0&&d.last<3?d.last:null,stage:clamp(d.stage,2),leg:clamp(d.leg,3),mask:clamp(d.mask,7),route:['bridge','ridge'].includes(d.route)?d.route:'',
+ last:Number.isInteger(d.last)&&d.last>=0&&d.last<3?d.last:null,stage:clamp(d.stage,2),leg:clamp(d.leg,3),mask:clamp(d.mask,7),dock:clamp(d.dock,63),route:['bridge','ridge'].includes(d.route)?d.route:'',
  order:d.order===true,assisted:d.assisted===true,passed:d.passed===true,written:d.written===true,
  mistakes:clamp(d.mistakes,99999),time:Math.max(0,Number(d.time)||0),wins:clamp(d.wins,99999),complete:d.complete===true}
 }
