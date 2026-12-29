@@ -898,7 +898,7 @@ let need=true
 function sim(dt){T+=dt;if(mode==='play')tick(dt);const act=mode==='play',pl={x:P.x,y:P.y+1.65+P.jumpY-P.crouchK*.62,z:P.z};for(const f of[...F.foes])f.update(dt*D.sp,pl,act);for(const b of barriers){if(b.dead)continue;b.core.rotation.y+=dt*2.1;b.core.position.y=1.72+Math.sin(T*3.2)*.14;b.hurt=Math.max(0,(b.hurt||0)-dt*5);b.wall.material.opacity=.22+.08*Math.sin(T*4)+b.hurt*.38;b.g.position.x=b.x+(b.hurt>0?Math.sin(T*70)*.1*b.hurt:0)}for(const c of crates){if(c.dead)continue;c.gem.rotation.y+=dt*2.4;c.gem.position.y=1.12+Math.sin(T*3.5+c.z)*.08}if(act){F.stepShots(dt,pl);rockets(dt);meteors(dt);stepWaves(dt);if(wardG){wardG.children[1].rotation.y+=dt*1.5;const h=F.ward.hp/F.ward.max;wardG.children[2].material.opacity=.15+h*.35;wardG.children[1].material.emissiveIntensity=.25+h}}
  PT.step(dt,{yaw:P.yaw,on:act&&!!fight,foes:F.foes,k:1+.8*(PK.pet||0),lv:lvOf('p',save.pet),hit:(f,n,c)=>damage(f,n,c),heal:n=>{if(P.hp>=P.max)return false;P.hp=Math.min(P.max,P.hp+n);hud();return true}});FX.step(dt,W.renderer.domElement.height);AFX.step(dt);turn*=Math.exp(-dt*9);shake*=Math.exp(-dt*8);P.y+=(height(P.x,P.z)-P.y)*Math.min(1,dt*14)}
 // 写字、暂停的时候 3D 画面完全不画，手机只管写字和按钮
-function loop(n){requestAnimationFrame(loop);const gap=n-last;if(gap<13)return;const raw=Math.min(.1,gap/1000);last=n;if(!W.zone||isResting()||mode==='pause'||mode==='load'||mode==='end'||mode==='panel'&&!need&&!W.quality.dirty){if(W.zone&&mode!=='play'&&mode!=='watch')S.score('pause',0);return}need=false;W.quality.dirty=0
+function loop(n){requestAnimationFrame(loop);const gap=n-last;if(gap<13)return;const raw=Math.min(.1,gap/1000);last=n;if(mode==='story')return;if(!W.zone||isResting()||mode==='pause'||mode==='load'||mode==='end'||mode==='panel'&&!need&&!W.quality.dirty){if(W.zone&&mode!=='play'&&mode!=='watch')S.score('pause',0);return}need=false;W.quality.dirty=0
  if(mode==='play'||mode==='watch'){const ml=MUSIC_LV[musicLv()];S.score(boss?'boss':fight?'duel':'explore',mode==='watch'?ml*.7:ml)}else S.score('pause',0)
  let fdt=raw*slow
  if(hitStop>0){hitStop=Math.max(0,hitStop-raw);fdt*=0.14}
@@ -1036,7 +1036,7 @@ function pause(){if(mode!=='play')return;mode='pause';S.score('pause',0);sheet(`
 const leave=()=>{location.href='./'+location.search+'#'+(lv.day?'day':lv.ex?'exam':lv.sub+'/'+lv.id);location.reload()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 // 手机切到后台太久，会把 3D 画面收走。能自己恢复就接着打，恢复不了就请孩子点一下，从这一段重新开始
-let gone=0;gl.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(gone);gone=setTimeout(()=>{if(!W.zone||mode==='end')return;hush();closeMic();panel(false);mode='pause';sheet('<h1 class="s">画面断开了</h1><p>手机切到后台太久，就会这样。答过的题都记着，点一下就能接着打。</p><button class="gold" id="bk2">回去接着打</button>','mid');$('#bk2').onclick=()=>leave()},2500)});gl.addEventListener('webglcontextrestored',()=>{clearTimeout(gone);need=true;W.resize()})
+let gone=0;gl.addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode==='story')return;clearTimeout(gone);gone=setTimeout(()=>{if(!W.zone||mode==='end')return;hush();closeMic();panel(false);mode='pause';sheet('<h1 class="s">画面断开了</h1><p>手机切到后台太久，就会这样。答过的题都记着，点一下就能接着打。</p><button class="gold" id="bk2">回去接着打</button>','mid');$('#bk2').onclick=()=>leave()},2500)});gl.addEventListener('webglcontextrestored',()=>{clearTimeout(gone);need=true;W.resize()})
 // ───── 剧情对话：点一下看下一句，也会自己往下放 ─────
 const WHO=isG2?{h:()=>[HERO[hero].n,img(hero)],m:()=>['小星芽',G2_PET_ART.sprout_guide],y:()=>['泡泡猫头鹰老师',G2_PET_ART.owl_guide],v:()=>['迷糊云大王',G2_PET_ART.cloud_king],b:()=>[lv?.b[1]||'',''],n:()=>['','']}:{h:()=>[HERO[hero].n,img(hero)],m:()=>['小墨','h/p_ink.webp'],y:()=>['云笈先生','h/p_owl.webp'],v:()=>['遗忘之王　空寂','h/void.webp'],b:()=>[lv?.b[1]||'',''],n:()=>['','']}
 async function talk(L,key,bg){if(!L?.length)return;const d=$('#dlg');I.fire=false;fb.classList.remove('dn');J.x=J.y=0;$('#hud').classList.add('talk');d.className=bg?'on bg':'on';guard(d,350);d.style.backgroundImage=bg?`linear-gradient(#050a1e44,#050a1ed8),${isG2?(G2_BANNER[lv?.sub]||G2_BANNER.zh):`url(m/${bg}.webp)`}`:'';let skip=false;const cl=L.map((_,i)=>`s/${key}${i}.mp3`);prefetch(cl)
@@ -1122,6 +1122,17 @@ async function drill(l,k,list){unlock();lv={...l,dr:1,isWrongDrill:!k};diff=0;D=
 // ───── 开始 ─────
 let ready=false,restPrev=null
 initRest({onLock(){I.fire=false;J.x=J.y=0;fb?.classList.remove('dn');hush();S.score('pause',0);ambience();restPrev=mode;if(mode==='play')mode='pause'},onUnlock(){if(restPrev==='play'&&mode==='pause')mode='play';restPrev=null;if(W.zone&&Z&&mode==='play')ambience(Z.k,Z.m);need=true}})
-hub.init({sheet,$,$$,S,unlock,start,tale,talk,examLv,drill,std,show,svg:k=>svg(k)})
+async function roamStory(options){
+ const l=LV.find(x=>!x.fin&&x.sub===options.sub&&x.tier===options.unit);if(!l)return options.onTask()
+ mode='story';M.style.display='none';$('#hud').classList.remove('on');I.fire=false;J.x=J.y=0;hush();S.score('pause',0)
+ if(typeof avatar!=='undefined'&&avatar?.g)avatar.g.visible=false
+ if(A.view?.hold)A.view.hold.visible=false
+ const leave=(fn)=>{mode='load';M.style.display='';fn()}
+ try{
+  const {exploreStory}=await import('./learning-overworld.js?v=learn3')
+  await exploreStory({...options,level:l,onTask:()=>leave(options.onTask),onExit:()=>leave(options.onExit)})
+ }catch(err){console.error(err);leave(options.onTask)}
+}
+hub.init({sheet,$,$$,S,unlock,start,tale,talk,examLv,drill,std,show,roamStory,svg:k=>svg(k)})
 ;(async()=>{const [a,b,c]=location.hash.slice(1).split('/'),l=LV.find(x=>x.id===(b||a));const pkCode=new URLSearchParams(location.search).get('pk');if(pkCode)hub.open('pk',pkCode);else if(l)detail(l,c===undefined?undefined:+c);else hub.open(a);window.__up?.();history.replaceState(null,'',location.pathname+location.search);await W.assets();ready=true;requestAnimationFrame(loop)})().catch(e=>{sheet('<h1 class="s">打不开</h1><p>这台手机的浏览器不支持 3D，请换 Safari 或 Chrome 再试。</p><button class="dim" onclick="location.href=\'../\'">回星痕远征</button>','mid');console.error(e)})
 window.__w={get cur(){return curX},hub,pushRevengeItem,AFX,fireChargeWave,doSlide,arm:id=>{arm();A.equip(id);syncAvatarWeapon();arms()},drill,upg:raise,get deal(){return deal},health,P,F,A,W,FX,LV,save,get mode(){return mode},set mode(v){mode=v},get lv(){return lv},get fight(){return fight},get boss(){return boss},get encs(){return encs},get barriers(){return barriers},get crates(){return crates},get waves(){return waves},get comboN(){return comboN},get thirdPerson(){return thirdPerson},setCam,get avatar(){return avatar},syncAvatarWeapon,doMelee,toggleCrouch,doJump,dash,hitBarrier,smashCrate,spawnWave,openPrintSheet,collectSessionWrongItems,collectAllWrongItems,get PK(){return PK},get exam(){return exam},get D(){return D},enter,quiz,ult,start,I,J,get log(){return log},S,shoot,finish,spawn,wardUp,talk,perk}

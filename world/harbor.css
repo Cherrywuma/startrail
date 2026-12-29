@@ -25,3 +25,11 @@
 #harbor details button{margin-top:5px}
 #menu button.portEntry{background:linear-gradient(115deg,#116768,#1c496b);border:1px solid #68dcce;color:white;font-size:17px;font-weight:bold;border-radius:14px;width:100%;padding:12px}
 #menu .portEntry small{display:block;color:#d0ebe9;font-size:13px;margin-top:3px}
+#harbor .harbor-story{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #8bc2cc65;border-radius:15px;padding:8px 10px;background:#18394d;margin:5px 0;color:#f4fbff}
+#harbor .harbor-cast{display:flex;align-items:flex-end;flex-shrink:0;height:90px}
+#harbor .harbor-cast img{height:90px;width:54px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 3px #091c2d88)}
+#harbor .harbor-cast img+img{height:76px;width:44px;margin-left:-9px}
+#harbor .harbor-story b{display:block;color:#b7e9d8}
+#harbor .harbor-story p{margin:2px 0;font-size:14px;line-height:1.5}
+#harbor .harbor-story small{font-size:12px;margin:0;color:#ffe5a1}
+@media(orientation:landscape) and (max-height:540px){#harbor .harbor-cast{height:60px}#harbor .harbor-cast img{height:60px;width:38px}#harbor .harbor-cast img+img{height:50px;width:31px}#harbor .harbor-story p{font-size:12px}}

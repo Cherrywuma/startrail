@@ -20,14 +20,14 @@ const nav=k=>`<nav>${NAV.map(([i,n,d])=>`<button data-n="${i}" aria-pressed="${i
 let total=0;const allN=()=>total||=LV.filter(l=>!l.fin).reduce((n,l)=>n+mastery(l)[1],0)
 const top=()=>{const r=rank();return`<div class="top"><button data-n="grow" aria-label="养成"><img src="${img(hero)}" alt=""></button><div><b>${r.n}</b><small>点亮考点 ${lit()} / ${allN()}</small>${bars2(lit(),r.next?r.next[0]:allN())}</div><div class="top-r"><button class="gr-btn" id="grBtn" aria-label="切换年级和科目">${GRADE.short} ▾</button><em>✦ ${save.dust}</em></div></div>`}
 const learningReady=(sub)=>['2a','5a'].includes(GRADE.id)&&(sub==='math'||sub==='zh'||sub==='en')
-const learningEntry=(sub,u=0)=>learningReady(sub)?`<button class="learnEntry" data-n="learn${sub}${u||''}">${u?'情境操作 · 第 '+u+' 单元':'知识行动世界 · 全单元'}<small>自主选择场景 · 实际操作 · 独立检验</small></button>`:''
+const learningEntry=(sub,u=0)=>learningReady(sub)?`<button class="learnEntry" data-n="learn${sub}${u||''}">${u?'情境操作 · 第 '+u+' 单元':'名将剧情远征 · 全单元'}<small>原角色登场 · 不同世界的故事与任务</small></button>`:''
 async function visitLearning(sub,u=0){
  save.sub=sub;keep()
  sheet('<button class="dim" id="lwBack">‹ 返回地图</button><p>正在准备场景…</p>','port')
  const anchor=$('#lwBack');anchor.onclick=()=>map(sub)
  try{
-  const {learningWorld}=await import('./learning-world.js?v=learn2')
-  if(anchor.isConnected)learningWorld(sheet,()=>map(sub),sub,u,S)
+  const {learningWorld}=await import('./learning-world.js?v=learn3')
+  if(anchor.isConnected)learningWorld(sheet,()=>map(sub),sub,u,S,C.roamStory)
  }catch(err){
   console.error(err);if(!anchor.isConnected&&!$('#learn-world'))return
   sheet('<p>场景暂时无法加载，请稍后重试。</p><button class="gold" id="lwBack">返回地图</button>','port')
@@ -57,7 +57,7 @@ async function visitPort(){
  const anchor=$('#portBack')
  anchor.onclick=()=>map('math')
  try{
-  const {harbor}=await import('./harbor.js?v=port1')
+  const {harbor}=await import('./harbor.js?v=learn3')
   if(anchor.isConnected)harbor(sheet,()=>map('math'))
  }catch(err){
   console.error(err)
