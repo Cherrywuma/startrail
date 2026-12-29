@@ -1,4 +1,6 @@
-import {dock} from './harbor-view.js?v=port1'
+import {dock} from './harbor-view.js?v=learn3'
+import {protagonist,mentor} from './learning-character.js?v=learn3'
+import {story,harborBeats} from './learning-story.js?v=learn3'
 import {missions,task,project,silhouette,count,equal,judge} from './harbor-rules.js?v=port1'
 const key='startrail.harbor.5a.1'
 const btn=(op,s,on=false)=>`<button data-act="${op}" class="${on?'lit':''}">${s}</button>`
@@ -10,15 +12,17 @@ export function harbor(sheet,exit){
  let book={done:[],practice:[],variant:0,records:{}},warning=''
  try{const data=JSON.parse(localStorage.getItem(key));if(data?.records&&Array.isArray(data.done)&&Array.isArray(data.practice))book=data}catch{}
  function save(){try{localStorage.setItem(key,JSON.stringify(book))}catch{warning='本机无法保存，请先在本页练习。'}}
- sheet('<div id="harbor"><header></header><div class="water"><canvas aria-label="拖动转向，轻点移动或装箱"></canvas><div id="sign"></div></div><section></section></div>','port')
+ sheet('<div id="harbor"><header></header><div class="harbor-story"></div><div class="water"><canvas aria-label="拖动转向，轻点移动或装箱"></canvas><div id="sign"></div></div><section></section></div>','port')
  const root=document.getElementById('harbor'),$=s=>root.querySelector(s),body=$('section'),sign=$('#sign')
  let t,b,ink,values,field=0,add=1,split=false,finished=false,help=false,attempted=false,free=true,coins=0,review=false
+ const arc=story('5a','math',8),player=protagonist(),npc=mentor(arc,player)
+ function sceneStory(line,chapter='故事序章'){const e=$('.harbor-story');e.innerHTML='<div class="harbor-cast"><img src="'+player.front+'" alt="'+player.name+'"><img src="'+npc.front+'" alt="'+npc.name+'"></div><div><small>'+chapter+' · '+arc.title+'</small><b>'+npc.name+'：</b><p>'+line+'</p></div>'}
  const game=dock($('canvas'),pick,n=>{coins=n;sign.textContent=['','找到航海图！从上面数占地，每摞只算一格。','找到望远镜！从前面看，前后重叠只看最高的一摞。','物资收齐！右面图左边是前排，右边是后排。'][n]})
  function header(label){
   $('header').innerHTML=btn('exit','‹ 地图')+'<b>'+label+'</b>'+btn('free','逛码头')
  }
  function roam(){
-  root.parentNode.parentNode.scrollTop=0;free=true;root.className='roam';header('失落的机械港')
+  root.parentNode.parentNode.scrollTop=0;free=true;root.className='roam';header('失落的机械港');sceneStory(arc.incident+' '+harborBeats[0])
   const suggested=missions.findIndex((_,i)=>!book.done.includes(i))
   game.look('自由');game.paint([1,2,1,1,1,0])
   sign.textContent='点空地开叉车 · 拖动转向 · 物资 '+coins+'/3'
@@ -30,7 +34,7 @@ export function harbor(sheet,exit){
   root.parentNode.parentNode.scrollTop=0
   t=task(i,book.variant);free=false;finished=help=attempted=review=split=false;add=1;field=0
   b=t.start.slice();ink=silhouette(t.a,t.dirs[0]).map(()=>0);values=['','']
-  root.className=t.type==='exam'?'exam':'job';header((i+1)+' · '+t.name)
+  root.className=t.type==='exam'?'exam':'job';header((i+1)+' · '+t.name);sceneStory(harborBeats[i],'第 '+(i+1)+' 幕')
   game.look('立体');game.paint(b);sign.textContent=t.title
   draw();root.parentNode.parentNode.scrollTop=0
  }
@@ -90,14 +94,14 @@ export function harbor(sheet,exit){
   if(exam)book.variant=(book.variant+1)%4
   save()
   if(exam){
-   finished=true
+   finished=true;if(!error)sceneStory(arc.end,'最终救援完成');else sceneStory('还差最后一次独立调度，先看清两种装法，稍后再试。','终幕复盘')
    const base=a.filter(Boolean).length
    draw((error||'首答正确，货轮可以出发了！')+`<br>底层 ${base} 箱。每列只加高一摞，最少 ${base}＋${count(lo)-base}＝${count(lo)} 箱。每个位置都加到本列上限，最多 ${base}＋${count(hi)-base}＝${count(hi)} 箱。`)
   }else if(error){
    const correction=type==='count'?' 共 '+count(a)+' 箱。':type==='draw'?' 正确轮廓'+pixels(silhouette(a,dirs),dirs==='上'?a.length/2:project(a,dirs).length):''
    sign.textContent=error;draw(error+correction+' '+t.hint)
   }else{
-   finished=true;sign.textContent='✓ 货单已验收'
+   finished=true;sign.textContent='✓ 货单已验收';sceneStory(i===11?arc.end:'本幕已经完成。'+harborBeats[Math.min(11,i+1)],'故事推进')
    draw('完成！'+t.hint+(book.practice.includes(i)?' 这次有帮助，稍后再独立试一次。':''))
   }
   body.querySelector('.cargoMsg')?.scrollIntoView({block:'nearest'})

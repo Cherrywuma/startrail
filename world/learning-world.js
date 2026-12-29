@@ -1,18 +1,24 @@
-import {route,shuffle,check,initial,recordResult} from './learning-rules.js?v=learn2'
-import {extras,evidence,recallAnswer,audioFor,cleanText} from './learning-bank.js?v=learn2'
+import {route,shuffle,check,initial,recordResult} from './learning-rules.js?v=learn3'
+import {extras,evidence,recallAnswer,audioFor,cleanText} from './learning-bank.js?v=learn3'
 import {GRADE} from './grades.js'
 import {isResting} from './rest.js'
 import {say,hush} from './listen.js'
-import {district} from './learning-scene.js?v=learn2'
-import {mathScene} from './learning-math-scene.js?v=learn2'
+import {district} from './learning-scene.js?v=learn3'
+import {mathScene} from './learning-math-scene.js?v=learn3'
+import {story,beat,nextBeat} from './learning-story.js?v=learn3'
+import {protagonist,mentor} from './learning-character.js?v=learn3'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const keysMap={zh:'语文',en:'英语',math:'数学'}
 const storage='startrail.learning.'+GRADE.id+'.1'
 function persistRead(){try{const x=JSON.parse(localStorage.getItem(storage));if(x&&typeof x==='object'&&!Array.isArray(x))return x}catch{}return {}}
-export function learningWorld(sheet,exit,sub,first,S){
- let mini=null,workbench=null,wbMode=1,drag=null,dragEnded=0,book=persistRead(),unit=0,task=null,index=0,x=[],selection=-1,order=[],variant=0,attempted=false,assisted=false,finished=false,note='',verify=null,verifyX=[],verified=false,verifyAssist=false,verifyHeard=false,view='map',serial=0
- const units=GRADE.units[sub]
+export function learningWorld(sheet,exit,sub,first,S,roamStory){
+ let mini=null,follow=false,campaign=false,workbench=null,wbMode=1,drag=null,dragEnded=0,book=persistRead(),unit=0,task=null,index=0,x=[],selection=-1,order=[],variant=0,attempted=false,assisted=false,finished=false,note='',verify=null,verifyX=[],verified=false,verifyAssist=false,verifyHeard=false,view='map',serial=0
+ const units=GRADE.units[sub],player=protagonist()
+ const arcOf=u=>story(GRADE.id,sub,u)
+ const portrait=(p,c='')=>'<img class="lw-portrait '+c+'" src="'+esc(p.front)+'" alt="'+esc(p.name)+'">'
+ function dialogue(arc,heading,line,goal=''){const npc=mentor(arc,player);return '<div class="lw-cast">'+portrait(player,'lw-protagonist')+portrait(npc,'lw-mentor')+'</div><div class="lw-dialogue"><small>'+esc(arc.place)+' · '+esc(heading)+'</small><b>'+esc(npc.name)+'：</b><p>'+esc(line)+'</p>'+(goal?'<strong>'+esc(goal)+'</strong>':'')+'</div>'}
+ function suggested(){const L=allTasks(0),b=state();return Math.max(0,L.findIndex((_,i)=>!b.tasks[i]?.wins))}
  const stateKey=()=>sub+unit
  const state=()=>book[stateKey()]??={tasks:{},checks:{}}
  const allTasks=v=>{const r=route(GRADE.id,sub,unit,v);return [...(r?.tasks||[]),...extras(sub,unit)]}
@@ -22,27 +28,28 @@ export function learningWorld(sheet,exit,sub,first,S){
  const root=document.getElementById('learn-world'),$=s=>root.querySelector(s),main=$('main'),status=$('[role=status]')
  function head(title,right='任务地图'){ $('header').innerHTML=btn('exit','‹ 返回')+'<strong>'+esc(title)+'</strong>'+btn('map',right)}
  function notify(s){note=s;status.textContent=s}
- function stopAudio(){serial++;hush();mini?.close();mini=null;workbench?.close();workbench=null;wbMode=1;$('.lw-workbench').hidden=true}
- function sceneMap(stations,onVisit){
-  const board=document.createElement('div');board.className='lw-district';board.innerHTML='<canvas aria-label="点空地自由移动，点建筑进入任务"></canvas><small>点空地自由移动 · 点建筑靠近接单 · 下方也可直接选择</small>';main.prepend(board)
-  try{mini=district(board.querySelector('canvas'),stations,sub,onVisit)}catch{board.remove()}
+ function stopAudio(){serial++;hush();mini?.close();mini=null;workbench?.close();workbench=null;wbMode=1;follow=false;$('.lw-workbench').hidden=true}
+ function sceneMap(stations,onVisit,arc=null){
+  const board=document.createElement('div');board.className='lw-district';board.innerHTML='<canvas aria-label="点空地自由移动，点建筑进入任务"></canvas><div class="lw-mapcam"><small>点空地自由移动 · 点建筑靠近接单</small>'+btn('cameraFollow','跟随角色')+'</div>';if(arc&&main.querySelector('.lw-story-route'))main.querySelector('.lw-story-route').after(board);else main.prepend(board)
+  try{mini=district(board.querySelector('canvas'),stations,sub,onVisit,arc)}catch{board.remove()}
  }
- function titleOf(u){return route(GRADE.id,sub,u)?.name||('第 '+u+' 单元')}
- function routeMap(){stopAudio();view='map';unit=0;task=verify=null;note='';head(GRADE.short+' · '+keysMap[sub]+'行动世界');$('.lw-story').innerHTML='<span>✦</span><div><b>自由探索航线</b><small>先选择喜欢的地点，再接任务。不扣血、不锁关。独立验证在任务之后，随时可以休息。</small></div>'
- main.innerHTML='<div class="lw-atlas">'+units.map(u=>{let obj=route(GRADE.id,sub,u),b=book[sub+u]?.tasks||{},w=Object.values(b).filter(t=>t.wins).length;return btn('unit'+u,'<i>'+esc(obj?.icon||'🗺️')+'</i><span>'+u+' · '+esc(titleOf(u))+'</span><small>'+w+' 项任务已完成</small>','lw-island')}).join('')+'</div>'
- sceneMap(units.map(u=>({done:Object.values(book[sub+u]?.tasks||{}).some(t=>t.wins)})),i=>enter(units[i]))
+ function titleOf(u){return arcOf(u)?.title||route(GRADE.id,sub,u)?.name||('第 '+u+' 单元')}
+ function routeMap(){stopAudio();campaign=false;root.classList.remove('story-in-world');view='map';unit=0;task=verify=null;note='';head(GRADE.short+' · '+keysMap[sub]+'行动世界');$('.lw-story').innerHTML='<div class="lw-cast">'+portrait(player,'lw-protagonist')+'</div><div><b>'+esc(player.name)+' · 星河故事远征</b><small>每个世界都有不同的难题。操控名将去探索城市、山河或校园；接到委托后用知识亲手解决，不扣血、不锁关。</small></div>'
+ main.innerHTML='<div class="lw-atlas">'+units.map(u=>{let obj=route(GRADE.id,sub,u),b=book[sub+u]?.tasks||{},w=Object.values(b).filter(t=>t.wins).length;return btn('unit'+u,'<i>'+esc(obj?.icon||'🗺️')+'</i><span>'+u+' · '+esc(titleOf(u))+'</span><small>'+esc(arcOf(u)?.place||obj?.name)+' · '+w+' 幕完成</small>','lw-island')}).join('')+'</div>'
+ sceneMap(units.map(u=>({done:Object.values(book[sub+u]?.tasks||{}).some(t=>t.wins),arc:arcOf(u)})),i=>enter(units[i]))
  $('footer').innerHTML='<small>操作任务与原有题库练习分别保留；不影响角色、旧存档或错题。</small>';notify('')
  }
- function enter(u){stopAudio();unit=u;task=verify=null;view='unit';finished=false;note='';const r=route(GRADE.id,sub,u),list=allTasks(0),b=state()
- head(titleOf(u));$('.lw-story').innerHTML='<span>'+esc(r?.icon||'🗺️')+'</span><div><b>第 '+u+' 单元 · 场景任务</b><small>点亮每个场景，运用知识完成真正的操作。</small></div>'
+ function enter(u){stopAudio();campaign=false;root.classList.remove('story-in-world');unit=u;task=verify=null;view='unit';finished=false;note='';const r=route(GRADE.id,sub,u),list=allTasks(0),b=state(),arc=arcOf(u),w=list.filter((_,i)=>b.tasks[i]?.wins).length
+ head(titleOf(u));$('.lw-story').innerHTML=dialogue(arc,'故事序章',arc.incident,arc.beats[0])
  const total=evidence(sub,u),verifiedCount=total.filter(q=>b.checks[q.id]?.independent).length
- main.innerHTML='<div class="lw-places">'+list.map((t,i)=>{const q=b.tasks[i]||{};return btn('task'+i,'<i>'+(['🧭','🛠️','🌟','📜','🎒'][i%5])+'</i><span>'+esc(t.title)+'</span><small>'+ (q.needsReview?'↻ 下次再练':q.independent?'✓ 独立完成':q.wins?'完成过':'待探索')+'</small>','lw-place')}).join('')+'</div><section class="lw-report"><b>知识档案</b><small>原题库独立验证 '+verifiedCount+' / '+total.length+' 项（表达类仅自查）</small>'+btn('verify','进入独立验证','lw-gold')+btn('coverage','查看知识点记录')+'</section>'
- sceneMap(list.slice(0,8).map((t,i)=>({done:!!b.tasks[i]?.wins})),i=>begin(i))
+ main.innerHTML='<section class="lw-story-route"><b>'+esc(arc.place)+' · '+w+'/'+list.length+' 幕完成</b>'+btn('storyNext',w===list.length?'重返故事':'开始/继续故事','lw-gold')+'</section><div class="lw-places">'+list.map((t,i)=>{const q=b.tasks[i]||{};return btn('task'+i,'<i>'+(['🧭','🛠️','🌟','📜','🎒'][i%5])+'</i><span>第 '+(i+1)+' 幕 · '+esc(t.title)+'</span><small>'+ (q.needsReview?'↻ 下次再练':q.independent?'✓ 独立完成':q.wins?'完成过':'待探索')+'</small>','lw-place')}).join('')+'</div><section class="lw-report"><details><summary>家长 · 本篇知识目标</summary><small>'+esc(arc.goal)+'</small></details><b>知识档案</b><small>原题库独立验证 '+verifiedCount+' / '+total.length+' 项（表达类仅自查）</small>'+btn('verify','进入独立验证','lw-gold')+btn('coverage','查看知识点记录')+'</section>'
+ sceneMap(list.slice(0,8).map((t,i)=>({done:!!b.tasks[i]?.wins})),i=>begin(i),arc)
  $('footer').innerHTML=btn('map','回所有单元');notify('')
  }
- function begin(i){stopAudio();view='task';index=i;const r=state().tasks[i]||{};variant=r.next||0;task=allTasks(variant)[i];if(!task)return enter(unit)
+ function travel(i){const list=allTasks(0),t=list[i];if(!roamStory||!t)return begin(i);stopAudio();campaign=true;view='travel';roamStory({sub,unit,index:i,total:list.length,arc:arcOf(unit),task:t,onTask:()=>begin(i),onExit:()=>enter(unit)})}
+ function begin(i){stopAudio();root.classList.toggle('story-in-world',campaign);view='task';index=i;const r=state().tasks[i]||{};variant=r.next||0;task=allTasks(variant)[i];if(!task)return enter(unit)
  x=initial(task);selection=-1;order=shuffle(task.items?.length||task.pairs?.length||0,1707+unit*193+i*47+variant*211);attempted=false;assisted=!!r.needsReview&&!!r.pending;finished=false;note='';head(task.title,'所有单元')
- $('.lw-story').innerHTML='<span>'+esc(route(GRADE.id,sub,unit)?.icon||'📍')+'</span><div><b>'+esc(task.goal)+'</b><small>'+esc(task.source||'场景行动 · 通过操作完成委托')+'</small></div>'
+ const arc=arcOf(unit);$('.lw-story').innerHTML=dialogue(arc,'第 '+(index+1)+' 幕 · '+task.title,beat(arc,index,allTasks(0).length,task),task.goal)
  renderTask()
  }
  function cards(items,indices,op,used=()=>false){return '<div class="lw-cards">'+indices.map(i=>btn(op+i,'<span>'+esc(items[i])+'</span>',(used(i)?'lw-used ':'')+'lw-item')).join('')+'</div>'}
@@ -54,11 +61,11 @@ export function learningWorld(sheet,exit,sub,first,S){
   x[i]=next;update()
  }
  function workbenchUpdate(){
-  if(sub!=='math'||!['dial','collect'].includes(task.kind))return
+  if(!['dial','collect','sequence','pair'].includes(task.kind))return
   const box=$('.lw-workbench')
   if(!workbench){
-   box.hidden=false;box.innerHTML='<canvas aria-label="3D数学操作台，点模型放置或取回物资"></canvas><div class="lw-wb-actions"><small>'+(task.kind==='dial'?'轻点立体容器装卸，拖动库存至容器也可装货。':'点立体矿石收集或放回；下方保留文字操作。')+'</small>'+(task.kind==='dial'?btn('wbMode','模式：装入 ＋'):'')+'</div>'
-   try{workbench=mathScene(box.querySelector('canvas'),task,x,(i,d)=>adjust(i,d),i=>{if(finished||isResting())return;x=x.includes(i)?x.filter(j=>j!==i):[...x,i];update()})}catch{box.hidden=true;return}
+   box.hidden=false;box.innerHTML='<canvas aria-label="3D剧情行动台，点模型让主角行动"></canvas><div class="lw-wb-actions"><small>'+(task.kind==='dial'?'点击立体容器，主角会移动并装卸物资。':task.kind==='pair'?'点击场景位置，角色前往对应地点，随后交付正确物品或标签。':task.kind==='sequence'?'指挥角色按事件先后寻找线索；也可用下方事件牌。':'轻点立体物品，角色会前往收集或放回。')+'</small>'+(task.kind==='dial'?btn('wbMode','模式：装入 ＋'):'')+'</div>'
+   try{workbench=mathScene(box.querySelector('canvas'),task,x,(i,d)=>adjust(i,d),i=>{if(finished||isResting())return;if(task.kind==='pair'){selection=i;if(x[i]>=0)x[i]=-1}else{x=x.includes(i)?x.filter(j=>j!==i):[...x,i]}update()},arcOf(unit),order)}catch{box.hidden=true;return}
   }
   workbench.redraw(x)
  }
@@ -73,9 +80,9 @@ export function learningWorld(sheet,exit,sub,first,S){
   }else if(t.kind==='dial'){
    body=(t.stock===undefined?'':'<div class="lw-stock">🔶 物资池剩余 '+(t.stock-x.reduce((a,b)=>a+b,0))+' / '+t.stock+' · 拖到容器或点击＋取出，−退回</div>')+'<div class="lw-quantity">'+t.labels.map((label,i)=>'<section data-bin="'+i+'"><b>'+esc(label)+'</b>'+quantity(t,x[i],i)+'<div class="lw-count">'+btn('minus'+i,'−')+'<output>'+x[i]+'</output>'+btn('plus'+i,'＋')+'</div>'+((t.max?.[i]||0)>20?'<div class="lw-count">'+btn('minus10:'+i,'−10')+btn('plus10:'+i,'＋10')+'</div>':'')+'</section>').join('')+'</div>'
   }
-  main.innerHTML=body+(finished?'<div class="lw-done">✓ 委托已完成，'+(assisted||attempted?'本次为练习记录。':'本次为首次独立操作。')+'</div>':'<div class="lw-controls">'+btn('reset','重新整理')+btn('hint','向导提示')+btn('check','交付委托','lw-gold')+'</div>')
+  main.innerHTML=body+(finished?'<div class="lw-done"><b>剧情推进 · '+esc(task.title)+'</b><p>'+esc(nextBeat(arcOf(unit),index,allTasks(0).length,allTasks(0)[index+1]))+'</p><small>'+ (assisted||attempted?'本次为练习记录。':'本次为首次独立操作。')+'</small></div>':'<div class="lw-controls">'+btn('reset','重新整理')+btn('hint','向导提示')+btn('check','交付委托','lw-gold')+'</div>')
   if(sub==='en'&&!finished)main.insertAdjacentHTML('afterbegin',btn('listen','🔊 读任务指令','lw-voice'))
-  $('footer').innerHTML=btn('back','‹ 其他任务')+(finished?btn('again','再挑战一次')+btn('verify','独立验证 →','lw-gold'):'')
+  $('footer').innerHTML=btn('back','‹ 其他任务')+(finished?btn('again','再挑战一次')+(index<allTasks(0).length-1?btn('nextStory','下一幕 →','lw-gold')+btn('verify','独立验证'):btn('verify','独立验证 →','lw-gold')):'')
   notify(note)
  }
  function update(){notify('');renderTask()}
@@ -95,7 +102,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   return !!(q.t||q.ch?.L?.length||q.kind==='say')
  }
  function nextCheck(key=null){
-  stopAudio();view='verify';task=null;finished=false;verified=false;verifyAssist=false;verifyHeard=false;verifyX=[];note='';const b=state(),all=evidence(sub,unit)
+  stopAudio();root.classList.remove('story-in-world');view='verify';task=null;finished=false;verified=false;verifyAssist=false;verifyHeard=false;verifyX=[];note='';const b=state(),all=evidence(sub,unit)
   const candidates=key?all.filter(q=>q.id===key):[...all].sort((p,q)=>{const w=e=>{const z=b.checks[e.id];return z?.needsReview&&z.dueAt<=Date.now()?-1:z?.independent?3:z?.seen?2:0};return w(p)-w(q)})
   verify=null
   for(const e of candidates){try{const q=e.get(b.checks[e.id]?.tries||0);if(usable(q)){verify={e,q};break}}catch{}}
@@ -136,7 +143,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   verified=true;keep();renderVerify()
  }
  function coverage(){
-  stopAudio();view='coverage';head('知识点档案');$('.lw-story').innerHTML='<span>📚</span><div><b>题库覆盖与掌握分别显示</b><small>这里包括原题库中的全部知识点。场景任务只是代表性操作，并不等于已经掌握全部。</small></div>'
+  stopAudio();root.classList.remove('story-in-world');view='coverage';head('知识点档案');$('.lw-story').innerHTML='<span>📚</span><div><b>题库覆盖与掌握分别显示</b><small>这里包括原题库中的全部知识点。场景任务只是代表性操作，并不等于已经掌握全部。</small></div>'
   const all=evidence(sub,unit),groups={}
   for(const q of all)(groups[q.cat]??=[]).push(q)
   main.innerHTML=Object.entries(groups).map(([cat,qs])=>'<details class="lw-report"><summary>'+esc(cat)+' · '+qs.filter(q=>state().checks[q.id]?.independent).length+'/'+qs.length+'</summary>'+qs.map((q,i)=>btn('checkId:'+encodeURIComponent(q.id),'#'+(i+1)+' '+(state().checks[q.id]?.independent?'✓ 已验证':state().checks[q.id]?.selfCheck?'表达自查':'待验证'))).join('')+'</details>').join('')
@@ -147,10 +154,13 @@ export function learningWorld(sheet,exit,sub,first,S){
   const op=e.target.closest('[data-act]')?.dataset.act;if(!op||isResting()||Date.now()-dragEnded<180)return
   if(op==='exit'){stopAudio();return exit()}
   if(op==='map')return routeMap()
+  if(op==='cameraFollow'&&mini){follow=!follow;mini.setFollow(follow);e.target.closest('button').textContent=follow?'地图总览':'跟随角色';return}
   if(op==='back')return enter(unit)
   if(op.startsWith('unit'))return enter(+op.slice(4))
   if(op.startsWith('task'))return begin(+op.slice(4))
   if(op==='coverage')return coverage()
+  if(op==='storyNext')return travel(suggested())
+  if(op==='nextStory'&&finished)return travel(index+1)
   if(op==='verify')return nextCheck()
   if(op.startsWith('checkId:'))return nextCheck(decodeURIComponent(op.slice(8)))
   if(view==='verify'){
@@ -171,7 +181,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   if(op.startsWith('take')){const i=+op.slice(4);if(!x.includes(i))x.push(i);return update()}
   if(op.startsWith('remove')){x.splice(+op.slice(6),1);return update()}
   if(op.startsWith('untake')){x=x.filter(i=>i!==+op.slice(6));return update()}
-  if(op.startsWith('slot')){const i=+op.slice(4);selection=i;if(x[i]>=0)x[i]=-1;return update()}
+  if(op.startsWith('slot')){const i=+op.slice(4);selection=i;workbench?.visit?.(i);if(x[i]>=0)x[i]=-1;return update()}
   if(op.startsWith('label')){if(selection<0)return notify('先选择一个展台。');x[selection]=+op.slice(5);selection=x.findIndex(n=>n<0);return update()}
   const d=op.match(/^(plus|minus)(10:)?(\d+)$/)
   if(d)return adjust(+d[3],(d[1]==='plus'?1:-1)*(d[2]?10:1))

@@ -1,4 +1,4 @@
-import {languageTrail,curriculumKeys} from './learning-data.js?v=learn2'
+import {languageTrail,curriculumKeys} from './learning-data.js?v=learn3'
 const dial=(title,goal,labels,target,why,extra={})=>({kind:'dial',title,goal,labels,target,why,...extra})
 const seq=(title,goal,items,why)=>({kind:'sequence',title,goal,items,why})
 const pick=(title,goal,items,good,why)=>({kind:'collect',title,goal,items,good,why})

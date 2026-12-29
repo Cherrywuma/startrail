@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {isResting} from './rest.js'
+import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn3'
+import {story} from './learning-story.js?v=learn3'
 export function dock(canvas,onPick,onCollect){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
@@ -74,13 +76,14 @@ export function dock(canvas,onPick,onCollect){
   }
  }
  truck.position.set(0,0,4.7)
+ const profile=protagonist(),walker=makeActor(scene,profile,1.85),guide=makeActor(scene,mentor(story('5a','math',8),profile),2.05);walker.root.position.set(.94,0,4.7);guide.root.position.set(-5,0,3.3)
  for(const [x,z] of [[-4,4.6],[4.7,2.8],[-4.8,-2.8]]){
   const b=group(port);b.position.set(x,.75,z)
   box(b,0,0,0,.49,.49,.49,gold,.785);box(b,0,0,0,.22,.22,.59,white,.785);coins.push(b)
  }
  box(hook,0,2.5,0,.036,5,.036,dark);box(hook,0,.08,0,.51,.15,.44,gold)
  hook.visible=false
- let yaw=.47,pitch=.54,angle=.47,elev=.54,spread=0,play=true,prev=[],last=0,frame,drive=null,drag=null,fly=null,stack=[],width=0,height=0
+ let yaw=.47,pitch=.54,angle=.47,elev=.54,spread=0,play=true,viewName='自由',prev=[],last=0,frame,drive=null,drag=null,fly=null,stack=[],width=0,height=0
  const keys=new Set(),ray=new T.Raycaster()
  function paint(a,exploded=false,focus=-1){
   const w=a.length/2
@@ -109,7 +112,7 @@ export function dock(canvas,onPick,onCollect){
   prev=a.slice();spread=exploded?.42:0
  }
  function look(k){
-  play=k==='自由'
+  viewName=k;play=k==='自由'
   const p={自由:[.4,.62],立体:[.64,.56],前:[0,0],右:[Math.PI/2,0],左:[-Math.PI/2,0],上:[0,Math.PI/2]}[k]
   ;[angle,elev]=p
   drive=null;keys.clear()
@@ -178,6 +181,8 @@ export function dock(canvas,onPick,onCollect){
   }
   port.visible=play||pitch>.43
   truck.visible=play
+  walker.root.visible=play||viewName==='立体';guide.root.visible=play
+  if(play){walker.root.position.set(pos.x+.94,0,pos.z);walker.update(camera,drive?delta:null,now)}else{walker.root.position.set(-prev.length/4-1.0,0,1.35);walker.update(camera,fly?new T.Vector3(1,0,0):null,now)}guide.update(camera,null,now)
   coins.forEach(b=>{b.scale.setScalar(play?1:0)})
   for(const {g,j} of stack)g.position.y=.57+j*(1+spread)
   if(fly){
@@ -197,5 +202,5 @@ export function dock(canvas,onPick,onCollect){
   camera.updateProjectionMatrix();renderer.render(scene,camera)
  }
  frame=requestAnimationFrame(loop)
- return {paint,look,close(){cancelAnimationFrame(frame);ac.abort();port.children.forEach(o=>o.dispose?.());shape.dispose();mats.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss()}}
+ return {paint,look,close(){cancelAnimationFrame(frame);ac.abort();walker.close();guide.close();port.children.forEach(o=>o.dispose?.());shape.dispose();mats.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss()}}
 }

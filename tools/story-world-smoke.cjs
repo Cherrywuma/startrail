@@ -1,0 +1,13 @@
+// Optional real Chromium test for the original 3D story journey. Start the static site locally and use the same environment as learning-world-smoke.cjs.
+const {chromium}=require('playwright'),a=require('node:assert/strict')
+;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2}),errors=[]
+ p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource')&&!/WebSocket connection to/.test(m.text()))errors.push(m.text())})
+ await p.goto((process.env.BASE_URL||'http://127.0.0.1:8871')+'/world/?g=5a#learnzh3');await p.locator('[data-act=storyNext]').waitFor({timeout:20000});await p.locator('[data-act=storyNext]').click()
+ await p.locator('#story-explore').waitFor({timeout:30000});await p.waitForFunction(()=>!document.querySelector('#sxAuto').disabled,null,{timeout:40000});await p.waitForTimeout(800);let first=await p.locator('#story-explore header').textContent();console.log('stage1',first)
+ await p.locator('#sxJump').click();await p.locator('#sxAuto').click();await p.waitForFunction(()=>!document.querySelector('#sxTask').disabled,null,{timeout:16000});await p.locator('#sxTask').click();await p.locator('#learn-world .lw-workbench canvas').waitFor({timeout:10000});a.match(await p.locator('.lw-story').textContent(),/第 1 幕/)
+ for(let i=0;i<5;i++)await p.locator('[data-act=take'+i+']').click();await p.locator('[data-act=check]').click();a.match(await p.locator('.lw-done').textContent(),/剧情推进/)
+ await p.locator('[data-act=nextStory]').click();await p.locator('#story-explore').waitFor({timeout:30000});await p.waitForFunction(()=>!document.querySelector('#sxAuto').disabled,null,{timeout:40000});await p.waitForTimeout(500);const second=await p.locator('#story-explore header').textContent();a.notEqual(first,second);console.log('stage2',second);await p.locator('#sxExit').click();await p.locator('[data-act=storyNext]').waitFor({timeout:10000})
+ await p.goto((process.env.BASE_URL||'http://127.0.0.1:8871')+'/world/?g=2a&smoke=old#math/m1');await p.locator('#go').waitFor({timeout:20000});a.ok(await p.locator('.crew img').count());console.log('old adventure entry intact')
+ a.deepEqual(errors,[]);console.log('Full original world exploration, jump, NPC, task, next scene, existing adventure OK')
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

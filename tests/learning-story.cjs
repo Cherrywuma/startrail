@@ -1,0 +1,42 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {allStories,story,beat,nextBeat,cast,harborBeats}=require('../world/learning-story.js')
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')
+test('48 stories have distinct conflicts, goals, stages, places and landmark compositions',()=>{
+ const all=allStories();assert.equal(all.length,48)
+ for(const k of ['id','title','incident','goal'])assert.equal(new Set(all.map(x=>x[k])).size,48,k)
+ assert.equal(new Set(all.map(x=>x.motifs.join('/'))).size,48)
+ for(const a of all){
+  assert.ok(a.beats.length>=3);assert.equal(new Set(a.beats).size,a.beats.length)
+  assert.ok(a.incident.length>12&&a.goal.length>10&&a.end.length>10);assert.ok(a.motifs.length>=3)
+  const profile=cast(a.npc);for(const f of [profile.front,profile.back])assert.ok(fs.existsSync(path.join(__dirname,'../world',f)),f)
+  assert.equal(story(a.grade,a.sub,a.unit).id,a.id)
+  assert.equal(nextBeat(a,2,3),a.end)
+ }
+})
+test('five-grade factor route develops eight different events; harbor develops twelve',()=>{
+ const a=story('5a','math',6),b=Array.from({length:8},(_,i)=>beat(a,i,8));assert.equal(new Set(b).size,8)
+ assert.equal(harborBeats.length,12);assert.equal(new Set(harborBeats).size,12)
+})
+test('actual character and terrain reused for map, every practice mode, and harbor',()=>{
+ const ui=read('world/learning-world.js'),map=read('world/learning-scene.js'),scene=read('world/learning-math-scene.js'),port=read('world/harbor-view.js'),cast=read('world/learning-character.js')
+ assert.match(cast,/img\(hero\)/);assert.match(cast,/backImg\(hero\)/)
+ for(const x of [map,scene,port])assert.match(x,/makeActor\(/)
+ assert.match(map,/terrain\(scene,arc\)/);assert.match(scene,/terrain\(scene,arc/);assert.match(ui,/\['dial','collect','sequence','pair'\]/)
+ assert.match(ui,/nextStory/);assert.match(ui,/cameraFollow/);assert.match(port,/viewName==='立体'/)
+ assert.match(ui,/startrail.learning.'\+GRADE.id/);assert.match(read('world/harbor.js'),/startrail.harbor.5a.1/)
+})
+test('interactive artifacts correspond to the situation instead of repeating gem icons',()=>{
+ const {propKind}=require('../world/learning-props.js')
+ assert.equal(propKind('🎃 pumpkins',{}),'pumpkin');assert.equal(propKind('🧃 juice',{}),'drink')
+ assert.equal(propKind('小蝌蚪',{}),'frog');assert.equal(propKind('23',{motifs:['mine']}),'mineral')
+ assert.equal(propKind('📦 货箱',{}),'crate');assert.notEqual(propKind('🐰 rabbit',{}),propKind('🦒 giraffe',{}))
+})
+test('primary story path enters original full 3D level without combat or automatic question windows',()=>{
+ const ui=read('world/learning-world.js'),travel=read('world/learning-overworld.js'),main=read('world/main.js')
+ assert.match(ui,/storyNext.*travel\(suggested\(\)\)/)
+ assert.match(travel,/W\.setZone\(zone\)/);assert.match(travel,/level\.z\[zIndex\]/)
+ assert.match(travel,/walker=actor\(W\.scene/);assert.match(travel,/sxTask.*disabled/)
+ assert.match(travel,/arrived=d<2.8/);assert.ok(main.includes("if(mode==='story')return;"))
+ assert.match(main,/roamStory/);assert.doesNotMatch(travel,/keepRun\(|triggerStrike\(|quiz\(/)
+ assert.match(read('world/index.html'),/main\.js\?v=learn3/)
+})

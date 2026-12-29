@@ -2,7 +2,9 @@
 // No external art or audio; the map is made from original primitives.
 import * as T from 'three'
 import {isResting} from './rest.js'
-export function district(canvas,stations,theme,onVisit){
+import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn3'
+import {terrain,palette as terrainPalette} from './learning-terrain.js?v=learn3'
+export function district(canvas,stations,theme,onVisit,arc=null){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-7,7,5,-5,.1,80)
@@ -15,16 +17,17 @@ export function district(canvas,stations,theme,onVisit){
   if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.78}))
   const o=new T.Mesh(geo[shape],mats.get(color));o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o
  }
- const base=part(scene,'box',palette[0],0,-.4,0,13,.7,9)
- const floor=part(scene,'box',0x214e63,0,-.02,0,12.6,.1,8.6)
- for(let x=-6;x<=6;x++)part(scene,'box',0x38647b,x,.04,0,.04,.02,8.5)
+ const scenery=terrain(scene,arc),worldColor=arc?terrainPalette(arc)[1]:palette[0]
+ const base=part(scene,'box',worldColor,0,-.4,0,13,.7,9)
+ const floor=part(scene,'box',worldColor,0,-.02,0,12.6,.1,8.6)
+ for(let x=-6;x<=6;x++)part(scene,'box',0x657f83,x,.04,0,.04,.02,8.5)
  for(let z=-4;z<=4;z++)part(scene,'box',0x38647b,0,.04,z,12.5,.02,.04)
  const coords=[],targetMeshes=[],labels=[],n=stations.length,cols=Math.min(n,4),rows=Math.ceil(n/cols)
  for(let i=0;i<n;i++){
-  const col=i%cols,row=Math.floor(i/cols),x=(col-(cols-1)/2)*3.05,z=(row-(rows-1)/2)*2.65-.7
+  const col=i%cols,row=Math.floor(i/cols),variant=arc?[...arc.id].reduce((a,c)=>a+c.charCodeAt(0),0)%3:0,x=(col-(cols-1)/2)*3.05+(variant===1&&row%2?.22:0),z=(row-(rows-1)/2)*2.65-.7+(variant===2&&col%2?.28:0)
   coords.push(new T.Vector3(x,0,z))
   const g=new T.Group();g.position.set(x,0,z);scene.add(g)
-  const color=stations[i].done?0x5dce92:palette[1]
+  const sc=stations[i].arc?terrainPalette(stations[i].arc)[1]:arc?terrainPalette(arc)[0]:palette[1],color=stations[i].done?0x5dce92:sc
   part(g,'box',0x19394a,0,.13,0,2.55,.26,2.05)
   part(g,'box',color,0,.29,0,2.33,.14,1.86)
   // Thematic stage architecture: book pavilion, language kiosk, workshop tower.
@@ -45,17 +48,14 @@ export function district(canvas,stations,theme,onVisit){
   const badge=document.createElement('canvas');badge.width=64;badge.height=64;const ctx=badge.getContext('2d');ctx.fillStyle='#15334a';ctx.beginPath();ctx.arc(32,32,30,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b7eedb';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff3c9';ctx.font='bold 38px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),32,34)
   const texture=new T.CanvasTexture(badge),material=new T.SpriteMaterial({map:texture,depthTest:false});labels.push([texture,material]);const sprite=new T.Sprite(material);sprite.position.set(0,2.42,0);sprite.scale.set(.65,.65,1);g.add(sprite)
  }
- const actor=new T.Group();actor.position.set(0,.1,3.7);scene.add(actor)
- part(actor,'cyl',0x142c4b,0,.18,0,.62,.22,.62)
- part(actor,'sphere',0xffc96e,0,.54,0,.48,.6,.48)
- part(actor,'sphere',0xf2f7f8,0,.95,0,.38,.38,.38)
- part(actor,'box',0x9fcff4,0,.54,.33,.34,.41,.22)
+ const player=protagonist(),walker=makeActor(scene,player,2.55),guide=makeActor(scene,mentor(arc,player),2.2),actor=walker.root
+ actor.position.set(0,.08,3.7);guide.root.position.set(-4.95,.05,3.7)
  const marker=part(scene,'cyl',0x93eadc,0,.09,3.7,.6,.04,.6)
- let dest=actor.position.clone(),arrival=-1,frame,closed=false
+ let dest=actor.position.clone(),arrival=-1,frame,closed=false,follow=false
  const ray=new T.Raycaster(),pointer=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.08)
  function resize(){
   const w=canvas.clientWidth||300,h=canvas.clientHeight||185
-  renderer.setSize(w,h,false);const aspect=w/h,half=Math.max(5.5,7.25/aspect);cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;cam.position.set(0,13,13);cam.lookAt(0,0,0);cam.updateProjectionMatrix()
+  renderer.setSize(w,h,false);const aspect=w/h,half=follow?Math.max(2.9,4.1/aspect):Math.max(5.7,7.9/aspect);cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;cam.position.set(2.6,12,14);cam.lookAt(0,0,0);cam.updateProjectionMatrix()
  }
  function point(e){
   if(isResting())return;const r=canvas.getBoundingClientRect()
@@ -71,11 +71,12 @@ export function district(canvas,stations,theme,onVisit){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(w!==w0||h!==h0){w0=w;h0=h;resize()}
   if(!isResting()){
    const delta=Math.min(.05,(ms-last)/1000||.016),d=actor.position.distanceTo(dest)
-   if(d>.025){const step=Math.min(d,delta*7);actor.lookAt(dest.x,actor.position.y,dest.z);actor.position.lerp(dest,step/d)}
+   if(d>.025){const dir=new T.Vector3().subVectors(dest,actor.position);const step=Math.min(d,delta*7);actor.position.lerp(dest,step/d);walker.update(cam,dir,ms)}
    else if(arrival>=0){const i=arrival;arrival=-1;onVisit(i);if(closed)return}
   }
-  last=ms;renderer.render(scene,cam);frame=requestAnimationFrame(tick)
+  if(follow){const a=actor.position;cam.position.set(a.x+2.6,a.y+8,a.z+10);cam.lookAt(a.x,a.y+.6,a.z)}
+  if(actor.position.distanceTo(dest)<=.025)walker.update(cam,null,ms);guide.update(cam,null,ms);last=ms;renderer.render(scene,cam);frame=requestAnimationFrame(tick)
  }
- function close(){if(closed)return;closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('pointerup',point);for(const g of Object.values(geo))g.dispose();for(const m of mats.values())m.dispose();for(const [t,m] of labels){t.dispose();m.dispose()}renderer.dispose();renderer.forceContextLoss()}
- canvas.addEventListener('pointerup',point);resize();frame=requestAnimationFrame(tick);return{close}
+ function close(){if(closed)return;closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('pointerup',point);walker.close();guide.close();scenery.close();for(const g of Object.values(geo))g.dispose();for(const m of mats.values())m.dispose();for(const [t,m] of labels){t.dispose();m.dispose()}renderer.dispose();renderer.forceContextLoss()}
+ canvas.addEventListener('pointerup',point);resize();frame=requestAnimationFrame(tick);return{close,setFollow(v){follow=!!v;resize()}}
 }

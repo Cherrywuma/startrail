@@ -10,7 +10,7 @@ const click=async(a)=>p.locator('[data-act="'+a+'"]').first().click({timeout:500
 for(const [g,s,n] of [['2a','zh',9],['2a','en',8],['2a','math',6],['5a','zh',9],['5a','en',8],['5a','math',8]]){
  await go(g,s);assert.equal(await p.locator('.lw-island').count(),n)
  const us=await p.locator('.lw-island').evaluateAll(a=>a.map(x=>x.dataset.act))
- for(const u of us){await click(u);assert.ok(await p.locator('.lw-place').count()>=1,g+s+u);await click('task0');assert.ok(await p.locator('.lw-board,.lw-quantity').count()>0);await click('back');await click('map')}
+ for(const u of us){await click(u);assert.ok(await p.locator('.lw-place').count()>=1,g+s+u);await click('task0');assert.ok(await p.locator('.lw-board,.lw-quantity').count()>0);assert.ok(await p.locator('.lw-workbench canvas').isVisible());assert.equal(await p.locator('.lw-portrait').count(),2);await click('back');await click('map')}
  console.log('route',g,s,n)
 }
 await go('2a','en1');await click('task0');

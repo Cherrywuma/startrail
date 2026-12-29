@@ -36,10 +36,10 @@ test('new learning route uses isolated grade-specific storage and does not repla
  const hub=read('world/hub.js'),world=read('world/learning-world.js'),html=read('world/index.html')
  a.match(hub,/learningEntry\(sub\)/);a.match(hub,/visitLearning\(l.sub,l.tier\)/);a.match(hub,/visitPort/);a.match(hub,/visitIsles/)
  a.match(world,/startrail.learning.'\+GRADE.id/);a.match(world,/isResting\(\)/);a.match(world,/独立验证/)
- a.match(html,/learning.css\?v=learn2/);a.match(html,/hub.js\?v=learn2/)
+ a.match(html,/learning.css\?v=learn3/);a.match(html,/hub.js\?v=learn3/)
 })
 test('deterministic shuffled cards maintain every unique ID and never return identity',()=>{
  for(let seed=0;seed<100;seed++){const x=shuffle(5,seed);a.deepEqual([...x].sort(),[0,1,2,3,4]);a.notDeepEqual(x,[0,1,2,3,4])}
 })
 
-test('learn2 3D workbench shares state and preserves stock constraints',()=>{const ui=read('world/learning-world.js'),scene=read('world/learning-math-scene.js');a.match(ui,/mathScene\(/);a.match(ui,/adjust\(i,d\)/);a.match(ui,/task.stock/);a.match(scene,/redraw\(next\)/);a.match(scene,/pointerup/);a.match(scene,/isResting\(\)/);const t=route('2a','math',1,0).tasks[0];a.equal(t.stock,t.target.reduce((a,b)=>a+b,0));a.ok(route('5a','math',6,0).tasks.length>=8)})
+test('learn3 3D workbench shares state and preserves stock constraints',()=>{const ui=read('world/learning-world.js'),scene=read('world/learning-math-scene.js');a.match(ui,/mathScene\(/);a.match(ui,/adjust\(i,d\)/);a.match(ui,/task.stock/);a.match(scene,/redraw\(next\)/);a.match(scene,/pointerup/);a.match(scene,/isResting\(\)/);const t=route('2a','math',1,0).tasks[0];a.equal(t.stock,t.target.reduce((a,b)=>a+b,0));a.ok(route('5a','math',6,0).tasks.length>=8)})

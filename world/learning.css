@@ -85,3 +85,58 @@
  #learn-world .lw-workbench canvas{height:140px}
  #learn-world .lw-wb-actions{padding:3px;font-size:11px}
 }
+#learn-world .lw-cast{position:relative;flex:0 0 auto;display:flex;align-items:flex-end;gap:0;height:100px;min-width:78px}
+#learn-world .lw-portrait{width:62px;height:100px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 3px #051b2b80)}
+#learn-world .lw-portrait.lw-mentor{height:83px;width:49px;margin-left:-12px}
+#learn-world .lw-dialogue{min-width:0;text-align:left}
+#learn-world .lw-dialogue p{margin:2px 0 5px;color:#f0f8fd;font-size:14px;line-height:1.5}
+#learn-world .lw-dialogue strong{display:block;margin-top:5px;color:#ffe0a8;line-height:1.5}
+#learn-world .lw-story-route{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;background:#194456;border:1px solid #83bcd44a;border-radius:15px}
+#learn-world .lw-story-route b{color:#c2f1da;font-size:15px}
+#learn-world .lw-done p{margin:6px 0}
+#learn-world .lw-done small{color:#d1fade}
+@media(orientation:landscape) and (max-height:540px){
+ #learn-world .lw-cast{height:68px;min-width:55px}
+ #learn-world .lw-portrait{height:68px;width:43px}
+ #learn-world .lw-portrait.lw-mentor{height:58px;width:35px;margin-left:-8px}
+ #learn-world .lw-dialogue p{font-size:12px}
+ #learn-world .lw-dialogue strong{font-size:13px}
+ #learn-world .lw-story-route{padding:6px}
+}
+#learn-world .lw-mapcam{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px}
+#learn-world .lw-mapcam button{min-height:36px;padding:6px 9px;font-size:13px}
+#story-explore{position:fixed;inset:0;z-index:42;color:#f2faff;font:15px/1.45 system-ui,sans-serif;pointer-events:none;display:flex;flex-direction:column;padding:calc(36px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;text-shadow:0 2px 4px #000}
+#story-explore button{pointer-events:auto;touch-action:none;background:#152b46dd;border:1px solid #98d8d9aa;color:#effcff;font-weight:700;border-radius:12px;padding:10px;min-height:43px;width:auto;font-size:15px;white-space:normal}
+#story-explore button:disabled{opacity:.6}
+#story-explore header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#story-explore header>div{text-align:right;background:#091c33b8;border-radius:12px;padding:6px 10px}
+#story-explore header b,#story-explore header small{display:block}
+#story-explore header small{color:#ffdb97;font-size:12px}
+#story-explore .sx-dialog{display:flex;align-items:center;gap:8px;background:linear-gradient(100deg,#0c1c30de,#132d46b8);border:1px solid #aac4df66;border-radius:15px;padding:8px;margin:8px 0;max-width:520px}
+#story-explore .sx-dialog img{width:52px;height:86px;object-fit:contain;object-position:bottom}
+#story-explore .sx-dialog b{color:#a7e9d4}
+#story-explore .sx-dialog p{margin:3px 0;color:#f7fbff;line-height:1.45}
+#story-explore .sx-dialog small{color:#b4cfe8;font-size:12px}
+#story-explore .sx-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;margin-bottom:6px}
+#story-explore #sxDist{background:#081a2cbb;border-radius:13px;padding:7px 10px}
+#story-explore #sxAuto{font-size:13px;color:#ffe6a4}
+#story-explore #sxControls{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#story-explore #sxJoy{pointer-events:auto;touch-action:none;width:112px;height:112px;border:2px solid #a9c8eaaa;background:#0e254768;border-radius:50%;position:relative;display:grid;place-items:center;flex-shrink:0}
+#story-explore #sxJoy i{width:46px;height:46px;border-radius:50%;border:2px solid #c1e8e9;background:#7aafd6aa;box-shadow:0 4px 12px #0008}
+#story-explore .sx-steps{display:grid;gap:3px;justify-items:center}
+#story-explore .sx-steps button{min-width:37px;min-height:34px;padding:5px;font-size:12px}
+#story-explore .sx-steps>div{display:flex;gap:3px}
+#story-explore #sxTask{background:#b2d7cbd5;color:#102c3a;min-width:85px;min-height:62px}
+#story-explore.sx-near #sxTask{background:#ffd37c;color:#412608}
+@media(orientation:landscape) and (max-height:540px){
+ #story-explore{padding:calc(22px + env(safe-area-inset-top)) 9px 8px}
+ #story-explore .sx-dialog{max-width:360px;margin:4px 0;padding:5px;font-size:13px}
+ #story-explore .sx-dialog img{width:36px;height:60px}
+ #story-explore #sxJoy{width:80px;height:80px}
+ #story-explore #sxJoy i{width:34px;height:34px}
+ #story-explore header button{min-height:34px;padding:6px 9px}
+}
+#story-explore .sx-actions{display:grid;gap:6px}
+#story-explore #sxJump{min-height:38px;padding:7px 10px}
+#menu.port:has(.story-in-world){background:linear-gradient(#0c3046c9,#06182cf0)}
+#menu.port:has(.story-in-world) #learn-world .lw-story{backdrop-filter:blur(9px)}
