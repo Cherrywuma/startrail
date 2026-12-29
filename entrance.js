@@ -30,7 +30,7 @@
       if(key==='back')return back()
       if(!grade){if(Object.hasOwn(grades,key)){grade=key;draw()}return}
       if(!Object.hasOwn(subjects,key))return
-      const target=new URL('world/?g='+grade+'a&v=learn3#'+key,root)
+      const target=new URL('world/?g='+grade+'a&v=learn4#'+key,root)
       const reload=location.pathname===target.pathname&&location.search===target.search
       location.href=target.href
       if(reload)location.reload()

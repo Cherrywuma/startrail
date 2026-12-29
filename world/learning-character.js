@@ -1,7 +1,7 @@
 // Reuse the existing characters, outfits and original front/back artwork.
 import * as T from 'three'
 import {HERO,hero,img,backImg} from './meta.js'
-import {cast} from './learning-story.js?v=learn3'
+import {cast} from './learning-story.js?v=learn4'
 export function protagonist(){const h=HERO[hero];return {name:h.n,front:img(hero),back:backImg(hero),color:h.c}}
 export function mentor(arc,player=protagonist()){const npc=cast(arc?.npc);return npc.name===player.name||player.name.includes(npc.name)?cast(arc?.npc==='zhuge'?'zhaoyun':'zhuge'):npc}
 export function actor(parent,profile,height=2.2){

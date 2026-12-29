@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {isResting} from './rest.js'
-import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn3'
-import {story} from './learning-story.js?v=learn3'
+import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn4'
+import {story} from './learning-story.js?v=learn4'
 export function dock(canvas,onPick,onCollect){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))

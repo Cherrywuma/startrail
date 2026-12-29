@@ -3,7 +3,7 @@
 export function propKind(text,arc){
  const s=String(text).toLowerCase()
  const rules=[
-  [/🐸|青蛙|蝌蚪|frog/,'frog'],[/🐰|🐇|兔|rabbit/,'rabbit'],[/🐕|狗|dog/,'dog'],[/🐈|猫|cat/,'cat'],[/🐹|仓鼠|hamster/,'hamster'],[/🦒|长颈鹿|giraffe/,'giraffe'],[/🐻|熊|bear/,'bear'],[/🐒|猴|monkey/,'monkey'],[/🐯|虎|tiger/,'tiger'],
+  [/👩 阿姨|👨 叔叔|🧒 表兄妹|aunt|uncle|cousin/,'portrait'],[/🐸|青蛙|蝌蚪|frog/,'frog'],[/🐰|🐇|兔|rabbit/,'rabbit'],[/🐕|狗|dog/,'dog'],[/🐈|猫|cat/,'cat'],[/🐹|仓鼠|hamster/,'hamster'],[/🦒|长颈鹿|giraffe/,'giraffe'],[/🐻|熊|bear/,'bear'],[/🐒|猴|monkey/,'monkey'],[/🐯|虎|tiger/,'tiger'],
   [/🍎|苹果|apple/,'apple'],[/🍐|梨|pear/,'pear'],[/🎃|南瓜|pumpkin/,'pumpkin'],[/🥔|土豆|potato/,'potato'],[/🧃|果汁|juice/,'drink'],[/🥛|酸奶|yogurt/,'drink'],[/🥪|三明治|sandwich/,'sandwich'],[/🧁|蛋糕|cupcake|tart/,'cake'],
   [/🚢|🚤|船|boat|ferry/,'boat'],[/🚃|🚚|列车|矿车|车厢|车辆|train/,'cart'],[/📦|箱|盒|仓库/,'crate'],[/🪙|硬币|零钱|元角|coin/,'coin'],[/🎀|bow/,'gift'],[/🧦|socks|👟|shoes|🧥|sweater/,'cloth'],
   [/🪟|窗|window/,'window'],[/🚪|门|door/,'door'],[/🪑|桌|椅|desk|table|chair/,'chair'],[/📚|书|阅读|library|read|档案|诗卷/,'book'],[/🌳|🌲|树|松柏|林|forest/,'tree'],[/🌸|花|桂花|梅/,'flower'],[/🌾|稻|农田|播种|收获/,'wheat'],[/月亮|明月|moon|🌙/,'moon'],[/太阳|阳光|日出|sun/,'sun'],[/云|cloud|水汽|雾/,'cloud'],[/雪|冰|snow/,'snow'],[/灯|光|lantern|light/,'lantern'],
@@ -18,7 +18,8 @@ export function propKind(text,arc){
 export function makeProp(p,text,arc,part,color){
  const k=propKind(text,arc),add=(kind,c,x,y,z,w,h,d)=>part(p,kind,c,x,y,z,w,h,d)
  const gold=0xe9b969,white=0xffeed2,green=0x69b486,blue=0x72bce4,red=0xe8796f,wood=0x9e724d,dark=0x293d55
- if(['frog','rabbit','dog','cat','hamster','giraffe','bear','monkey','tiger'].includes(k)){
+ if(k==='portrait'){add('box',wood,0,.8,0,.94,1.22,.15);add('box',white,0,.8,.09,.8,1.08,.04);add('sphere',color,0,.96,.13,.32,.35,.08);add('sphere',color,0,.58,.13,.6,.44,.08);add('box',wood,0,.15,0,.1,.45,.13)}
+ else if(['frog','rabbit','dog','cat','hamster','giraffe','bear','monkey','tiger'].includes(k)){
   const c={frog:0x66c879,rabbit:0xfff0d7,dog:0xc08559,cat:0xf1be75,hamster:0xd6b591,giraffe:0xe2af53,bear:0x956d4e,monkey:0xa67e52,tiger:0xe79044}[k]
   add('sphere',c,0,.36,0,.65,.52,.7);add('sphere',c,0,k==='giraffe'?1.0:.68,.06,.52,.5,.52)
   if(k==='giraffe')add('cyl',c,0,.69,.05,.18,.68,.18)

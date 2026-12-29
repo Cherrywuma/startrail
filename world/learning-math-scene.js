@@ -3,9 +3,9 @@
 // calls the same handler. No grade save or global game score is changed here.
 import * as T from 'three'
 import {isResting} from './rest.js'
-import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn3'
-import {terrain,palette as terrainPalette} from './learning-terrain.js?v=learn3'
-import {makeProp,propKind} from './learning-props.js?v=learn3'
+import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn4'
+import {terrain,palette as terrainPalette} from './learning-terrain.js?v=learn4'
+import {makeProp,propKind} from './learning-props.js?v=learn4'
 const colors=[0x54d9c6,0x6ca8ff,0xffbd63,0xe478a9,0xb6ed75,0xae9bfb]
 export function mathScene(canvas,t,initial,onDelta,onSelect,arc=null,order=null){
  const renderer=new T.WebGLRenderer({canvas,antialias:true})

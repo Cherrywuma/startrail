@@ -26,7 +26,7 @@ async function visitLearning(sub,u=0){
  sheet('<button class="dim" id="lwBack">‹ 返回地图</button><p>正在准备场景…</p>','port')
  const anchor=$('#lwBack');anchor.onclick=()=>map(sub)
  try{
-  const {learningWorld}=await import('./learning-world.js?v=learn3')
+  const {learningWorld}=await import('./learning-world.js?v=learn4')
   if(anchor.isConnected)learningWorld(sheet,()=>map(sub),sub,u,S,C.roamStory)
  }catch(err){
   console.error(err);if(!anchor.isConnected&&!$('#learn-world'))return
@@ -57,7 +57,7 @@ async function visitPort(){
  const anchor=$('#portBack')
  anchor.onclick=()=>map('math')
  try{
-  const {harbor}=await import('./harbor.js?v=learn3')
+  const {harbor}=await import('./harbor.js?v=learn4')
   if(anchor.isConnected)harbor(sheet,()=>map('math'))
  }catch(err){
   console.error(err)
