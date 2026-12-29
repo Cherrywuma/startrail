@@ -1129,8 +1129,8 @@ async function roamStory(options){
  if(A.view?.hold)A.view.hold.visible=false
  const leave=(fn)=>{mode='load';M.style.display='';fn()}
  try{
-  const {exploreStory}=await import('./learning-overworld.js?v=learn3')
-  await exploreStory({...options,level:l,onTask:()=>leave(options.onTask),onExit:()=>leave(options.onExit)})
+  const {exploreStory}=await import('./learning-overworld.js?v=learn4')
+  await exploreStory({...options,level:l,onTask:()=>leave(options.onTask),onExit:()=>leave(options.onExit),onComplete:()=>leave(options.onComplete)})
  }catch(err){console.error(err);leave(options.onTask)}
 }
 hub.init({sheet,$,$$,S,unlock,start,tale,talk,examLv,drill,std,show,roamStory,svg:k=>svg(k)})

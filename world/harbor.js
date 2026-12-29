@@ -1,6 +1,6 @@
-import {dock} from './harbor-view.js?v=learn3'
-import {protagonist,mentor} from './learning-character.js?v=learn3'
-import {story,harborBeats} from './learning-story.js?v=learn3'
+import {dock} from './harbor-view.js?v=learn4'
+import {protagonist,mentor} from './learning-character.js?v=learn4'
+import {story,harborBeats} from './learning-story.js?v=learn4'
 import {missions,task,project,silhouette,count,equal,judge} from './harbor-rules.js?v=port1'
 const key='startrail.harbor.5a.1'
 const btn=(op,s,on=false)=>`<button data-act="${op}" class="${on?'lit':''}">${s}</button>`

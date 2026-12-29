@@ -2,8 +2,8 @@
 // No external art or audio; the map is made from original primitives.
 import * as T from 'three'
 import {isResting} from './rest.js'
-import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn3'
-import {terrain,palette as terrainPalette} from './learning-terrain.js?v=learn3'
+import {actor as makeActor,protagonist,mentor} from './learning-character.js?v=learn4'
+import {terrain,palette as terrainPalette} from './learning-terrain.js?v=learn4'
 export function district(canvas,stations,theme,onVisit,arc=null){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))

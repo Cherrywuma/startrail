@@ -74,6 +74,7 @@ export function story(grade,sub,u){return ({'2a':{zh:Z2,en:E2,math:M2},'5a':{zh:
 export function allStories(){return ['2a','5a'].flatMap(grade=>['zh','en','math'].flatMap(sub=>Array.from({length:sub==='zh'?9:sub==='en'?8:grade==='5a'?8:6},(_,i)=>({grade,sub,unit:i+1,...story(grade,sub,i+1)}))))}
 export function beat(arc,index,total,task=null){
  if(!arc)return ''
+ if(task?.scene)return task.scene
  if(arc.id==='factor-mine'){const stages=['过滤器只能通过质数矿石，先找出只有两个因数的编号。','仓库要核对每个可整除的零件规格，收集指定数全部因数。','三条运输线必须按3的倍数筛车，否则调度表会错乱。','合数矿石有额外因数，必须放入另一条分选线路。','奇数与偶数运输队走不同的轨道；把奇数车送到指定路线。','两辆相邻编号的矿车需要共同检修，找出它们的所有公因数。','两条节拍不同的生产线需要同步发车，找到下一个共同时间。','相邻齿轮同时复位时才能打开出口，计算两数的最小公倍数。'];return stages[index]||arc.end}
  if(index<arc.beats.length)return arc.beats[index]
  return '新的线索来自「'+(task?.title||'星图档案')+'」。'+(task?.source==='教材词汇库'?'辨认语言标签，才能让当地居民理解这项行动。':task?.source==='教材诗文库'?'把残缺诗文复原，让场景里的记忆重新连贯。':'用刚才得到的规律解决新的变化。')
