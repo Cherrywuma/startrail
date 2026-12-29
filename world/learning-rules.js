@@ -1,4 +1,4 @@
-import {languageTrail,curriculumKeys} from './learning-data.js?v=learn1'
+import {languageTrail,curriculumKeys} from './learning-data.js?v=learn2'
 const dial=(title,goal,labels,target,why,extra={})=>({kind:'dial',title,goal,labels,target,why,...extra})
 const seq=(title,goal,items,why)=>({kind:'sequence',title,goal,items,why})
 const pick=(title,goal,items,good,why)=>({kind:'collect',title,goal,items,good,why})
@@ -10,7 +10,8 @@ function mathTrail(unit,v){
  if(unit===1)return [
   bins('宝石船队','码头有 '+a+' 艘船，每船装 '+b+' 颗宝石。把货装好再发船。',a,b,a+' 个 '+b+' 相加：'+a+' × '+b+' = '+a*b+'。'),
   dial('车间补货','每托盘 '+b+' 件，'+a+' 盘。备好完整的货物数量。',['货物'],[a*b],a+' × '+b+' = '+a*b,{max:[36],icons:['📦'],tag:'件'}),
-  dial('口诀建筑','用 '+b+' 根积木搭一层，搭 '+a+' 层。',['每层积木','层数'],[b,a],b+' × '+a+' = '+a*b,{max:[6,6],icons:['🧱','🏢']})
+  dial('口诀建筑','用 '+b+' 根积木搭一层，搭 '+a+' 层。',['每层积木','层数'],[b,a],b+' × '+a+' = '+a*b,{max:[6,6],icons:['🧱','🏢']}),
+  dial('空车开出','码头有 '+a+' 艘空船，每艘装 0 件货。清空错误预装的货物。',['货物'],[0],a+'×0＝0。',{start:[3],max:[15],icons:['📦']})
  ]
  if(unit===2)return [
   bins('小动物分果子','把 '+a*b+' 个果子平均分给 '+a+' 只小动物。',a,b,a*b+' ÷ '+a+' = '+b+'，每只同样多。'),
@@ -32,7 +33,8 @@ function mathTrail(unit,v){
   return [
    dial('支付零钱','商品售价 '+a+' 元 '+b+' 角。用一元和一角硬币准备恰好的钱。',['一元','一角'],[a,b],a+' 元 '+b+' 角 = '+price+' 角。',{max:[9,9],icons:['🪙','🟡']}),
    dial('找零柜台','顾客付 '+(a+1)+' 元，商品 '+a+' 元 '+b+' 角。找回几角？',['一角硬币'],[pay-price],pay+' 角 - '+price+' 角 = '+(pay-price)+' 角。',{max:[10],icons:['🟡']}),
-   dial('进货小车','第一箱 '+price+' 件，第二箱 '+pay+' 件。合并装车，并按整十与个位整理。',['整十袋','散件'],[Math.floor(sum/10),sum%10],price+' + '+pay+' = '+sum+'，十位和个位分开算，满十进一。',{max:[15,9],icons:['📦','🔹']})
+   dial('进货小车','第一箱 '+price+' 件，第二箱 '+pay+' 件。合并装车，并按整十与个位整理。',['整十袋','散件'],[Math.floor(sum/10),sum%10],price+' + '+pay+' = '+sum+'，十位和个位分开算，满十进一。',{max:[15,9],icons:['📦','🔹']}),
+   dial('仓库退货','原有 '+pay+' 件货物，运走 '+b+' 件。按整十袋和散件重新整理剩余货物。',['整十袋','散件'],[Math.floor((pay-b)/10),(pay-b)%10],pay+'－'+b+'＝'+(pay-b)+'；个位不够减，从十位借一当十。',{max:[15,9],icons:['📦','🔹']})
  ]}
  if(unit===6){const total=a*b+r;return [
   dial('装箱调度','共有 '+total+' 件货，每箱 '+b+' 件。装满的箱和剩下的货放到不同区域。',['满箱','剩余'],[a,r],total+' ÷ '+b+' = '+a+'（箱）……'+r+'（件），余数小于除数。',{max:[8,b+1],icons:['📦','💎']}),
@@ -63,7 +65,8 @@ function extra5(unit,v){
  if(unit===4){const c=[125,75,85,135][v],total=c*b;return [
   job('燃料订单','每升燃料 '+c/100+' 元，购买 '+b+' 升。把总价按元和分配好。',['整元','零分'],[Math.floor(total/100),total%100],c+' 分×'+b+'＝'+total+' 分；小数点按单位换回元。',[20,99],['🪙','🟡']),
   job('平均灌装',total/100+' 升平均分给 '+b+' 个罐。每罐要多少百分之一升？',['百分之一升'],[c],total+'÷'+b+'＝'+c+'，即 '+c/100+' 升。',[150],['🛢️']),
-  job('运输安排','货物 '+(a*b+1)/10+' 吨，每车最多 '+b/10+' 吨。用最少车辆运完。',['车辆'],[a+1],'满载车辆为 '+a+' 辆，余料仍需一辆，采用进一法。',[15],['🚚'])
+  job('运输安排','货物 '+(a*b+1)/10+' 吨，每车最多 '+b/10+' 吨。用最少车辆运完。',['车辆'],[a+1],'满载车辆为 '+a+' 辆，余料仍需一辆，采用进一法。',[15],['🚚']),
+  job('精密称重','检修零件重 '+[0.077,0.125,0.036,0.208][v]+' 千克，电子秤需要输入克数。',['克数'],[[77,125,36,208][v]],'1 千克＝1000 克，所以乘 1000。小数位不能数错。',[250],['⚖️'])
  ]}
  if(unit===5)return [
   job('公平抽取','袋里总共 '+2*a+' 颗球；红蓝两队获胜机会相同。分配红球、蓝球。',['红球','蓝球'],[a,a],'颜色不同、大小相同的球数量相等时机会相同。',[20,20],['🔴','🔵']),
@@ -88,7 +91,12 @@ export function route(grade,sub,unit,v=0){
   return {name:'因数熔炉 · 数矿勘探',icon:'⛏️',tasks:[
    pick('筛选矿石','只把质数编号的矿石送进炉子。1 不是质数。',options.map(String),options.map((k,i)=>[2,3,5,7,11].includes(k)?i:-1).filter(i=>i>=0),'质数恰有 1 和它本身两个因数。1 只有一个因数。'),
    pick('因数集装箱','把 '+n+' 的全部因数放进箱中。',Array.from({length:n},(_,i)=>String(i+1)),Array.from({length:n},(_,i)=>i).filter(i=>n%(i+1)===0),'所有能整除 '+n+' 的正整数都是它的因数。'),
-   pick('三路矿车','从 '+a+' 开始的十辆车里，挑出 3 的倍数。',Array.from({length:10},(_,i)=>String(a+i)),Array.from({length:10},(_,i)=>i).filter(i=>(a+i)%3===0),'各个数位上的数之和是 3 的倍数，这个数就是 3 的倍数。')
+   pick('三路矿车','从 '+a+' 开始的十辆车里，挑出 3 的倍数。',Array.from({length:10},(_,i)=>String(a+i)),Array.from({length:10},(_,i)=>i).filter(i=>(a+i)%3===0),'各个数位上的数之和是 3 的倍数，这个数就是 3 的倍数。'),
+   pick('合数分选线','只收集 1～12 中的合数；1 不属于质数或合数。',options.map(String),options.map((k,i)=>[4,6,8,9,10,12].includes(k)?i:-1).filter(i=>i>=0),'合数除了 1 和本身以外还有其他因数。'),
+   pick('奇数运输队','把从 '+a+' 开始的十辆车里，编号为奇数的矿车分拣出来。',Array.from({length:10},(_,i)=>String(a+i)),Array.from({length:10},(_,i)=>i).filter(i=>(a+i)%2===1),'个位是 1、3、5、7、9 的数是奇数。其余整数是偶数。'),
+   pick('相邻号码检修','把相邻的 '+n+' 和 '+(n+1)+' 的全部公因数送到检修站。',options.map(String),[0],'相邻两个自然数的最大公因数是 1，因为任何公因数也整除它们的差 1。'),
+   dial('同步发车','两条生产线分别每 '+[4,6,8,9][v]+' 秒和 '+[8,12,16,18][v]+' 秒发一车。刚同时发车，设置下一次同发时刻。',['发车间隔（秒）'],[[8,12,16,18][v]],'一个数是另一个数的倍数，最小公倍数就是较大的数。',{max:[36],icons:['🚃']}),
+   dial('相邻齿轮','相邻的 '+[3,4,5,6][v]+' 齿与 '+[4,5,6,7][v]+' 齿齿轮同步复位，写出它们的最小公倍数。',['同步齿数'],[[12,20,30,42][v]],'相邻两个自然数互质，最小公倍数等于两数的乘积。',{max:[48],icons:['⚙️']})
   ]}
  }
  if(sub==='math'&&grade==='5a'&&unit>=1&&unit<=8)return {name:m5Names[unit-1],icon:['🧭','📊','📐','🛒','🔮','⛏️','⚙️','⚓'][unit-1],tasks:extra5(unit,v)}

@@ -1,27 +1,28 @@
-import {route,shuffle,check,initial,recordResult} from './learning-rules.js?v=learn1'
-import {extras,evidence,recallAnswer,audioFor,cleanText} from './learning-bank.js?v=learn1'
+import {route,shuffle,check,initial,recordResult} from './learning-rules.js?v=learn2'
+import {extras,evidence,recallAnswer,audioFor,cleanText} from './learning-bank.js?v=learn2'
 import {GRADE} from './grades.js'
 import {isResting} from './rest.js'
 import {say,hush} from './listen.js'
-import {district} from './learning-scene.js?v=learn1'
+import {district} from './learning-scene.js?v=learn2'
+import {mathScene} from './learning-math-scene.js?v=learn2'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const keysMap={zh:'语文',en:'英语',math:'数学'}
 const storage='startrail.learning.'+GRADE.id+'.1'
 function persistRead(){try{const x=JSON.parse(localStorage.getItem(storage));if(x&&typeof x==='object'&&!Array.isArray(x))return x}catch{}return {}}
 export function learningWorld(sheet,exit,sub,first,S){
- let mini=null,drag=null,dragEnded=0,book=persistRead(),unit=0,task=null,index=0,x=[],selection=-1,order=[],variant=0,attempted=false,assisted=false,finished=false,note='',verify=null,verifyX=[],verified=false,verifyAssist=false,verifyHeard=false,view='map',serial=0
+ let mini=null,workbench=null,wbMode=1,drag=null,dragEnded=0,book=persistRead(),unit=0,task=null,index=0,x=[],selection=-1,order=[],variant=0,attempted=false,assisted=false,finished=false,note='',verify=null,verifyX=[],verified=false,verifyAssist=false,verifyHeard=false,view='map',serial=0
  const units=GRADE.units[sub]
  const stateKey=()=>sub+unit
  const state=()=>book[stateKey()]??={tasks:{},checks:{}}
  const allTasks=v=>{const r=route(GRADE.id,sub,unit,v);return [...(r?.tasks||[]),...extras(sub,unit)]}
  function keep(){try{localStorage.setItem(storage,JSON.stringify(book))}catch{note+=' 本机无法保存进度。'}}
  function play(ok){try{ok?S?.get?.():S?.ui?.()}catch{}}
- sheet('<div id="learn-world" data-sub="'+sub+'"><header></header><div class="lw-story"></div><main></main><div role="status" aria-live="polite"></div><footer></footer></div>','port')
+ sheet('<div id="learn-world" data-sub="'+sub+'"><header></header><div class="lw-story"></div><div class="lw-workbench" hidden></div><main></main><div role="status" aria-live="polite"></div><footer></footer></div>','port')
  const root=document.getElementById('learn-world'),$=s=>root.querySelector(s),main=$('main'),status=$('[role=status]')
  function head(title,right='任务地图'){ $('header').innerHTML=btn('exit','‹ 返回')+'<strong>'+esc(title)+'</strong>'+btn('map',right)}
  function notify(s){note=s;status.textContent=s}
- function stopAudio(){serial++;hush();mini?.close();mini=null}
+ function stopAudio(){serial++;hush();mini?.close();mini=null;workbench?.close();workbench=null;wbMode=1;$('.lw-workbench').hidden=true}
  function sceneMap(stations,onVisit){
   const board=document.createElement('div');board.className='lw-district';board.innerHTML='<canvas aria-label="点空地自由移动，点建筑进入任务"></canvas><small>点空地自由移动 · 点建筑靠近接单 · 下方也可直接选择</small>';main.prepend(board)
   try{mini=district(board.querySelector('canvas'),stations,sub,onVisit)}catch{board.remove()}
@@ -46,8 +47,23 @@ export function learningWorld(sheet,exit,sub,first,S){
  }
  function cards(items,indices,op,used=()=>false){return '<div class="lw-cards">'+indices.map(i=>btn(op+i,'<span>'+esc(items[i])+'</span>',(used(i)?'lw-used ':'')+'lw-item')).join('')+'</div>'}
  function quantity(t,n,j){const limit=18,count=Math.min(n,limit);return '<div class="lw-pile" aria-hidden="true">'+Array.from({length:count},()=>'<span>'+esc(t.icons?.[j]||'🔹')+'</span>').join('')+(n>limit?'<small>＋'+(n-limit)+'</small>':'')+(n===0?'<small>空</small>':'')+'</div>'}
+ function adjust(i,d){
+  if(!task||finished||isResting())return
+  const min=task.min?.[i]||0,max=task.max?.[i]??20,next=Math.max(min,Math.min(max,x[i]+d))
+  if(task.stock!==undefined&&x.reduce((a,b)=>a+b,0)-x[i]+next>task.stock)return notify('库存不够了，先把其他容器中的物资退回。')
+  x[i]=next;update()
+ }
+ function workbenchUpdate(){
+  if(sub!=='math'||!['dial','collect'].includes(task.kind))return
+  const box=$('.lw-workbench')
+  if(!workbench){
+   box.hidden=false;box.innerHTML='<canvas aria-label="3D数学操作台，点模型放置或取回物资"></canvas><div class="lw-wb-actions"><small>'+(task.kind==='dial'?'轻点立体容器装卸，拖动库存至容器也可装货。':'点立体矿石收集或放回；下方保留文字操作。')+'</small>'+(task.kind==='dial'?btn('wbMode','模式：装入 ＋'):'')+'</div>'
+   try{workbench=mathScene(box.querySelector('canvas'),task,x,(i,d)=>adjust(i,d),i=>{if(finished||isResting())return;x=x.includes(i)?x.filter(j=>j!==i):[...x,i];update()})}catch{box.hidden=true;return}
+  }
+  workbench.redraw(x)
+ }
  function renderTask(){
-  const t=task;if(!t)return;let body=''
+  const t=task;if(!t)return;workbenchUpdate();let body=''
   if(t.kind==='sequence'){
    body='<div class="lw-board"><b>行动路线</b><div class="lw-slots">'+Array.from({length:t.items.length},(_,i)=>btn('remove'+i,x[i]===undefined?'· '+(i+1):esc(t.items[x[i]]),x[i]===undefined?'':'lw-filled')).join('')+'</div><small>依次点击或拖动物品，将它们送到行动路线。点击路线里的物品可撤回。</small></div>'+cards(t.items,order.filter(i=>!x.includes(i)),'take')
   }else if(t.kind==='collect'){
@@ -145,6 +161,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   }
   if(!task||view!=='task')return
   if(op==='again')return begin(index)
+  if(op==='wbMode'&&workbench&&!finished){wbMode=-wbMode;workbench.setMode(wbMode);e.target.closest('button').textContent=wbMode>0?'模式：装入 ＋':'模式：取回 −';return}
   if(op==='listen')return speak({tts:task.goal,ttsLang:'en-US'})
   if(op==='speakLabel'){const i=selection>=0?x[selection]:x.find(n=>n>=0);if(i>=0)return speak({tts:task.pairs[i][1],ttsLang:'en-US'});return notify('先为展台放一个标签。')}
   if(finished)return
@@ -157,7 +174,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   if(op.startsWith('slot')){const i=+op.slice(4);selection=i;if(x[i]>=0)x[i]=-1;return update()}
   if(op.startsWith('label')){if(selection<0)return notify('先选择一个展台。');x[selection]=+op.slice(5);selection=x.findIndex(n=>n<0);return update()}
   const d=op.match(/^(plus|minus)(10:)?(\d+)$/)
-  if(d){const i=+d[3],step=d[2]?10:1,min=task.min?.[i]||0,max=task.max?.[i]??20;let next=Math.max(min,Math.min(max,x[i]+(d[1]==='plus'?step:-step)));if(task.stock!==undefined&&x.reduce((a,b)=>a+b,0)-x[i]+next>task.stock)return notify('库存不够了，先把其他容器中的物资退回。');x[i]=next;return update()}
+  if(d)return adjust(+d[3],(d[1]==='plus'?1:-1)*(d[2]?10:1))
  })
  // Touch and mouse dragging supplement the tap controls; both use the same validator.
  root.addEventListener('pointerdown',e=>{
@@ -179,7 +196,7 @@ export function learningWorld(sheet,exit,sub,first,S){
   const target=document.elementFromPoint(e.clientX,e.clientY)
   if(current.act==='stock'){
    const bin=target?.closest('[data-bin]');if(!bin)return;const i=+bin.dataset.bin
-   if(x.reduce((a,b)=>a+b,0)<task.stock&&x[i]<(task.max[i]??20)){x[i]++;update()}else notify('物资池不足或容器已满。')
+   adjust(i,1)
   }else if(current.act.startsWith('label')){
    const slot=target?.closest('[data-act^=slot]');if(!slot)return;const i=+slot.dataset.act.slice(4),j=+current.act.slice(5)
    x[i]=j;selection=x.findIndex(n=>n<0);update()

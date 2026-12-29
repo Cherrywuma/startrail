@@ -73,3 +73,15 @@
  #learn-world .lw-pile{min-height:43px;margin:4px 0;font-size:16px}
  #learn-world .lw-district canvas{height:125px}
 }
+#learn-world .lw-workbench{border-radius:18px;overflow:hidden;border:1px solid #8abfc84d;background:#15364b}
+#learn-world .lw-workbench[hidden]{display:none}
+#learn-world .lw-workbench canvas{display:block;width:100%;height:clamp(190px,31dvh,310px);touch-action:none;cursor:crosshair}
+#learn-world .lw-wb-actions{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:6px 8px;text-align:left}
+#learn-world .lw-wb-actions button{min-height:36px;padding:6px 8px;font-size:13px;flex-shrink:0}
+@media(orientation:landscape) and (max-height:540px){
+ #learn-world:has(.lw-workbench:not([hidden])){grid-template-columns:44% 1fr}
+ #learn-world .lw-workbench{grid-column:1;grid-row:3}
+ #learn-world:has(.lw-workbench:not([hidden])) main{grid-column:2;grid-row:2/4}
+ #learn-world .lw-workbench canvas{height:140px}
+ #learn-world .lw-wb-actions{padding:3px;font-size:11px}
+}

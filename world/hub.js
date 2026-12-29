@@ -26,7 +26,7 @@ async function visitLearning(sub,u=0){
  sheet('<button class="dim" id="lwBack">‹ 返回地图</button><p>正在准备场景…</p>','port')
  const anchor=$('#lwBack');anchor.onclick=()=>map(sub)
  try{
-  const {learningWorld}=await import('./learning-world.js?v=learn1')
+  const {learningWorld}=await import('./learning-world.js?v=learn2')
   if(anchor.isConnected)learningWorld(sheet,()=>map(sub),sub,u,S)
  }catch(err){
   console.error(err);if(!anchor.isConnected&&!$('#learn-world'))return
