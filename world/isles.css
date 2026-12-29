@@ -1,0 +1,25 @@
+#isles{font:15px/1.45 system-ui;color:#edf9ff;text-align:center;display:grid;gap:7px;min-width:0}
+#isles header,#isles .line{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#isles header strong{font-size:18px}
+#isles button{border:1px solid #80ccdc44;background:#204968;border-radius:12px;font-size:15px;font-weight:650;min-height:42px;padding:6px 8px;color:#f6fcff;touch-action:manipulation;width:auto;min-width:0}
+#isles .line button{flex:1;padding:5px 0}
+#isles .line strong{flex:2}
+#isles button:active{background:#398d9c}
+#isles button.launch{background:#ffcd78;color:#372208}
+#isles canvas{display:block;touch-action:none;width:100%;height:clamp(176px,30dvh,305px);border-radius:18px}
+#isles .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#isles .choices button{padding:9px;background:linear-gradient(115deg,#175463,#1d385c)}
+#isles small,#isles .legend{display:block;color:#b5d9ef;font-size:13px}
+#isles .dial{margin:0 0 6px}
+#isles .brief{background:#102a40;padding:9px;border-radius:12px}
+#isles [role=status]{color:#ffdc8e;text-align:left}
+#isles [role=status]:empty{display:none}
+#menu .islesEntry{background:linear-gradient(120deg,#195083,#146653);margin-bottom:6px}
+@media(orientation:landscape) and (max-height:540px){
+ #menu.port:has(#isles) .in{max-width:950px}
+ #isles{grid-template-columns:44% 1fr}
+ #isles header{grid-column:1/-1}
+ #isles canvas{grid-area:2/1/5/2;height:55dvh}
+ #isles .legend{grid-area:5/1}
+ #isles .brief,#isles section,#isles footer,#isles [role=status]{grid-column:2}
+}
