@@ -83,7 +83,7 @@ async function sample(signal){
 export function voicePanel(box,task,resting){
  return new Promise(resolve=>{
   const controller=new AbortController(),signal=controller.signal
-  let misses=0,url='',audio,busy=false,heard=false,utterance
+  let step=0,split=false,misses=0,url='',audio,busy=false,heard=false,utterance
   box.innerHTML='<div class="tt"><b>补给站 · 口述</b><span>5 / 5</span></div><div class="card q tx"><p></p></div><p class="nt" aria-live="polite"></p><button class="gold">按下后说话</button><button class="dim" hidden>听示范</button><button class="dim" hidden>请家长复核 · 另录 8 秒</button><div></div><button class="dim">暂回现场 · 不领取</button>'
   const [mic,demo,parent,leave]=box.querySelectorAll('button'),msg=box.querySelector('.nt'),review=parent.nextElementSibling
   box.querySelector('p').textContent=task.prompt
@@ -101,8 +101,18 @@ export function voicePanel(box,task,resting){
    if(signal.aborted||resting())return exit(false)
    lock(false)
    if(matches(task,value)){msg.textContent='听到了「'+value+'」 · 已通过';lock(true);return setTimeout(()=>exit(!resting()),650)}
+   if(value&&split&&matches({parts:[task.parts[step]]},value)){
+    step++
+    if(step===task.parts.length){lock(true);msg.textContent='各个要点都说到了！';return setTimeout(()=>exit(!resting()),650)}
+    msg.textContent='这一点说对了！请说第 '+(step+1)+' 个要点。'
+    mic.textContent='说下一点';return
+   }
    misses++;heard ||= !!clean(value,task.en)
    msg.textContent=value?'听到了「'+value+'」。请补全关键内容，再说一次。参考答案：'+task.answer:'未听清，不计错。请检查麦克风权限或换支持语音识别的浏览器。'
+   if(value&&misses>=2&&task.parts?.length>1){
+    split=true
+    msg.textContent+=' 可以分开说，现在说第 '+(step+1)+' 个要点。'
+   }
    mic.textContent='重新回答'
    demo.hidden=!value||!window.speechSynthesis
    parent.hidden=misses<3||!heard||!window.MediaRecorder
@@ -110,7 +120,7 @@ export function voicePanel(box,task,resting){
   demo.onclick=()=>{
    if(busy)return
    utterance=new SpeechSynthesisUtterance(task.answer);utterance.lang=lang;utterance.rate=.8
-   lock(true);utterance.onend=utterance.onerror=()=>lock(false);window.speechSynthesis.speak(utterance)
+   lock(true);utterance.onend=utterance.onerror=()=>lock(false);try{window.speechSynthesis.speak(utterance)}catch{lock(false)}
   }
   parent.onclick=async()=>{
    if(busy||!heard||resting())return
