@@ -887,7 +887,10 @@ async function reload(){if(scripted()){P.ammo=Math.max(P.ammo,90);S.clack();hud(
 // ───── 流程 ─────
 const GEAR=['shot','staff','bow','rocket'];const cl=(x,z)=>clamp(x,pathX(z)-W.wide()+.2,pathX(z)+W.wide()-.2)
 function spawn(t,x,ahead,k){const z=P.z-ahead,f=F.spawn(t,cl(pathX(z)+x,z),z,k);f.ondie=()=>{stats.kills++;S.stone();S.boom(f.k>1?.9:.55);shake=Math.max(shake,.2);ug(7);if(PK.vamp)P.hp=Math.min(P.max,P.hp+6*PK.vamp);if(PK.boom){const p=f.pos();setTimeout(()=>blast(p,4.2,44*PK.boom,false,0xffb03a),90)}hud()};return f}
-async function enter(i){cancelGoalCue();goalCueText='';resetAnnouncements();closeGuide();if(scripted())hai?.clearStage();zi=i;Z=lv.z[i];ei=0;fight=null;boss=null;asking=false;wardOff();clearBarriers();clearCrates();clearWaves();AFX.clear();comboN=0;comboT=0;hitStop=0;waveCd=6;$('#combo')?.classList.remove('on');hz=0;mode='load';F.clearFoes();F.clearShots();if(lv.day){lv.sub=deal.sub=lv.subs[i];lv.tier=lv.tiers[i];lv.img=lv.imgs[i];PK.w=3*(PK.wall||0)}if(GRADE.rules.startShield>0)PK.w=Math.max(PK.w||0,GRADE.rules.startShield);cover(true,lv.zn[i],lv.day?`第 ${i+1} 间，一共 5 间`:lv.n+'　'+lv.t);await wait(60);if(W.gfx.want!=null)setQ(W.gfx.want);await W.preload(Z);W.setZone(Z);await warm(scripted()?['wolf','golem']:typesOf(i));encs=scripted()?[]:lv.day?[i>3?{z:-14,boss:1}:{z:-12,i}]:i<2?[{z:-13,i:i*2,q:i*2},{z:-39,i:i*2+1,q:i*2+1}]:[{z:-11,i:3,q:4,last:1},{z:-31,boss:1}];Object.assign(P,{x:pathX(3),z:3,yaw:0,pitch:.03,max:hpMax(hero)+40*(PK.hp||0),crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,chargeHold:false,chargeT:0,counterT:0,fovKick:0,slashT:0,slashCool:0,slashCombo:0,actT:0});P.hp=lv.day?Math.min(P.max,P.hp+25):Math.max(P.hp,P.max*.7);if(!supplying())P.ammo=Math.max(P.ammo,90);P.y=height(P.x,P.z);
+async function enter(i){cancelGoalCue();goalCueText='';resetAnnouncements();closeGuide();if(scripted())hai?.clearStage();zi=i;Z=lv.z[i];ei=0;fight=null;boss=null;asking=false;wardOff();clearBarriers();clearCrates();clearWaves();AFX.clear();comboN=0;comboT=0;hitStop=0;waveCd=6;$('#combo')?.classList.remove('on');hz=0;mode='load';F.clearFoes();F.clearShots();if(lv.day){lv.sub=deal.sub=lv.subs[i];lv.tier=lv.tiers[i];lv.img=lv.imgs[i];PK.w=3*(PK.wall||0)}if(GRADE.rules.startShield>0)PK.w=Math.max(PK.w||0,GRADE.rules.startShield);cover(true,lv.zn[i],lv.day?`第 ${i+1} 间，一共 5 间`:lv.n+'　'+lv.t);await wait(60);if(W.gfx.want!=null)setQ(W.gfx.want);await W.preload(Z);W.setZone(Z);await warm(scripted()?['wolf','golem']:typesOf(i));encs=scripted()?[]:lv.day?[i>3?{z:-14,boss:1}:{z:-12,i}]:i<2?[{z:-13,i:i*2,q:i*2},{z:-39,i:i*2+1,q:i*2+1}]:[{z:-11,i:3,q:4,last:1},{z:-31,boss:1}];
+ // Leave a stretch for movement, obstacles and crates between encounters.
+ if(supplying()&&i<2)encs=[{z:-23,i:i*2+(station.seed%2)}]
+ Object.assign(P,{x:pathX(3),z:3,yaw:0,pitch:.03,max:hpMax(hero)+40*(PK.hp||0),crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,chargeHold:false,chargeT:0,counterT:0,fovKick:0,slashT:0,slashCool:0,slashCombo:0,actT:0});P.hp=lv.day?Math.min(P.max,P.hp+25):Math.max(P.hp,P.max*.7);if(!supplying())P.ammo=Math.max(P.ammo,90);P.y=height(P.x,P.z);
  if(scripted()){
   pick.forEach(p=>scene.remove(p.g));pick=[];F.hard.v=.75;F.hard.boss=1
   buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);PT.equip(save.pet&&petOn(save.pet)?save.pet:null)
@@ -987,7 +990,7 @@ async function duel(e){
 async function encounter(e){
   fight=e;ei++;hz=0
   if(!exam&&(e.last||lv.day&&e.i===1)){e.m='q';return duel(e)}
-  const m=lv.mis[e.i]||'c',pool=lv.foes[zi],n=Math.min(7,3+(lv.tier>3?1:0)+(lv.tier>6?1:0)+(e.i===3?1:0)+D.add)
+  const m=lv.mis[e.i]||'c',pool=lv.foes[zi],n=supplying()?3:Math.min(7,3+(lv.tier>3?1:0)+(lv.tier>6?1:0)+(e.i===3?1:0)+D.add)
   e.m=m;S.roar(.9);shake=.35
   const w=Math.min(3.2,W.wide()+.4),fs=[],mk=(c,x,d,k)=>{if(c==='b')for(let i=0;i<3;i++)fs.push(spawn('bat',x+(i-1)*1.4,d+i));else fs.push(spawn(TYPE[c],x,d,k))}
   F.hard.v=(.86+lv.tier*.055)*(m==='h'?.8:1)*D.hp*(GRADE.rules.foeHpScale||1)
