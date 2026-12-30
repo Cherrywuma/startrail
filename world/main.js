@@ -18,7 +18,8 @@ import {SK,SID,TIER,tier,tierW,state,hint,upgrades,skOf,rec,flip} from './skill.
 import {HERO,hero,PET,HID,PID,img,backImg,petImg,peak,lvOf,hpMax,heroK,armK,DIFF,bkey,petOn,streakK,streak,today} from './meta.js'
 import * as PT from './pet.js'
 import {STORY,PRO,END} from './story.js'
-import {hub,detail,bars2} from './hub.js'
+import {hub,detail,bars2} from './hub.js?v=supply1'
+import {batch,oralTask,voicePanel} from './supply.js?v=supply1'
 import {openPrintSheet,collectSessionWrongItems,collectAllWrongItems} from './print-book.js'
 import {syncDailyRewards,recordClear,recordRevengeWin,pushRevengeItem,clearSessionRevenge,popRevengeItem,microTipOf} from './study-loop.js'
 import {createActionFx,buildChargeHalo} from './action-fx.js'
@@ -73,12 +74,16 @@ const bars=new Map;function foebars(){for(const [k,e]of bars)if(!F.foes.includes
 // ───── 原版战场的知识修炼：平时自由行动，守关者的护盾必须靠知识破解 ─────
 function soulHud(){
  const panel=$('#soulHud');if(!panel)return
+ $('#soulGuide').textContent=supplying()?'补给站 · '+(station.todo.length+(lv.sub==='math'?0:1))+' 题':'✧ 召唤仙师'
  const on=soulOn()&&mode==='play'&&!isResting()
  panel.hidden=!on
  const ready=soulReady(),loadBtn=$('#load');panel.style.visibility=on?'visible':'hidden'
  if(soulOn()){
   loadBtn.classList.toggle('on',!!ready&&on)
-  loadBtn.textContent=ready?'挑战知识护盾':''
+  if(supplying()){
+   loadBtn.classList.toggle('on',on&&(!!ready||P.ammo<A.cur.cost))
+   loadBtn.textContent='进入补给站'
+  }else loadBtn.textContent=ready?'挑战知识护盾':''
   $('#soulFill').style.width=(100*soul.spirit/120)+'%';$('#soulCount').textContent=soul.spirit
   $('#soulDebt').textContent=Object.keys(soul.pending).length?'待复练 '+Object.keys(soul.pending).length:''
   $('#soulPass').hidden=!on||!ready||!ready.soulWrong||ready===boss||!canDefer(soul,zi)
@@ -130,6 +135,11 @@ function nextSoulQuestion(f=null){
 function soulPrompt(q){return q.kind==='focus'?q.task.item.q:q.kind==='recall'?'完成本幕的教材词句记忆口令':textOnly(q.x.q||q.x.tip||q.x.zh||'完成本关知识口令')}
 function activateSoulGuard(f){
  if(!soulOn()||!f||f.dead||!f.sh||f.soulReady)return
+ if(supplying()){
+  f.soulReady=true
+  if(station.done===zi){f.soulReady=false;unlockSoulGuard(f);return}
+  goal('护盾挡路，点补给站，连过五题破盾');hud();return
+ }
  f.soulQuestion??=nextSoulQuestion(f);f.soulReady=true
  const p=soulProfiles()[0]
  toast('护盾显现 · '+stageTitle(lv,zi),p.name);goal('守关者知识护盾 · 准备后挑战')
@@ -149,8 +159,43 @@ function grantSoul(q,result){
  // Keep the learner's previous progress on incorrect answers; no reset of position or spirit.
  (save.soulReview??={})[lv.id]={...soul.pending};(save.soulCurriculum??={})[lv.id]=soulRecords;keep();hud();keepRun();return got
 }
+// One compulsory station per zone. Additional refills are voluntary.
+let station=null
+const supplying=()=>!!lv?.supply&&soulOn()
+async function supplyRound(){
+ soulBusy=asking=true;mode='panel';need=true;I.fire=false;J.x=J.y=0
+ fb.classList.remove('dn');S.freeze();panel(true);hush()
+ const box=$('#pan .in')
+ try{
+  const entries=inventory(lv),seed=station.seed
+  const list=batch(entries,lv.sub,seed)
+  while(station.todo.length){
+   const k=station.todo[0],x=list[k]
+   const passed=list.length-station.todo.length
+   const r=await choose(x,passed,5,'补给站 · '+lv.t,Array(passed).fill(true))
+   note(r,r.right);station.todo.shift()
+   if(!r.right)station.todo.push(k)
+   keepRun()
+  }
+  if(lv.sub!=='math'){
+   $('#pan').scrollTop=0
+   if(!await voicePanel(box,oralTask(entries,lv.sub,seed),isResting))return
+   if(isResting())return
+  }
+  station.done=zi;station.seed++;station.todo=stationSlots(lv)
+  P.ammo=280;P.hp=P.max;P.ult=100;soul.spirit=120
+  keepRun();S.get();toast('弹药、生命和技能已补满。本区护盾可以直接击破！')
+  const f=soulReady()
+  if(f){panel(false);await unlockSoulGuard(f)}
+  else goal('补给完成，继续前进，瞄准护盾连续射击')
+ }catch(err){console.error(err);toast('补给暂未完成，请重新打开补给站。')}
+ finally{hush();panel(false);mode='play';soulBusy=asking=false;P.inv=Math.max(P.inv,2);need=true;hud()}
+}
+function stationSlots(l){return l.sub==='math'?[0,1,2,3,4]:[0,1,2,3]}
+
 async function openSoul(withGuide=false){
  if(!soulOn()||mode!=='play'||asking||soulBusy||isResting())return
+ if(supplying())return supplyRound()
  const f=soulReady();let q=f?.soulQuestion||nextSoulQuestion()
  if(!q||q.kind!=='focus'&&!q.x)return
  soulBusy=asking=true;soulActiveQuestion=q;soulGuided=withGuide;mode='panel';need=true;I.fire=false;J.x=J.y=0;fb.classList.remove('dn');S.freeze();panel(true)
@@ -678,7 +723,7 @@ let proc=false;function damage(f,n,c,p,pwHint){if(f.dead)return;if(f.sh){f.sh.ma
 function bullet(spread,n,w=.022,pw=1){const o=camera.position.clone(),d=fwd(),t=aim(.22);if(t){const q=(!t.f.isBarrier&&t.f.core&&Math.random()<.42?t.f.core.getWorldPosition(new V3):t.f.pos()).sub(o).normalize();d.lerp(q,.98)}d.x+=rnd(spread,-spread);d.y+=rnd(spread,-spread);d.z+=rnd(spread,-spread);d.normalize();let b=null;for(const f of F.foes){const h=f.ray(o,d);if(h&&(!b||h.h<b.h))b={...h,f}}const bh=rayBarrier(o,d);if(bh&&(!b||bh.h<b.h))b={h:bh.h,bar:bh.b};const ch=rayCrate(o,d);if(ch&&(!b||ch.h<b.h))b={h:ch.h,cr:ch.c};let L=b?b.h:60;for(let s=2;s<L;s+=1.2){const x=o.x+d.x*s,z=o.z+d.z*s;if(o.y+d.y*s<height(x,z)){L=s;b=null;break}}const e=o.addScaledVector(d,L);FX.line(muzzlePos(),e,HERO[hero].c,w,.07);if(b?.cr){smashCrate(b.cr)}else if(b?.bar){hitBarrier(b.bar,pw,e,shotSeq);addCombo()}else if(b){FX.spark(e,b.w>1?9:5,b.f.sh?0x5ac8ff:[b.f.c,0xffe0b0],{v:5,s:.13,l:.35});damage(b.f,n*b.w*rnd(1.12,.9),b.w>1?'c':'',e,pw)}else if(L<60)FX.spark(e,3,0xe8c090,{v:3,up:1.5,s:.2,l:.4});return e}
 const rk=[];function blast(p,r,n,burn,c=0xff8a2c){FX.boom(p,c,r/4);S.boom(r/5);shake=Math.max(shake,.32);FX.shatter(p,A.model()&&stoneMat(),5,.2,6);for(const cr of[...crates])if(!cr.dead&&cr.pos.distanceTo(p)<r+1.2)smashCrate(cr);for(const b of[...barriers])if(!b.dead&&b.pos.distanceTo(p)<r+b.r)hitBarrier(b,2,b.pos,shotSeq);for(const f of[...F.foes]){const d=f.pos().distanceTo(p)-f.r*.6;if(d<r){damage(f,n*(1-.5*Math.max(0,d)/r),'f',f.pos(),2);if(burn&&!f.sh)f.burn=3.5}}}
 let sm;const stoneMat=()=>sm??=W.stone('metal',{color:0x8a7060,metalness:.1,roughness:.9})
-function shoot(){const w=A.cur;if(cool>0)return;if(P.ammo<w.cost){if(soulOn()||scripted()){P.ammo=Math.max(w.cost,18);cool=.48;S.clack();hud();return}else{cool=.35;S.clack();hud();return}}shotSeq++;cool=1/w.rate/(1+.22*(PK.rate||0));P.ammo-=w.cost;const tk2=w.sk?tier(w.sk):0,wk=w.sk?TIER[tk2].k:armK(w.id),recK=P.crouch?.55:1;A.view.kick=Math.min(.24,A.view.kick+w.kick);P.actT=Math.min(1,w.id==='fan'||w.id==='eye'||w.id==='staff'?1:.78);P.pitch=clamp(P.pitch+w.kick*.06*recK,-1.1,1.1);const c=w.sk?TIER[tk2].x:HERO[hero].c,o=camera.position
+function shoot(){const w=A.cur;if(cool>0)return;if(P.ammo<w.cost){if(supplying()){cool=.5;goal('弹药不足，点补给站完成一组题');hud();return}if(soulOn()||scripted()){P.ammo=Math.max(w.cost,18);cool=.48;S.clack();hud();return}else{cool=.35;S.clack();hud();return}}shotSeq++;cool=1/w.rate/(1+.22*(PK.rate||0));P.ammo-=w.cost;const tk2=w.sk?tier(w.sk):0,wk=w.sk?TIER[tk2].k:armK(w.id),recK=P.crouch?.55:1;A.view.kick=Math.min(.24,A.view.kick+w.kick);P.actT=Math.min(1,w.id==='fan'||w.id==='eye'||w.id==='staff'?1:.78);P.pitch=clamp(P.pitch+w.kick*.06*recK,-1.1,1.1);const c=w.sk?TIER[tk2].x:HERO[hero].c,o=camera.position
  const mz=()=>{const m=muzzlePos();FX.flash(m,0xffd9a0,w.id==='shot'?1.1:.62,.05);FX.flash(m,c,w.id==='shot'?1.7:.95,.07);const d=fwd();FX.spark(m,w.id==='shot'?10:3,[0xffe9b0,c],{v:1.4,dx:d.x*6,dy:0,dz:d.z*6,s:.07,l:.2,g:2})}
  if(w.id==='gun'){S.gun();bullet(.012*recK,w.dmg*wk,.022,1);mz();shake=Math.max(shake,.035*recK)}
  else if(w.id==='shot'){S.shot();for(let i=0;i<w.pel;i++)bullet(.052*recK,w.dmg*wk,.016,2);mz();shake=Math.max(shake,.16*recK)}
@@ -842,7 +887,7 @@ async function reload(){if(scripted()){P.ammo=Math.max(P.ammo,90);S.clack();hud(
 // ───── 流程 ─────
 const GEAR=['shot','staff','bow','rocket'];const cl=(x,z)=>clamp(x,pathX(z)-W.wide()+.2,pathX(z)+W.wide()-.2)
 function spawn(t,x,ahead,k){const z=P.z-ahead,f=F.spawn(t,cl(pathX(z)+x,z),z,k);f.ondie=()=>{stats.kills++;S.stone();S.boom(f.k>1?.9:.55);shake=Math.max(shake,.2);ug(7);if(PK.vamp)P.hp=Math.min(P.max,P.hp+6*PK.vamp);if(PK.boom){const p=f.pos();setTimeout(()=>blast(p,4.2,44*PK.boom,false,0xffb03a),90)}hud()};return f}
-async function enter(i){cancelGoalCue();goalCueText='';resetAnnouncements();closeGuide();if(scripted())hai?.clearStage();zi=i;Z=lv.z[i];ei=0;fight=null;boss=null;asking=false;wardOff();clearBarriers();clearCrates();clearWaves();AFX.clear();comboN=0;comboT=0;hitStop=0;waveCd=6;$('#combo')?.classList.remove('on');hz=0;mode='load';F.clearFoes();F.clearShots();if(lv.day){lv.sub=deal.sub=lv.subs[i];lv.tier=lv.tiers[i];lv.img=lv.imgs[i];PK.w=3*(PK.wall||0)}if(GRADE.rules.startShield>0)PK.w=Math.max(PK.w||0,GRADE.rules.startShield);cover(true,lv.zn[i],lv.day?`第 ${i+1} 间，一共 5 间`:lv.n+'　'+lv.t);await wait(60);if(W.gfx.want!=null)setQ(W.gfx.want);await W.preload(Z);W.setZone(Z);await warm(scripted()?['wolf','golem']:typesOf(i));encs=scripted()?[]:lv.day?[i>3?{z:-14,boss:1}:{z:-12,i}]:i<2?[{z:-13,i:i*2,q:i*2},{z:-39,i:i*2+1,q:i*2+1}]:[{z:-11,i:3,q:4,last:1},{z:-31,boss:1}];Object.assign(P,{x:pathX(3),z:3,yaw:0,pitch:.03,max:hpMax(hero)+40*(PK.hp||0),crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,chargeHold:false,chargeT:0,counterT:0,fovKick:0,slashT:0,slashCool:0,slashCombo:0,actT:0});P.hp=lv.day?Math.min(P.max,P.hp+25):Math.max(P.hp,P.max*.7);P.ammo=Math.max(P.ammo,90);P.y=height(P.x,P.z);
+async function enter(i){cancelGoalCue();goalCueText='';resetAnnouncements();closeGuide();if(scripted())hai?.clearStage();zi=i;Z=lv.z[i];ei=0;fight=null;boss=null;asking=false;wardOff();clearBarriers();clearCrates();clearWaves();AFX.clear();comboN=0;comboT=0;hitStop=0;waveCd=6;$('#combo')?.classList.remove('on');hz=0;mode='load';F.clearFoes();F.clearShots();if(lv.day){lv.sub=deal.sub=lv.subs[i];lv.tier=lv.tiers[i];lv.img=lv.imgs[i];PK.w=3*(PK.wall||0)}if(GRADE.rules.startShield>0)PK.w=Math.max(PK.w||0,GRADE.rules.startShield);cover(true,lv.zn[i],lv.day?`第 ${i+1} 间，一共 5 间`:lv.n+'　'+lv.t);await wait(60);if(W.gfx.want!=null)setQ(W.gfx.want);await W.preload(Z);W.setZone(Z);await warm(scripted()?['wolf','golem']:typesOf(i));encs=scripted()?[]:lv.day?[i>3?{z:-14,boss:1}:{z:-12,i}]:i<2?[{z:-13,i:i*2,q:i*2},{z:-39,i:i*2+1,q:i*2+1}]:[{z:-11,i:3,q:4,last:1},{z:-31,boss:1}];Object.assign(P,{x:pathX(3),z:3,yaw:0,pitch:.03,max:hpMax(hero)+40*(PK.hp||0),crouch:false,crouchK:0,jumpY:0,jumpVy:0,jumpCount:0,flipT:0,landSquash:0,airSlam:false,roll:0,slideT:0,chargeHold:false,chargeT:0,counterT:0,fovKick:0,slashT:0,slashCool:0,slashCombo:0,actT:0});P.hp=lv.day?Math.min(P.max,P.hp+25):Math.max(P.hp,P.max*.7);if(!supplying())P.ammo=Math.max(P.ammo,90);P.y=height(P.x,P.z);
  if(scripted()){
   pick.forEach(p=>scene.remove(p.g));pick=[];F.hard.v=.75;F.hard.boss=1
   buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);PT.equip(save.pet&&petOn(save.pet)?save.pet:null)
@@ -853,8 +898,8 @@ async function enter(i){cancelGoalCue();goalCueText='';resetAnnouncements();clos
  if(!exam){if(lv.day&&i<4)spawnBarrier(-7.5);else if(!lv.day&&i<2){spawnBarrier(-8.5);spawnBarrier(-28)}else if(!lv.day&&i===2)spawnBarrier(-7.5)}
  spawnCrates()
  pick.forEach(p=>scene.remove(p.g));const lack=GEAR.filter(w=>!P.own.includes(w));pick=(lv.day?[-5]:i<2?[-5,-31]:[-22]).map((z,j)=>{const id=lv.day||i<2?lack[j]:null,w=id?A.LIST.find(w=>w.id===id):null,c=w?0xffc860:0x5ae0ff,g=new THREE.Group,x=cl(pathX(z)+rnd(1.4,-1.4),z);const b=new THREE.Mesh(new THREE.OctahedronGeometry(.34),W.Std({color:c,emissive:c,emissiveIntensity:.9,metalness:.4,roughness:.2}));b.position.y=1.2;const m=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,9,20,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.position.y=4.5;g.add(b,m,W.glow(c,2.6,.7));g.children[2].position.y=1.2;g.position.set(x,height(x,z),z);scene.add(g);return{g,w,b}})
- buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);need=true;PT.equip(save.pet&&petOn(save.pet)?save.pet:null);if(i===0&&P.tale){mode='watch';cover(false);await once('i')}cover(false);mode='play';need=true;P.hold=T+1.6;walk(false);fl('#flash',1,1100);toast(lv.day?`第 ${i+1} 间`:`${lv.n}　${lv.t}`,lv.zn[i]);goal(barriers.length?'推摇杆前进 · 遇路障先开火':'推摇杆前进 · 遇怪先开火');if(soulOn()){const a=storyArc(GRADE.id,lv.sub,lv.tier);if(a){const sceneLine=a.beats[i%a.beats.length];setTimeout(()=>{if(mode==='play'&&zi===i&&!fight){toast(sceneLine,a.place);goal(stageTitle(lv,i)+' · 遇守关者再修炼')}},2600)}}hud();keepRun();if(lv.z[i+1])setTimeout(()=>W.preload(lv.z[i+1]),6000)}
-const keepRun=()=>lv.campaign?campaignPersist():lv.hailibu?store(HAI_KEY,haiGame):store(GRADE.runKey,{id:lv.id,zi,d:diff,got,lit0,pk:PK,soul:soulOn()?soul:null,mastery:masteryBatch.map(t=>({key:t.item.key,seed:t.seed,missed:t.missed})),day:lv.day,pp:exam?refs(exam):0,v:2,kills:stats.kills,log:log.map(l=>[l.x.id,l.ok?1:0,l.miss?1:0,refOf(l.x),l.ink.map(q=>[q.c,...q.p]),l.said?1:0,l.sel||0,l.paper?1:0,l.photoId||0])})
+ buildAvatar();setCam(thirdPerson);ambience(Z.k,Z.m);need=true;PT.equip(save.pet&&petOn(save.pet)?save.pet:null);if(i===0&&P.tale){mode='watch';cover(false);await once('i')}cover(false);mode='play';need=true;P.hold=T+1.6;walk(false);fl('#flash',1,1100);toast(lv.day?`第 ${i+1} 间`:`${lv.n}　${lv.t}`,lv.zn[i]);goal(barriers.length?'推摇杆前进 · 遇路障先开火':'推摇杆前进 · 遇怪先开火');if(supplying()){goal(lv.zn[i]+(i===2?'，击败首领，解除封锁。':'，穿过封锁，找到光门。')+(station.done===zi?'本区已补给，连击破盾。':'遇到护盾，点补给站连答五题。'))}else if(soulOn()){const a=storyArc(GRADE.id,lv.sub,lv.tier);if(a){const sceneLine=a.beats[i%a.beats.length];setTimeout(()=>{if(mode==='play'&&zi===i&&!fight){toast(sceneLine,a.place);goal(stageTitle(lv,i)+' · 遇守关者再修炼')}},2600)}}hud();keepRun();if(lv.z[i+1])setTimeout(()=>W.preload(lv.z[i+1]),6000)}
+const keepRun=()=>lv.campaign?campaignPersist():lv.hailibu?store(HAI_KEY,haiGame):store(supplying()?GRADE.runKey+'.supply.'+lv.id:GRADE.runKey,{station:supplying()?{...station,ammo:P.ammo}:null,id:lv.id,zi,d:diff,got,lit0,pk:PK,soul:soulOn()?soul:null,mastery:masteryBatch.map(t=>({key:t.item.key,seed:t.seed,missed:t.missed})),day:lv.day,pp:exam?refs(exam):0,v:2,kills:stats.kills,log:log.map(l=>[l.x.id,l.ok?1:0,l.miss?1:0,refOf(l.x),l.ink.map(q=>[q.c,...q.p]),l.said?1:0,l.sel||0,l.paper?1:0,l.photoId||0])})
 const MIS={c:['先开火轰击怪物 → 答题必杀','先攻破防'],h:['守住星灯，轰击怪物破盾','守护星灯'],p:['先打碎三个阵眼再集火','破阵'],r:['消灭全部敌人','乱石突围']}
 const strike=(f,n)=>{const p=muzzlePos();for(let i=0;i<4;i++)setTimeout(()=>{const g=f.dead?null:f,q=f.pos(0).add(new V3(rnd(1,-1),0,rnd(1,-1)));q.y=height(q.x,q.z)+.2;HIT[hero](q,g,.7,p);if(!i){S.boom(.7);shake=Math.max(shake,.3);if(g){num(g.pos(),n,'c');g.hit(n,g.pos())}}},i*110)}
 // 先攻后答必杀触发：玩家自由走位轰击护盾怪 → 弹 1 道快题 → 答对立刻切回 3D 轰出必杀重击
@@ -935,9 +980,9 @@ async function duel(e){
   const f=spawn(TYPE[[...lv.foes[zi]].find(c=>c!=='b')||'g'],0,11,1.55)
   f.elite=1;f.isDuel=1;f.duelQ=deal.duel(6);f.duelCb=0;f.strikeNeed=soulOn()?5:1;f.strikeHits=0
   prefetch(f.duelQ.flatMap(x=>x.c||[]))
-  F.shield(f,true,0xffc852);P.ammo=Math.max(P.ammo,90)
-  toast('精英怪现身！先开火轰击它，再答对轰出连击必杀！','精英对决')
-  goal('攻击精英怪 → 答题打必杀');mode='play';hud()
+  F.shield(f,true,0xffc852);if(!supplying())P.ammo=Math.max(P.ammo,90)
+  toast(supplying()?'向金盾连续开火！':'精英怪现身！先开火轰击它，再答对轰出连击必杀！','精英对决')
+  goal(supplying()?'瞄准精英怪，连击破盾':'攻击精英怪 → 答题打必杀');mode='play';hud()
 }
 async function encounter(e){
   fight=e;ei++;hz=0
@@ -976,8 +1021,8 @@ async function encounter(e){
     F.shield(rf,true,0xd870ff)
     setTimeout(()=>{if(fight===e&&mode==='play'&&!rf.dead)toast('紫色光盾是【错题复仇悬赏怪】！击打答对双倍星尘 + 满格绝招！','⚡ 错题复仇')},1400)
   }
-  P.ammo=Math.max(P.ammo,80);mode='play'
-  toast(soulOn()?'普通怪自由攻击，金色护盾怪需要知识口令。':'发现怪物！先开火轰击蓄力，答对轰出必杀一击！',MIS[m][1]);goal(soulOn()?'自由战斗 · 遇到护盾怪再修炼':MIS[m][0]);hud()
+  if(!supplying())P.ammo=Math.max(P.ammo,80);mode='play'
+  toast(supplying()?(station.done===zi?'瞄准金盾，持续攻击即可击破':'先射击，遇到护盾再点补给站'):soulOn()?'普通怪自由攻击，金色护盾怪需要知识口令。':'发现怪物！先开火轰击蓄力，答对轰出必杀一击！',MIS[m][1]);goal(supplying()?(station.done===zi?'击破金色护盾，继续前行':'连续射击金盾，再点补给站'):soulOn()?'自由战斗 · 遇到护盾怪再修炼':MIS[m][0]);hud()
   if(!P.told){P.told=1;setTimeout(()=>{if(fight&&mode==='play')toast('左手摇杆走位，按住右下攻击键先轰击破防！')},2300)}
 }
 // 守护：路上的星灯，敌人会去打它
@@ -995,7 +1040,7 @@ async function bossFight(e){
   boss=F.spawn(t,pathX(z),z,k)
   if(soulOn()){const original=boss.hit;boss.hit=function(n,p){const floor=ph===1?this.max*.66:ph===2?this.max*.33:0;if(this.sh)return;if(floor>0)n=Math.min(n,Math.max(0,this.hp-floor+.01));return original.call(this,n,p)}}
   boss.ondie=()=>{const p=boss?.pos()||new V3(P.x,3,P.z-10);boss=null;stats.kills++;S.boom(1.6);S.boom(1.2);shake=.9;fl('#flash',.9,900);for(const f of[...F.foes])if(!f.dead)f.die();for(let i=0;i<5;i++)setTimeout(()=>{FX.boom(p.clone().add(new V3(rnd(4,-4),rnd(4,-2),rnd(4,-4))),0xff7a22,1.6);S.boom(1)},i*170)}
-  F.shield(boss,true,0x5ac8ff);boss.strikeNeed=soulOn()?5:2;boss.strikeHits=0;P.ammo=Math.max(P.ammo,90)
+  F.shield(boss,true,0x5ac8ff);boss.strikeNeed=soulOn()?5:2;boss.strikeHits=0;if(!supplying())P.ammo=Math.max(P.ammo,90)
   mode='watch';hud();P.yaw=Math.atan2(P.x-boss.g.position.x,P.z-boss.g.position.z);P.pitch=.06
   if(P.tale&&!save.seen[lv.id+'b']){await wait(1200);await once('b')}
   else{toast('终极首领现身！先开火轰击护盾触发破防！',n);await wait(1200)}
@@ -1060,9 +1105,9 @@ function tick(dt){const pl=P;cool-=dt;P.inv-=dt;P.dash-=dt;P.slashCool=Math.max(
  if(lv.hailibu){hai?.tick(dt);return}
  if(lv.campaign){hai?.tick(dt);return}
  if(!fight&&W.gfx.want!=null&&P.z>-50)return rezone(W.gfx.want);
- if(!fight){const n=encs[ei];if(n&&P.z<n.z)n.boss?bossFight(n):encounter(n);if(!n){const g=W.zone.gate,o=g.portal.material.uniforms.o;o.value=Math.min(1,o.value+dt);if((Math.hypot(P.x-g.position.x,P.z-g.position.z)<2.3||P.z<g.position.z+.4)&&mode==='play'){S.portal();enter(zi+1)}}else if(n&&!n.boss&&ei===1&&lv.mis[n.i]==='r'){hz-=dt;if(hz<0&&P.z<-17){if(!n.warn){n.warn=1;toast('别停下，一直跑！','落石')}hz=rnd(.62,.34);meteor()}}}
+ if(!fight){const n=encs[ei];if(n&&P.z<n.z)n.boss?bossFight(n):encounter(n);if(!n){const g=W.zone.gate,o=g.portal.material.uniforms.o;o.value=Math.min(1,o.value+dt);if((Math.hypot(P.x-g.position.x,P.z-g.position.z)<2.3||P.z<g.position.z+.4)&&mode==='play'){if(supplying()&&station.done!==zi){goal('进入光门前，先点补给站完成五题');return}S.portal();enter(zi+1)}}else if(n&&!n.boss&&ei===1&&lv.mis[n.i]==='r'){hz-=dt;if(hz<0&&P.z<-17){if(!n.warn){n.warn=1;toast('别停下，一直跑！','落石')}hz=rnd(.62,.34);meteor()}}}
  else if(!F.foes.length&&!boss){if(fight.left>0){const k=fight.left;fight.left=0;toast('又来了一批，守住！','第二波');S.roar(.8);const pool=lv.foes[zi],w=Math.min(3.2,W.wide()+.4);for(let i=0;i<k;i++){const c=pool[(i+1)%pool.length],f=[];if(c==='b')for(let q=0;q<3;q++)f.push(spawn('bat',(q-1)*1.4,14+q));else f.push(spawn(TYPE[c],(i%3-1)*w,14+rnd(3)));f.forEach((q,j)=>{if((i+j)%2===0)q.tgt=wardT})}return}const wasBoss=fight.boss;fight=null;F.clearShots();clearWaves();wardOff();if(wasBoss){mode='watch';S.win();setTimeout(async()=>{if(P.tale)await once('o');finish()},2200)}else if(lv.day){mode='watch';S.win();P.hp=Math.min(P.max,P.hp+20);toast('选一个祝福，进下一间','清场！');setTimeout(async()=>{await perk();S.portal();enter(zi+1)},1500)}else{P.hp=Math.min(P.max,P.hp+30);S.win();const n=encs[ei];toast(n?'推摇杆继续前进':'传送门打开了，走进光门！','清场！');goal(n?'推摇杆前进 · 遇障先开火':'推摇杆走进传送门');P.hold=T+1.3;keepRun()}hud()}
- else if(boss){const lim=[.66,.33,0][ph-1];if(ph>0&&ph<3&&!boss.sh&&boss.hp/boss.max<lim){boss.hp=boss.max*lim;F.shield(boss,true,ph===2?0xff4a6e:0x5ac8ff);boss.strikeNeed=soulOn()?5:2;boss.strikeHits=0;boss.soulReady=false;boss.soulQuestion=null;S.roar(1.5);toast(soulOn()?'巨兽重新凝聚知识护盾！先自由战斗，再验证新的知识口令。':ph===2?'终极封印护盾！开火轰击开启最终默写决战！':'首领重凝护盾！再次开火轰击破防！');goal('轰击首领护盾！');hud()}}
+ else if(boss){const lim=[.66,.33,0][ph-1];if(ph>0&&ph<3&&!boss.sh&&boss.hp/boss.max<lim){boss.hp=boss.max*lim;F.shield(boss,true,ph===2?0xff4a6e:0x5ac8ff);boss.strikeNeed=soulOn()?5:2;boss.strikeHits=0;boss.soulReady=false;boss.soulQuestion=null;S.roar(1.5);toast(supplying()?'持续攻击，击破巨兽护盾！':soulOn()?'巨兽重新凝聚知识护盾！先自由战斗，再验证新的知识口令。':ph===2?'终极封印护盾！开火轰击开启最终默写决战！':'首领重凝护盾！再次开火轰击破防！');goal('轰击首领护盾！');hud()}}
  else if(!soulOn()&&F.foes.every(f=>f.sh&&f.word)&&!fight.auto){fight.auto=setTimeout(()=>{if(fight)fight.auto=0;if(mode==='play'&&F.foes.length&&F.foes.every(f=>f.sh&&f.word))reload()},1100)}}
 let last=performance.now()
 let need=true
@@ -1249,7 +1294,7 @@ const wirePrintBtns=title=>{
   refresh()
   return refresh
 }
-function finish(){cancelGoalCue();closeGuide();mode='end';S.score(null);ambience();clearWaves();PT.equip(null);store(GRADE.runKey,null);$('#hud').classList.remove('on');if(log.length)recordClear(save,keep);if(exam)return report();const n=log.length,f=log.filter(l=>!l.miss).length,g=f===n?'SS':f/n>.85?'S':f/n>.6?'A':'B';let top;
+function finish(){cancelGoalCue();closeGuide();mode='end';S.score(null);ambience();clearWaves();PT.equip(null);store(supplying()?GRADE.runKey+'.supply.'+lv.id:GRADE.runKey,null);$('#hud').classList.remove('on');if(log.length)recordClear(save,keep);if(exam)return report();const n=log.length,f=log.filter(l=>!l.miss).length,g=f===n?'SS':f/n>.85?'S':f/n>.6?'A':'B';let top;
  if(lv.day){const first=save.day.last!==today();if(first){save.day.n=save.day.last===today(-1)?(save.day.n||0)+1:1;save.day.last=today();save.day.log=[...(save.day.log||[]),today()].slice(-30)}top=`<h1 class="s">秘境通关</h1><p>${first?`连续 <b>${save.day.n}</b> 天。`:'今天已经通过一次了。'}明天的秘境会换新的地方和新的敌人。</p><p>打败 ${stats.kills} 个敌人，答了 ${n} 题，第一次就对 ${f} 题。</p>`}
  else{const k=bkey(lv.id,diff),old=save.best[k];if(!old||G4.indexOf(g)>G4.indexOf(old))save.best[k]=g;const [a,b]=mastery(lv);top=`<h1 class="s">${g}　通关</h1><p>${D.n}难度。打败 ${stats.kills} 个敌人，答了 ${n} 题，第一次就对 ${f} 题。</p><p>本单元考点掌握 <b>${a} / ${b}</b></p><div class="bar big"><i style="width:${100*a/b}%"></i></div>`}
  keep();raise();const same=LV.filter(l=>l.sub===lv.sub),nx=lv.day?null:same[same.findIndex(l=>l.id===lv.id)+1],up=!lv.day&&diff<2&&(diff?!save.best[bkey(lv.id,2)]:!save.best[bkey(lv.id,1)])
@@ -1283,7 +1328,7 @@ async function chargeMastery(task,shield=false){
   toast(shield?'知识封印解除！':'答对了，武器充能！','弹药与能量已补充')
   await wait(950)
 }
-async function start(l,run,d=0,first){lv=l;closeGuide();soul=soulInitial(run?.soul||{pending:save.soulReview?.[l.id]||{}});if(!soul.runTag)soul.runTag=String(Date.now())+'-'+Math.floor(Math.random()*1e6);soulRecords=(save.soulCurriculum??={})[l.id]??={};soulRequested=first||'';soulBusy=false;deferredWrites=[];clearSessionRevenge();P.dictHint=0;masteryBatch=prepareMastery(l,run,first);diff=l.ex||l.day?0:run?run.d||0:d;D=l.ex?{...DIFF[0],ear:2,dust:1.5}:l.day?{...DIFF[0],dust:1.3}:DIFF[diff];unlock();document.documentElement.style.setProperty('--c',HERO[hero].css);log=[];got=0;PK={};lit0=peak();exam=null;stats={kills:0};if(l.ex)exam=run?.pp?unref(run.pp):paper(l.sub);deal=l.day?mixDealer(D):dealer(l.ex?{...l,fin:1,id:l.img}:l,D);if(run){stats.kills=run.kills||0;PK=run.pk||{};got=run.got||0;lit0=run.lit0??lit0;log=await restore(l,run.log||[])}artOf(hero);pg=1;P.tale=!l.ex&&!l.day&&!run;A.build(HERO[hero],armLv);A.equip(SK[SID.reduce((a,b)=>tier(b)>tier(a)?b:a)].w);P.ammo=90;P.ult=0;P.max=hpMax(hero)+40*(PK.hp||0);P.hp=P.max;arms();S.get();M.style.display='none';$('#hud').classList.add('on');cover(true,l.zn[0],l.n);if(P.tale&&!save.seen.pro){await talk(PRO,'p','zhX');save.seen.pro=1;keep()}for(let i=0;i<60&&!ready;i++)await wait(500);await enter(run?run.zi:0);if(!save.seen.sq){save.seen.sq=1;setTimeout(()=>{if(mode==='play')toast('下面五件是神器，练哪种本领就升哪件。点 ⇄ 换回原来的武器','新武器')},5600)}if(!run&&!save.seen.tip){save.seen.tip=1;setTimeout(()=>{if(mode==='play')toast('左手推摇杆前进！右下可射击、挥刀三连斩、蹲下翻滚或跳劈！')},2400)}}
+async function start(l,run,d=0,first){lv=l;station=l.supply?(run?.station||{done:-1,seed:Math.floor(Math.random()*500),todo:stationSlots(l)}):null;closeGuide();soul=soulInitial(run?.soul||{pending:save.soulReview?.[l.id]||{}});if(!soul.runTag)soul.runTag=String(Date.now())+'-'+Math.floor(Math.random()*1e6);soulRecords=(save.soulCurriculum??={})[l.id]??={};soulRequested=first||'';soulBusy=false;deferredWrites=[];clearSessionRevenge();P.dictHint=0;masteryBatch=prepareMastery(l,run,first);diff=l.ex||l.day?0:run?run.d||0:d;D=l.ex?{...DIFF[0],ear:2,dust:1.5}:l.day?{...DIFF[0],dust:1.3}:DIFF[diff];unlock();document.documentElement.style.setProperty('--c',HERO[hero].css);log=[];got=0;PK={};lit0=peak();exam=null;stats={kills:0};if(l.ex)exam=run?.pp?unref(run.pp):paper(l.sub);deal=l.day?mixDealer(D):dealer(l.ex?{...l,fin:1,id:l.img}:l,D);if(run){stats.kills=run.kills||0;PK=run.pk||{};got=run.got||0;lit0=run.lit0??lit0;log=await restore(l,run.log||[])}artOf(hero);pg=1;P.tale=!l.supply&&!l.ex&&!l.day&&!run;A.build(HERO[hero],armLv);A.equip(SK[SID.reduce((a,b)=>tier(b)>tier(a)?b:a)].w);P.ammo=run?.station?.ammo??90;P.ult=0;P.max=hpMax(hero)+40*(PK.hp||0);P.hp=P.max;arms();S.get();M.style.display='none';$('#hud').classList.add('on');cover(true,l.zn[0],l.n);if(P.tale&&!save.seen.pro){await talk(PRO,'p','zhX');save.seen.pro=1;keep()}for(let i=0;i<60&&!ready;i++)await wait(500);await enter(run?run.zi:0);if(!save.seen.sq){save.seen.sq=1;setTimeout(()=>{if(mode==='play')toast('下面五件是神器，练哪种本领就升哪件。点 ⇄ 换回原来的武器','新武器')},5600)}if(!run&&!save.seen.tip){save.seen.tip=1;setTimeout(()=>{if(mode==='play')toast('左手推摇杆前进！右下可射击、挥刀三连斩、蹲下翻滚或跳劈！')},2400)}}
 async function restore(l,L){const all=l.day?['zh','en'].flatMap(s=>unitsOf({sub:s,fin:1}).flatMap(pack)):l.sub==='math'?[]:unitsOf({...l,fin:l.fin||l.ex}).flatMap(pack),E=exam?.flat()||[],o=[];for(const [id,ok,miss,m,ink,said,sel,paper,photoId]of L){const x=E.find(x=>x.id===id&&(!m||x.seed===m.at(-1)))||(m?fromRef(m):all.find(x=>x.id===id));if(x)o.push({x,ok:!!ok,miss:!!miss,said:!!said,sel:sel||undefined,paper:!!paper,photoId:photoId||null,ink:ink.map(q=>({c:q[0],p:q.slice(1)}))})}return o}
 const tale=async l=>{lv=l;M.style.display='none';const [i,b,o]=STORY[l.id];await talk(i,l.id+'i',l.id);await talk(b,l.id+'b',l.id);if(save.best[l.id])await talk(o,l.id+'o',l.id);M.style.display=''}
 // ───── 练功房：不打怪，只练一种本领 ─────
