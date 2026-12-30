@@ -16,8 +16,15 @@ export function matches(task,raw){
   const expand=v=>clean(v,true).replace(/\b(cant|cannot)\b/g,'can not').replace(/\b(dont|doesnt|didnt|isnt|arent|wasnt|werent|havent|hasnt|shouldnt|couldnt|wouldnt|mustnt)\b/g,m=>m.slice(0,-2)+' not')
   // Only expand explicit contractions, not ordinary words such as 'its' or 'were'.
   const contraction=v=>String(v??'').normalize('NFKC').replace(/[’]/g,"'").replace(/\b(i'm|you're|we're|they're|it's|he's|she's|that's|what's)\b/gi,m=>m.replace(/'m$/i,' am').replace(/'re$/i,' are').replace(/'s$/i,' is'))
-  return expand(contraction(raw))===expand(contraction(task.answer))
+  const hobby=v=>expand(contraction(v))
+   .replace(/\b(i|you|we|they) (love|enjoy) ([a-z]+ing)\b/g,'$1 like $3')
+   .replace(/\b(he|she) (loves|enjoys) ([a-z]+ing)\b/g,'$1 likes $3')
+  return hobby(raw)===hobby(task.answer)
  }
+ // A concrete event may express both character qualities without reciting their labels.
+ if(task.parts.length===2&&task.parts.some(g=>g.includes('热心助人'))&&task.parts.some(g=>g.includes('舍己为人'))&&
+   !/不|没|并非|毫无|错误|相反/.test(t)&&
+   /为了救(?:乡亲们?|村民们?|大家).*自己变成(?:了)?石头|愿意牺牲自己(?:来)?(?:帮助别人|救乡亲们?|救村民们?)/.test(t))return true
  let pos=0,rest=t
  for(const group of task.parts){
   const options=group.flatMap(k=>[k,...(aliases[k]||[])]).map(k=>clean(k,false)).filter(Boolean).sort((a,b)=>b.length-a.length)
@@ -41,15 +48,65 @@ export function oralTask(items,sub,n){
  const x=rows[n%rows.length]
  return {en,key:x.key,answer:x.t,prompt:en?'用英语说出「'+x.zh+'」'+(x.t.split(' ').length>1?'（课本短语或句子）':'（课本单词）'):('请补出教材中对应的下句或出处「'+x.spoken+'」')}
 }
-export function batch(items,sub,seed){
- const valid=x=>x?.ch?.w==='pick'&&x.ch.L.filter(o=>o.ok).length===1&&!x.c?.length&&!x.tts&&(!x.rd||x.ps)
- const pool=items.filter(e=>e.mode==='bank').map(e=>{
-  const x=e.get(seed%6)
-  return {...(valid(x)?x:e.get(0)),supplyKey:e.key}
- }).filter(valid)
- const count=sub==='math'?5:4
- if(pool.length<count)throw Error('可用单选题不足')
- return Array.from({length:count},(_,k)=>pool[(seed*count+k)%pool.length])
+// Fixed, transparent rewards: longer rounds buy better supplies rather than random loot.
+export const SUPPLY_PLANS=[
+ {id:'basic',total:5,title:'综合补给',detail:'补满生命、弹药与绝招',ammo:280,shield:0},
+ {id:'defense',total:8,title:'防护补给',detail:'综合补给 + 3 次护盾抵挡（最多9次）',ammo:280,shield:3},
+ {id:'arsenal',total:10,title:'进阶军火库',detail:'更多弹药 + 未解锁的原版兵器（已有则加强护盾）',ammo:420,shield:1,gear:true}
+]
+const choicesNeeded=(sub,total)=>total-(sub==='math'?0:1)
+const clearQuestion=x=>!!x&&!x.c?.length&&!x.tts&&(!x.rd||x.ps)
+const pickValid=x=>clearQuestion(x)&&x.ch?.w==='pick'&&x.ch.L.filter(o=>o.ok).length===1
+const extraValid=(x,sub)=>clearQuestion(x)&&(
+ x.ch?.w==='multi'&&x.ch.L.some(o=>o.ok)&&x.ch.L.some(o=>!o.ok)||
+ sub==='math'&&x.ch?.w==='num'&&Number.isFinite(x.ans)||
+ sub!=='math'&&x.ch?.w==='tile'&&!!x.t&&x.ch.T?.length>=x.ch.n
+)
+function pools(items,sub,seed){
+ const primary=[],extra=[]
+ for(const e of items.filter(e=>e.mode==='bank')){
+  const a=e.get(seed%6),b=e.get(0),x=pickValid(a)?a:pickValid(b)?b:null
+  if(x){
+   primary.push({...x,supplyKey:e.key})
+   // A short math unit can still offer a longer round by changing the
+   // original lesson's numbers/conditions, not recycling identical prompts.
+   if(sub==='math'&&x.kind==='math'){
+    const variants=[b,...[1,2,3,4,5,6].map(n=>e.get((seed+n)%6))]
+    const usable=variants.filter(y=>y&&y.id!==x.id&&(pickValid(y)||extraValid(y,sub))&&(y.q!==x.q||y.ans!==x.ans||y.pic!==x.pic))
+    const v=usable.find(y=>y.ch.w==='num')||usable[0]
+    if(v)extra.push({...v,supplyKey:e.key})
+   }
+   continue
+  }
+  const y=extraValid(a,sub)?a:extraValid(b,sub)?b:null
+  if(y)extra.push({...y,supplyKey:e.key})
+ }
+ return {primary,extra}
+}
+export function plansFor(items,sub,seed){
+ const {primary,extra}=pools(items,sub,seed)
+ return SUPPLY_PLANS.filter(p=>choicesNeeded(sub,p.total)<=primary.length+(p.total===5?0:extra.length))
+}
+const rotate=(pool,k)=>pool.length?Array.from({length:pool.length},(_,i)=>pool[(k+i)%pool.length]):[]
+export function batch(items,sub,seed,total=5){
+ const {primary,extra}=pools(items,sub,seed),count=choicesNeeded(sub,total)
+ const choices=rotate(primary,seed*count)
+ if(total===5){if(choices.length<count)throw Error('可用单选题不足');return choices.slice(0,count)}
+ // Use one number-keypad problem for math advanced supplies when available;
+ // extra bank choices/sequencing fill short units without crossing grades.
+ const others=rotate(extra,seed*count)
+ const number=sub==='math'?others.find(q=>q.ch.w==='num'):null
+ if(number)choices.splice(Math.min(count-1,choices.length),0,number)
+ choices.push(...others.filter(q=>q!==number))
+ if(choices.length<count)throw Error('本单元可用客观题不足')
+ return choices.slice(0,count)
+}
+export function chooseSupplyPlan(box,plans,sub,signal,leave){
+ return untilAbort(signal,go=>{
+  box.innerHTML='<div class="tt"><b>补给站 · 选择物资</b></div><p class="nt">完成本组全部题目后回到当前战场。'+(sub==='math'?'基础档是选择题，进阶档可含数字键盘。':'最后一道须亲口回答。')+'</p>'+plans.map(p=>'<button class="gold supply-plan" data-supply-plan="'+p.id+'"><b>'+p.title+' · '+p.total+' 题</b><small>'+p.detail+'</small></button>').join('')+'<button class="dim" id="supplyPlanLeave">暂回现场 · 不领取</button>'
+  box.querySelectorAll('[data-supply-plan]').forEach(b=>b.onclick=()=>go(plans.find(p=>p.id===b.dataset.supplyPlan)))
+  box.querySelector('#supplyPlanLeave').onclick=leave
+ })
 }
 // Detach the cancellation listener on every path, including an already-aborted signal.
 export function untilAbort(signal,setup){
@@ -99,11 +156,11 @@ async function sample(signal){
   })
  }catch{return null}finally{stream?.getTracks().forEach(t=>t.stop())}
 }
-export function voicePanel(box,task,resting,onAttempt=()=>{}){
+export function voicePanel(box,task,resting,onAttempt=()=>{},total=5){
  return new Promise(resolve=>{
   const controller=new AbortController(),signal=controller.signal
   let step=0,split=false,misses=0,url='',audio,busy=false,heard=false,utterance,finishTimer
-  box.innerHTML='<div class="tt"><b>补给站 · 口述</b><span>5 / 5</span></div><div class="card q tx"><p></p></div><p class="nt" aria-live="polite"></p><button class="gold">按下后说话</button><button class="dim" hidden>听示范</button><button class="dim" hidden>请家长复核 · 另录 8 秒</button><div></div><button class="dim">暂回现场 · 不领取</button>'
+  box.innerHTML='<div class="tt"><b>补给站 · 口述</b><span>'+total+' / '+total+'</span></div><div class="card q tx"><p></p></div><p class="nt" aria-live="polite"></p><button class="gold">按下后说话</button><button class="dim" hidden>听示范</button><button class="dim" hidden>请家长复核 · 另录 8 秒</button><div></div><button class="dim">暂回现场 · 不领取</button>'
   const [mic,demo,parent,leave]=box.querySelectorAll('button'),msg=box.querySelector('.nt'),review=parent.nextElementSibling
   box.querySelector('p').textContent=task.prompt
   msg.textContent=window.SpeechRecognition||window.webkitSpeechRecognition?'请亲口回答。识别可能使用设备的在线语音服务。':'此浏览器不支持语音识别；请使用支持语音的 Safari 或 Chrome。暂回现场不会领取补给。'
@@ -130,7 +187,7 @@ export function voicePanel(box,task,resting,onAttempt=()=>{}){
    }
    const recognized=!!clean(value,task.en)
    if(recognized){misses++;heard=true;onAttempt({ok:false,assisted:false})}
-   msg.textContent=recognized?'听到了「'+value+'」。请补全关键内容，再说一次。参考答案：'+task.answer:({
+   msg.textContent=recognized?'听到了「'+value+'」。请补全关键内容，再说一次。'+(misses>=3?'参考答案：'+task.answer:misses===2&&task.parts?.length>1?'提示：先说清第一个要点，再补下一点。':''):({
     'not-allowed':'未听清，不计错。麦克风权限被拒绝，请在浏览器设置中允许本网站使用麦克风。',
     'service-not-allowed':'未听清，不计错。语音服务不可用，请检查浏览器语音识别权限。',
     'audio-capture':'未听清，不计错。没有可用的麦克风，请检查设备。',
@@ -142,7 +199,7 @@ export function voicePanel(box,task,resting,onAttempt=()=>{}){
     msg.textContent+=' 可以分开说，现在说第 '+(step+1)+' 个要点。'
    }
    mic.textContent='重新回答'
-   demo.hidden=!recognized||!window.speechSynthesis
+   demo.hidden=misses<2||!window.speechSynthesis
    parent.hidden=misses<3||!heard||!window.MediaRecorder
   }
   demo.onclick=()=>{

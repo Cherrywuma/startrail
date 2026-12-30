@@ -24,13 +24,13 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8877'
  await p.evaluate(()=>{const w=__w,f=w.F.foes.find(f=>f.sh&&f.strikeNeed>0),pos=f.g.position;w.P.z=pos.z+6;w.P.x=w.W.pathX(w.P.z);w.P.y=w.W.height(w.P.x,w.P.z);w.P.yaw=Math.atan2(w.P.x-pos.x,w.P.z-pos.z);w.P.pitch=0})
  await p.keyboard.down('Space');try{await p.waitForFunction(()=>!!__w.soulReady,null,{timeout:30000})}finally{await p.keyboard.up('Space')}
  a.ok(await p.locator('#load').isVisible());const z=await p.evaluate(()=>__w.P.z)
- await p.locator('#load').click();await pick();await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).station.todo.length===3,key)
+ await p.locator('#load').click();await p.locator('[data-supply-plan=basic]').click();await pick();await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).station.todo.length===3,key)
  await p.locator('#supplyLeave').click();await waitPlay();a.equal((await state()).todo.length,3);a.equal((await state()).done,-1)
  a.ok(await p.evaluate(()=>!!__w.soulReady));a.ok(Math.abs(await p.evaluate(()=>__w.P.z)-z)<1.4)
  // Pause/reload returns to the selected supply unit, not the old adventure detail.
- await p.locator('#ps').click();await p.locator('#hm').click();await p.locator('#supplyGo').waitFor({timeout:45000});a.equal(await p.locator('#supplyUnit').inputValue(),'zh1')
+ await p.evaluate(()=>{__w.P.hp=42;__w.P.ult=27});await p.locator('#ps').click();await p.locator('#hm').click();await p.locator('#supplyGo').waitFor({timeout:45000});a.equal(await p.locator('#supplyUnit').inputValue(),'zh1')
  a.match(await p.locator('#supplyUnit option:checked').textContent(),/可继续/)
- await p.locator('#supplyGo').click();await waitPlay();a.equal((await state()).todo.length,3)
+ await p.locator('#supplyGo').click();await waitPlay();a.equal((await state()).todo.length,3);a.equal(await p.evaluate(()=>__w.P.hp),42);a.equal(await p.evaluate(()=>__w.P.ult),27)
  a.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('world.run')).id),'zh2')
  await p.locator('#soulGuide').click();await p.locator('#pan.on [data-o]').first().waitFor()
  // Fire the existing cross-tab rest lock path with a short synthetic deadline.
@@ -45,7 +45,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8877'
  a.equal((await state()).done,-1);a.equal((await state()).todo.length,0)
  await p.locator('#rest-lock').waitFor({state:'detached',timeout:10000});await waitPlay();await p.setViewportSize({width:390,height:844})
  await p.locator('#soulGuide').click();await mic.waitFor()
- const answer=await p.evaluate(async key=>{const {inventory}=await import('./soul-curriculum.js?v=soul2');const {oralTask}=await import('./supply.js?v=supply2');return oralTask(inventory(__w.lv),__w.lv.sub,JSON.parse(localStorage.getItem(key)).station.seed).answer},key)
+ const answer=await p.evaluate(async key=>{const {inventory}=await import('./soul-curriculum.js?v=soul2');const {oralTask}=await import('./supply.js?v=supply3');return oralTask(inventory(__w.lv),__w.lv.sub,JSON.parse(localStorage.getItem(key)).station.seed).answer},key)
  await p.evaluate(answer=>__testSpeech.push(answer),answer);await mic.click()
  await p.waitForFunction(()=>__w.mode==='play'&&__w.P.ammo>=280,null,{timeout:30000});a.equal((await state()).done,0)
  const saved=await p.evaluate(()=>({old:JSON.parse(localStorage.getItem('world.run')),archive:__w.save.soulCurriculum.zh1}))

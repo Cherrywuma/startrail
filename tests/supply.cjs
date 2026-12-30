@@ -1,13 +1,13 @@
 const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs')
-const {matches,listenOnce,untilAbort}=require('../world/supply.js')
+const {matches,listenOnce,untilAbort,SUPPLY_PLANS}=require('../world/supply.js')
 const root=require('node:path').join(__dirname,'..')
 test('口述需实质内容，允许近义，不接受漏点、否定和倒序',()=>{
  const t={parts:[['热心助人'],['舍己为人']]}
  for(const s of ['', '。','不知道','很热心','不热心助人也不舍己为人','热心助人'])assert(!matches(t,s))
- assert(matches(t,'他喜欢帮助别人，愿意牺牲自己。'))
+ assert(matches(t,'他喜欢帮助别人，愿意牺牲自己。'));assert(matches(t,'他为了救乡亲们，自己变成了石头。'));assert(!matches(t,'他没有为了救乡亲们自己变成石头。'))
  assert(!matches({...t,ordered:true},'舍己为人热心助人'))
  const e={en:true,answer:'She likes swimming.'}
- assert(matches(e,'she likes swimming'));assert(matches({en:true,answer:"She doesn't like swimming"},'she does not like swimming'));assert(!matches({en:true,answer:'It is a dog'},'its a dog'))
+ assert(matches(e,'she likes swimming'));assert(matches({en:true,answer:"She doesn't like swimming"},'she does not like swimming'));assert(!matches({en:true,answer:'It is a dog'},'its a dog'));assert(matches({en:true,answer:'I like swimming'},'I love swimming'));assert(!matches(e,'she love swimming'))
  for(const s of ['She like swimming','she dislikes swimming','swimming',''])assert(!matches(e,s))
 })
 test('模拟设备的静音、拒绝、临时结果和迟到回调不能通过',async()=>{
@@ -29,13 +29,15 @@ for(const grade of ['2a','5a'])test(grade+' 补给全册，语英四选一说，
  for(const [,path] of fs.readFileSync('world/index.html','utf8').matchAll(/src="\\.\\.\\/((?:content|dictation)\\/[^"?]+)/g))
   if(fs.existsSync(path))(0,eval)(fs.readFileSync(path,'utf8'))
  const {LV}=require('./world/levels.js'),{inventory}=require('./world/soul-curriculum.js')
- const {batch,oralTask,matches}=require('./world/supply.js')
+ const {batch,oralTask,matches,plansFor}=require('./world/supply.js')
  let units=0
  for(const l of LV.filter(x=>!x.fin)){
   units++
   const a=inventory(l)
   for(let n=0;n<60;n++){
    const list=batch(a,l.sub,n)
+   const plans=plansFor(a,l.sub,n);assert.equal(plans.length,3,'三个档位均应保留：'+l.id)
+   for(const plan of plans){const advanced=batch(a,l.sub,n,plan.total);assert.equal(advanced.length,plan.total-(l.sub==='math'?0:1));assert.equal(new Set(advanced.map(x=>x.id)).size,advanced.length)}
    assert.equal(list.length,l.sub==='math'?5:4)
    assert.equal(new Set(list.map(x=>x.id)).size,list.length);assert(list.every(x=>x.supplyKey))
    if(l.sub!=='math'){
@@ -54,7 +56,7 @@ test('模拟同一战场错题后移，口述中断保留四题，不发物资�
  const noop=()=>{},calls=[]
  const env={P:{x:4,z:-13,hp:40,max:100,ammo:0},I:{},J:{},fb:{classList:{remove:noop}},S:{freeze:noop,get:noop},
   panel:noop,hush:noop,inventory:noop,keepRun:noop,note:noop,toast:noop,hud:noop,goal:noop,$:()=>({}),lv:{sub:'zh'},isResting:()=>false,zi:1,
-  station:{todo:[0,1,2,3],seed:0,done:-1},batch:()=>[0,1,2,3],AbortController,setInterval,clearInterval,document:{hidden:false,addEventListener:noop,removeEventListener:noop},recordStudy:noop,keep:noop,soulRecords:{},choose:async x=>{calls.push(x);return {right:calls.length!==1}},
+  station:{todo:[0,1,2,3],seed:0,done:-1,active:true,plan:'basic'},SUPPLY_PLANS,batch:()=>[0,1,2,3],AbortController,setInterval,clearInterval,document:{hidden:false,addEventListener:noop,removeEventListener:noop},recordStudy:noop,keep:noop,soulRecords:{},choose:async x=>{calls.push(x);return {right:calls.length!==1}},
   oralTask:noop,voicePanel:async()=>false,soulReady:()=>({}),unlockSoulGuard:async()=>env.opened=true,soul:{}}
  require('node:vm').runInNewContext(src.slice(src.indexOf('async function supplyRound'),src.indexOf('async function openSoul')),env)
  await env.supplyRound()
@@ -95,7 +97,7 @@ test('模拟补给中途离开，只保留已完成槽，休息期间不会领�
  const src=fs.readFileSync(root+'/world/main.js','utf8'),noop=()=>{},calls=[]
  const env={P:{x:4,z:-13,hp:40,max:100,ammo:20},I:{},J:{},fb:{classList:{remove:noop}},S:{freeze:noop,get:noop},
   panel:noop,hush:noop,inventory:noop,keepRun:noop,note:noop,toast:noop,hud:noop,goal:noop,$:()=>({}),lv:{sub:'math'},isResting:()=>false,zi:0,
-  station:{todo:[0,1,2,3,4],seed:0,done:-1},batch:()=>[0,1,2,3,4],AbortController,setInterval,clearInterval,
+  station:{todo:[0,1,2,3,4],seed:0,done:-1,active:true,plan:'basic'},SUPPLY_PLANS,batch:()=>[0,1,2,3,4],AbortController,setInterval,clearInterval,
   document:{hidden:false,addEventListener:noop,removeEventListener:noop},recordStudy:noop,keep:noop,soulRecords:{},
   choose:async (x,i,n,t,h,opts)=>{calls.push(x);if(calls.length===2){opts.leave();return null}return {right:true}},
   soulReady:()=>null,soul:{}}
@@ -131,4 +133,19 @@ test('识别权限拒绝、网络故障和设备缺失均不能授予口述通�
    assert.equal(result,'');assert.equal(reason,error)
   }
  }finally{delete global.window}
+})
+
+test('分档补给选择显示实际题量，终止后迟到点击不会进入高级档',async()=>{
+ const {chooseSupplyPlan,plansFor,batch}=require('../world/supply.js')
+ const entries=Array.from({length:10},(_,i)=>({mode:'bank',key:'k'+i,get:()=>({id:'q'+i,ch:{w:'pick',L:[{ok:true},{ok:false}]}})}))
+ assert.deepEqual(plansFor(entries,'math',0).map(x=>x.total),[5,8,10])
+ assert.deepEqual(plansFor(entries.slice(0,6),'math',0).map(x=>x.total),[5]);const num={mode:'bank',key:'num',get:()=>({id:'n',ans:4,ch:{w:'num'}})};assert(batch([...entries,num],'math',0,8).some(x=>x.ch.w==='num'))
+ assert.equal(batch(entries,'en',0,10).length,9)
+ const buttons=SUPPLY_PLANS.map(p=>({dataset:{supplyPlan:p.id}})),leave={}
+ const box={querySelectorAll:()=>buttons,querySelector:()=>leave}
+ let ctl=new AbortController(),out=chooseSupplyPlan(box,SUPPLY_PLANS,'zh',ctl.signal,()=>ctl.abort())
+ assert.match(box.innerHTML,/最后一道须亲口回答/)
+ buttons[2].onclick();assert.equal((await out).id,'arsenal')
+ ctl=new AbortController();out=chooseSupplyPlan(box,SUPPLY_PLANS,'math',ctl.signal,()=>ctl.abort())
+ leave.onclick();buttons[2].onclick();assert.equal(await out,null)
 })

@@ -15,13 +15,13 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8877'
   })
   await p.goto(base+'/');await p.locator('[data-route="'+g+'"]').click();await p.locator('[data-route="'+sub+'"]').click()
   await p.locator('#supplyGo').waitFor({timeout:45000})
-  a.ok(await p.locator('#supplyUnit option').count()>0)
+  a.equal(await p.locator('#supplyUnit option').count(),sub==='zh'?9:sub==='en'?8:g==='2'?6:8,'all unit entries visible')
   const id=await p.locator('#supplyUnit').inputValue(),key=(g==='2'?'world.g2a.run':'world.run')+'.supply.'+id
   await p.locator('#supplyGo').click()
   await p.waitForFunction(()=>window.__w?.mode==='play',null,{timeout:90000})
-  const original=await p.evaluate(()=>({x:__w.P.x,z:__w.P.z,ammo:__w.P.ammo}))
+  const original=await p.evaluate(()=>{__w.P.hp=40;return {x:__w.P.x,z:__w.P.z,ammo:__w.P.ammo,hp:__w.P.hp}})
   a.equal(await p.locator('#soulGuide').isVisible(),true)
-  await p.locator('#soulGuide').click()
+  await p.locator('#soulGuide').click();await p.locator('[data-supply-plan=basic]').click()
   const count=sub==='math'?5:4
   let repeats=[]
   for(let i=0;i<count+1;i++){
@@ -35,10 +35,10 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8877'
   if(sub!=='math'){
    const mic=p.getByRole('button',{name:'按下后说话'})
    await mic.waitFor({timeout:30000})
-   const task=await p.evaluate(async key=>{const {inventory}=await import('./soul-curriculum.js?v=soul2');const {oralTask}=await import('./supply.js?v=supply2');return oralTask(inventory(__w.lv),__w.lv.sub,JSON.parse(localStorage.getItem(key)).station.seed)},key)
+   const task=await p.evaluate(async key=>{const {inventory}=await import('./soul-curriculum.js?v=soul2');const {oralTask}=await import('./supply.js?v=supply3');return oralTask(inventory(__w.lv),__w.lv.sub,JSON.parse(localStorage.getItem(key)).station.seed)},key)
    await mic.click();await p.getByText(/未听清/).waitFor()
    let s=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).station,key)
-   a.equal(s.todo.length,0);a.equal(s.done,-1);a.equal(await p.evaluate(()=>__w.P.ammo),original.ammo)
+   a.equal(s.todo.length,0);a.equal(s.done,-1);a.equal(await p.evaluate(()=>__w.P.ammo),original.ammo);a.equal(await p.evaluate(()=>__w.P.hp),original.hp)
    await p.getByRole('button',{name:'重新回答'}).click();await p.getByText(/未听清/).waitFor()
    await p.getByRole('button',{name:'暂回现场 · 不领取'}).click()
    await p.waitForFunction(()=>__w.mode==='play')

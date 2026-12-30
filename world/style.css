@@ -765,3 +765,7 @@ body.force-land .hai-chapters{top:32px;max-width:37%}body.force-land .hai-quest{
 .cmd-notes button{min-height:27px;line-height:1.1}.cmd-status{top:calc(99px + env(safe-area-inset-top))}#cmdLine{top:calc(34px + env(safe-area-inset-top))}#cmdAction{bottom:calc(301px + env(safe-area-inset-bottom))}
 @media (orientation:landscape){.cmd-status{top:calc(65px + env(safe-area-inset-top))}#cmdAction{bottom:calc(81px + env(safe-area-inset-bottom));min-height:37px}#cmdLine{top:calc(31px + env(safe-area-inset-top))}}
 body.force-land .cmd-status{top:62px;width:26%}body.force-land #cmdAction{bottom:81px;min-height:37px}body.force-land #cmdLine{top:32px}
+
+/* Review supply plan selector: distinct, readable choices for either orientation. */
+#pan .supply-plan{position:static;display:grid;gap:4px;text-align:left;white-space:normal;min-height:54px;padding:10px 15px}
+#pan .supply-plan small{display:block;font-weight:500;line-height:1.4;font-size:12px}
