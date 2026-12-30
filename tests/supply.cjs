@@ -66,3 +66,20 @@ test('模拟同一战场错题后移，口述中断保留四题，不发物资�
  assert.equal(env.P.ammo,280);assert.equal(env.P.hp,100);assert.equal(env.P.x,4);assert.equal(env.P.z,-13)
  assert.equal(env.mode,'play')
 })
+test('口述面板两次漏点后逐项复述，静音不会补齐最后一个要点',async()=>{
+ const {voicePanel}=require('../world/supply.js')
+ const answers=['热心助人','热心助人','乐于助人','','牺牲自己']
+ const buttons=[{},{},{nextElementSibling:{replaceChildren(){}}},{}],msg={}
+ global.document={hidden:false}
+ global.window={SpeechRecognition:class{
+  start(){const row=[{transcript:answers.shift()}];row.isFinal=true;this.onresult({results:[row]})}
+  abort(){}
+ }}
+ try{
+  const result=voicePanel({querySelectorAll:()=>buttons,querySelector:()=>msg},
+    {prompt:'人物品质',parts:[['热心助人'],['舍己为人']],answer:'热心助人、舍己为人'},()=>false)
+  for(let i=0;i<4;i++)await buttons[0].onclick()
+  assert.match(msg.textContent,/未听清/)
+  await buttons[0].onclick();assert.equal(await result,true)
+ }finally{buttons[3].onclick();delete global.window;delete global.document}
+})
